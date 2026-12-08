@@ -32,16 +32,17 @@ before(async () => {
 
 after(() => server?.close());
 
-test("chat route exposes upstream AI_BINDING_MISSING and request IDs", async () => {
+test("chat route returns local fallback and keeps upstream request IDs", async () => {
   const { POST } = await import(`../app/api/chat/route.js?case=503`);
   const response = await POST(new Request("http://local/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ messages: [{ role: "user", content: "bonjour" }] })
   }));
-  assert.equal(response.status, 503);
+  assert.equal(response.status, 200);
   const body = await response.json();
-  assert.equal(body.code, "AI_BINDING_MISSING");
+  assert.equal(body.mode, "local");
+  assert.equal(body.degraded, true);
   assert.equal(body.upstreamRequestId, "up-123");
   assert.match(body.requestId, /^[0-9a-f-]{36}$/);
 });

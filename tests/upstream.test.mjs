@@ -127,10 +127,14 @@ test("maps an upstream 429 to 429", async () => {
   assert.equal(response.headers.get("cache-control"), "no-store");
 });
 
-test("maps an upstream 503 to 503", async () => {
+test("uses the local fallback when upstream returns 503", async () => {
   const response = await postChat("FAIL");
-  assert.equal(response.status, 503);
+  assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
+  const data = await response.json();
+  assert.equal(data.mode, "local");
+  assert.equal(data.degraded, true);
+  assert.equal(data.intent, "fallback");
 });
 
 test("maps an upstream 400 to 502", async () => {
@@ -139,10 +143,13 @@ test("maps an upstream 400 to 502", async () => {
   assert.equal(response.headers.get("cache-control"), "no-store");
 });
 
-test("returns 504 when the upstream exceeds the timeout", async () => {
+test("uses the local fallback when the upstream times out", async () => {
   const response = await postChat("SLOW");
-  assert.equal(response.status, 504);
+  assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
+  const data = await response.json();
+  assert.equal(data.mode, "local");
+  assert.equal(data.degraded, true);
 });
 
 test("caps a long upstream payload and keeps its beginning", async () => {

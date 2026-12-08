@@ -1,11 +1,13 @@
 import { buildUpstreamMessage, isValidHistory } from "../../../lib/chat-history.mjs";
 import { createRateLimiter } from "../../../lib/rate-limit.mjs";
 import { requestChat, resolveChatProvider } from "../../../lib/ai-provider.mjs";
+import { localReply } from "../../../lib/local-assistant.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
 const provider = resolveChatProvider();
+const LOCAL_FALLBACK = process.env.DAHKA_LOCAL_FALLBACK !== "0";
 const UPSTREAM_TIMEOUT_MS = (() => {
   const value = Number(process.env.DAHKA_UPSTREAM_TIMEOUT_MS);
   return Number.isFinite(value) && value > 0 ? value : 25_000;
@@ -80,6 +82,22 @@ export async function POST(request) {
         data.error || "UNKNOWN",
         upstreamRequestId || "NO_UPSTREAM_REQUEST_ID"
       );
+      if (LOCAL_FALLBACK && upstream.status >= 500) {
+        const local = localReply(message);
+        console.warn("CHAT_LOCAL_FALLBACK", requestId, upstream.status, local.intent);
+        return json(
+          {
+            reply: local.reply,
+            mode: "local",
+            degraded: true,
+            intent: local.intent,
+            requestId,
+            upstreamRequestId
+          },
+          200,
+          headers
+        );
+      }
       const status = upstream.status === 429 ? 429 : upstream.status === 400 ? 502 : 503;
       return json(
         {
@@ -98,6 +116,15 @@ export async function POST(request) {
     }
     return json({ reply: data.reply }, 200, headers);
   } catch (error) {
+    if (LOCAL_FALLBACK) {
+      const local = localReply(message);
+      console.warn("CHAT_LOCAL_FALLBACK", requestId, error?.name || "unknown", local.intent);
+      return json(
+        { reply: local.reply, mode: "local", degraded: true, intent: local.intent, requestId },
+        200,
+        headers
+      );
+    }
     if (error?.name === "TimeoutError") {
       return json(
         {

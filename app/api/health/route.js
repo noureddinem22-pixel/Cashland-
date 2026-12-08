@@ -1,5 +1,7 @@
 export const runtime = "nodejs";
-const WORKER = "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
+export const maxDuration = 10;
+const WORKER =
+  process.env.DAHKA_WORKER_URL || "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
 export async function GET() {
   const requestId = crypto.randomUUID();
   try {

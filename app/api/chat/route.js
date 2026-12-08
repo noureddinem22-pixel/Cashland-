@@ -1,11 +1,11 @@
 import { buildUpstreamMessage, isValidHistory } from "../../../lib/chat-history.mjs";
 import { createRateLimiter } from "../../../lib/rate-limit.mjs";
+import { requestChat, resolveChatProvider } from "../../../lib/ai-provider.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const WORKER =
-  process.env.DAHKA_WORKER_URL || "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
+const provider = resolveChatProvider();
 const UPSTREAM_TIMEOUT_MS = (() => {
   const value = Number(process.env.DAHKA_UPSTREAM_TIMEOUT_MS);
   return Number.isFinite(value) && value > 0 ? value : 25_000;
@@ -67,18 +67,8 @@ export async function POST(request) {
   const message = buildUpstreamMessage(body.messages);
 
   try {
-    const upstream = await fetch(`${WORKER}/api/chat`, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        accept: "application/json",
-        origin: WORKER
-      },
-      body: JSON.stringify({ message }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
-    });
-    const data = await upstream.json().catch(() => ({}));
+    const upstream = await requestChat({ provider, message, timeoutMs: UPSTREAM_TIMEOUT_MS });
+    const data = upstream.data || {};
     const upstreamRequestId =
       typeof data.requestId === "string" && data.requestId ? data.requestId : null;
 

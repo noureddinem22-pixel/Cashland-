@@ -38,3 +38,20 @@ test("inference gateway rejects an invalid bearer token", async () => {
     else process.env.AI_CORE_INTERNAL_TOKEN = previous;
   }
 });
+
+test("inference gateway remains disabled even with a valid token unless explicitly enabled", async () => {
+  const previousToken = process.env.AI_CORE_INTERNAL_TOKEN;
+  const previousEnabled = process.env.AI_CORE_INFERENCE_ENABLED;
+  process.env.AI_CORE_INTERNAL_TOKEN = "test-secret-value";
+  process.env.AI_CORE_INFERENCE_ENABLED = "false";
+  try {
+    const response = await POST(makeRequest({ messages: [{ role: "user", content: "test" }] }, "test-secret-value"));
+    assert.equal(response.status, 403);
+    assert.equal((await response.json()).code, "AI_CORE_INFERENCE_DISABLED");
+  } finally {
+    if (previousToken === undefined) delete process.env.AI_CORE_INTERNAL_TOKEN;
+    else process.env.AI_CORE_INTERNAL_TOKEN = previousToken;
+    if (previousEnabled === undefined) delete process.env.AI_CORE_INFERENCE_ENABLED;
+    else process.env.AI_CORE_INFERENCE_ENABLED = previousEnabled;
+  }
+});

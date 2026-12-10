@@ -4,6 +4,7 @@ import http from "node:http";
 
 let server;
 let base;
+let healthMode = "degraded";
 
 before(async () => {
   server = http.createServer((req, res) => {
@@ -16,6 +17,9 @@ before(async () => {
       return send(503, { error: "AI_BINDING_MISSING", requestId: "up-123" });
     }
     if (req.url === "/health") {
+      if (healthMode === "legacy") {
+        return send(200, { status: "ok", aiConfigured: true, version: "2.0" });
+      }
       return send(503, {
         status: "degraded",
         aiConfigured: true,
@@ -67,7 +71,8 @@ test("chat route returns 200 when worker replies", async () => {
   }
 });
 
-test("health route reports missing model without leaking success", async () => {
+test("health route reports explicit missing model as degraded", async () => {
+  healthMode = "degraded";
   const { GET } = await import(`../app/api/health/route.js?case=degraded`);
   const response = await GET();
   assert.equal(response.status, 503);
@@ -76,4 +81,17 @@ test("health route reports missing model without leaking success", async () => {
   assert.equal(body.modelConfigured, false);
   assert.equal(body.provider, "workers-ai");
   assert.match(body.requestId, /^[0-9a-f-]{36}$/);
+});
+
+test("health route accepts legacy Worker aiConfigured contract without claiming inference verified", async () => {
+  healthMode = "legacy";
+  const { GET } = await import(`../app/api/health/route.js?case=legacy`);
+  const response = await GET();
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, "ok");
+  assert.equal(body.engineConfigured, true);
+  assert.equal(body.modelConfigured, true);
+  assert.equal(body.inferenceVerified, false);
+  assert.equal(body.provider, "workers-ai");
 });

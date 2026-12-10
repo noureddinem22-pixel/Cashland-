@@ -39,6 +39,21 @@ Expected safe behavior before configuration:
 - Invalid token: HTTP 401 `UNAUTHORIZED`.
 - Inference flag false: HTTP 403 `AI_CORE_INFERENCE_DISABLED`.
 
+## PostgreSQL Preview schema
+
+A versioned migration is stored at `db/migrations/0001_ai_core_tenant_runtime.sql`.
+
+The migration has been applied and verified on the isolated Neon branch `dahka-ai-core-preview` only. It creates the `dahka` schema with tenants, tenant memberships, projects, tasks, approvals, agent runs, append-only audit events, and a migration ledger. Tenant-scoped tables have PostgreSQL Row Level Security enabled and forced.
+
+The Vercel Preview environment variable `DATABASE_URL` is branch-scoped to `feat/dahka-ai-core-foundation` and uses a restricted `read_write` role scoped to the `dahka` schema. Production variables and the Neon primary branch were not changed.
+
+A direct database-role test confirmed:
+- the scoped role can insert and read a tenant row when `dahka.tenant_id` is set;
+- the same row is invisible after switching to a different tenant context;
+- the temporary test row was deleted.
+
+**Runtime limitation:** the Next.js application does not yet include a PostgreSQL client, database repository, task worker, or authenticated database health route. The database and Preview environment are prepared, but application-to-database connectivity has not yet been proven from a running Vercel function. Every application transaction must set `SET LOCAL dahka.tenant_id` from a tenant membership verified server-side; never trust a tenant ID supplied by the browser.
+
 ## Explicit limitations
 
-This adapter is synchronous and does not provide durable task queues, agent scheduling, persistent audit storage, or approval workflows. Those require a separately selected and configured database and access model. Do not represent the AI Core as a running multi-agent platform until those pieces and a real remote inference test are proven.
+This adapter is synchronous and does not provide durable task queues, agent scheduling, persistent audit storage, or approval workflows. The Preview database schema and access model are now prepared; application-level persistence, queue processing, audit writes, and approval enforcement still need implementation and tests. Do not represent the AI Core as a running multi-agent platform until those pieces and a real remote inference test are proven.

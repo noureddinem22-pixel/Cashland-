@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.0.0",
+  "system": "DAHKA AI CORE",
+  "status": "prepared",
+  "defaults": {
+    "enabled": false,
+    "permission": "read",
+    "maxAttempts": 2,
+    "timeoutMs": 30000,
+    "maxAgentDepth": 2,
+    "requireHumanApprovalFor": [
+      "merge",
+      "production_deploy",
+      "dns_change",
+      "payment",
+      "supplier_order",
+      "data_deletion",
+      "commercial_publication",
+      "legal_or_tax_declaration"
+    ]
+  },
+  "agents": [
+    {
+      "id": "nexus-master",
+      "version": "0.1.0",
+      "purpose": "Task routing and orchestration",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "engineering-ai",
+      "version": "0.1.0",
+      "purpose": "Code analysis and branch-scoped implementation",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "code-auditor",
+      "version": "0.1.0",
+      "purpose": "Static review and dependency risk analysis",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "test-ai",
+      "version": "0.1.0",
+      "purpose": "Test planning and execution",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "repair-ai",
+      "version": "0.1.0",
+      "purpose": "Diagnosis and proposed fixes",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "security-ai",
+      "version": "0.1.0",
+      "purpose": "Security review and secret detection",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "boalem-ai",
+      "version": "0.1.0",
+      "purpose": "Algerian Darija and Arabic assistant",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "dzirigpt-ai",
+      "version": "0.1.0",
+      "purpose": "Multilingual assistant",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "business-ai",
+      "version": "0.1.0",
+      "purpose": "Business model and offer preparation",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "sales-ai",
+      "version": "0.1.0",
+      "purpose": "Lead research and proposal drafting",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "finance-ai",
+      "version": "0.1.0",
+      "purpose": "Verified cost, margin and revenue tracking",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "commerce-ai",
+      "version": "0.1.0",
+      "purpose": "Shopify, supplier and marketplace checks",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "monitor-ai",
+      "version": "0.1.0",
+      "purpose": "Health and incident monitoring",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "backup-ai",
+      "version": "0.1.0",
+      "purpose": "Backup verification and restore drills",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    }
+  ]
+}

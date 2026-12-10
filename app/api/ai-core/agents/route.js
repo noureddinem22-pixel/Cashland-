@@ -1,9 +1,7 @@
-import { readFile } from "node:fs/promises";
+import registry from "../../../../config/ai-core/agents.json";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const REGISTRY_URL = new URL("../../../../config/ai-core/agents.json", import.meta.url);
 
 function isValidRegistry(value) {
   return value && typeof value === "object" &&
@@ -19,39 +17,30 @@ function isValidRegistry(value) {
 }
 
 export async function GET() {
-  try {
-    const raw = await readFile(REGISTRY_URL, "utf8");
-    const registry = JSON.parse(raw);
-    if (!isValidRegistry(registry)) {
-      return Response.json(
-        { status: "error", code: "INVALID_AGENT_REGISTRY" },
-        { status: 500, headers: { "Cache-Control": "no-store" } }
-      );
-    }
-
-    const agents = registry.agents.map(({ id, version, purpose, enabled, permission, status }) => ({
-      id, version, purpose, enabled, permission, status
-    }));
-
-    return Response.json({
-      status: "ok",
-      system: registry.system,
-      registryStatus: registry.status,
-      defaults: {
-        enabled: registry.defaults?.enabled === true,
-        permission: registry.defaults?.permission || "read"
-      },
-      counts: {
-        total: agents.length,
-        enabled: agents.filter((agent) => agent.enabled).length,
-        disabled: agents.filter((agent) => !agent.enabled).length
-      },
-      agents
-    }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
+  if (!isValidRegistry(registry)) {
     return Response.json(
-      { status: "error", code: "AGENT_REGISTRY_UNAVAILABLE" },
+      { status: "error", code: "INVALID_AGENT_REGISTRY" },
       { status: 500, headers: { "Cache-Control": "no-store" } }
     );
   }
+
+  const agents = registry.agents.map(({ id, version, purpose, enabled, permission, status }) => ({
+    id, version, purpose, enabled, permission, status
+  }));
+
+  return Response.json({
+    status: "ok",
+    system: registry.system,
+    registryStatus: registry.status,
+    defaults: {
+      enabled: registry.defaults?.enabled === true,
+      permission: registry.defaults?.permission || "read"
+    },
+    counts: {
+      total: agents.length,
+      enabled: agents.filter((agent) => agent.enabled).length,
+      disabled: agents.filter((agent) => !agent.enabled).length
+    },
+    agents
+  }, { headers: { "Cache-Control": "no-store" } });
 }

@@ -1,4 +1,5 @@
 import { getBillingConfig } from "../../lib/billing/config.js";
+import { formatAmount } from "../../lib/billing/format.js";
 import CheckoutButton from "./checkout-button.js";
 
 export const dynamic = "force-dynamic";
@@ -7,18 +8,6 @@ export const metadata = {
   title: "Tarifs — DAHKA IA",
   robots: { index: false, follow: false },
 };
-
-function money(amount, currency) {
-  try {
-    return new Intl.NumberFormat("fr-FR", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-      maximumFractionDigits: 2,
-    }).format(amount / 100);
-  } catch {
-    return `${(amount / 100).toFixed(2)} ${currency.toUpperCase()}`;
-  }
-}
 
 export default function PricingPage() {
   const config = getBillingConfig();
@@ -63,11 +52,11 @@ export default function PricingPage() {
           {config.enabled ? (
             <>
               <p className="price">
-                {money(config.amounts.monthly, config.currency)}
+                {formatAmount(config.amounts.monthly, config.currency)}
                 <span> / mois</span>
               </p>
               <p className="muted">
-                ou {money(config.amounts.yearly, config.currency)} par an
+                ou {formatAmount(config.amounts.yearly, config.currency)} par an
               </p>
             </>
           ) : (

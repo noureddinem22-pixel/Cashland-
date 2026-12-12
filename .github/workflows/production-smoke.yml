@@ -29,3 +29,8 @@ jobs:
             --data '{"messages":[{"role":"user","content":"Réponds uniquement par DAHKA_PROD_OK"}]}' \
             "$BASE_URL/api/chat" -o chat.json
           node -e 'const r=require("./chat.json"); if(typeof r.reply!=="string" || !r.reply.trim()) { console.error(r); process.exit(1); } console.log("Production chat OK; reply chars:", r.reply.length);'
+      - name: Billing status responds
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --max-time 30 \
+            "$BASE_URL/api/billing/status" -o billing.json
+          node -e 'const b=require("./billing.json"); if(!b || !["free","pro"].includes(b.plan)) { console.error(b); process.exit(1); } console.log("Billing status OK:", b.plan);'

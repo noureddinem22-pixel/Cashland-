@@ -97,6 +97,23 @@ test("returns a valid upstream reply", async () => {
   assert.equal(typeof data.requestId, "string");
 });
 
+test("forwards the platform client IP and ignores a client-supplied Cloudflare IP", async () => {
+  let forwardedIp = null;
+  globalThis.fetch = async (_url, init) => {
+    forwardedIp = new Headers(init.headers).get("cf-connecting-ip");
+    return Response.json({ reply: "Bonjour !" });
+  };
+  const response = await POST(
+    jsonReq(validBody, {
+      "x-forwarded-for": "203.0.113.42",
+      "cf-connecting-ip": "198.51.100.77",
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(forwardedIp, "203.0.113.42");
+});
+
+
 test("forwards only the most recent messages", async () => {
   let forwarded;
   globalThis.fetch = async (_url, init) => {

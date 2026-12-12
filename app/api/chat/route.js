@@ -145,14 +145,24 @@ export async function POST(request) {
     .join("\n");
   const message = tail(recent, LIMITS.maxForwardLength);
 
+  // Vercel overwrites x-forwarded-for with the verified client IP. Forward it so
+  // the worker rate-limits each visitor instead of a single shared egress IP.
+  // A client-supplied cf-connecting-ip is intentionally ignored.
+  const clientIp = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+  const upstreamHeaders = {
+    "content-type": "application/json",
+    origin: WORKER_URL,
+    "x-request-id": requestId,
+  };
+  if (clientIp) upstreamHeaders["cf-connecting-ip"] = clientIp;
+
   try {
     const upstream = await fetch(WORKER_URL + "/api/chat", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        origin: WORKER_URL,
-        "x-request-id": requestId,
-      },
+      headers: upstreamHeaders,
       body: JSON.stringify({ message }),
       cache: "no-store",
       signal: AbortSignal.timeout(25000),

@@ -28,6 +28,8 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   failed turn would poison the conversation.
 - `export const maxDuration = 30` on the chat route matches the 25s upstream timeout.
 - Cross-origin POSTs are rejected by comparing `Origin` against `x-forwarded-host`/`Host`.
+- Never send `cf-connecting-ip` to the worker: Cloudflare rejects client-set values with
+  HTTP 403. Forward the verified client IP as `x-forwarded-for` instead.
 - CI runs live worker smoke tests only on push/`workflow_dispatch`, never on PRs.
 
 ## Testing

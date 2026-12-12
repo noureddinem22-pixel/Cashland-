@@ -97,10 +97,10 @@ test("returns a valid upstream reply", async () => {
   assert.equal(typeof data.requestId, "string");
 });
 
-test("forwards the platform client IP and ignores a client-supplied Cloudflare IP", async () => {
-  let forwardedIp = null;
+test("forwards the platform client IP and never sends cf-connecting-ip", async () => {
+  let forwarded = null;
   globalThis.fetch = async (_url, init) => {
-    forwardedIp = new Headers(init.headers).get("cf-connecting-ip");
+    forwarded = new Headers(init.headers);
     return Response.json({ reply: "Bonjour !" });
   };
   const response = await POST(
@@ -110,7 +110,8 @@ test("forwards the platform client IP and ignores a client-supplied Cloudflare I
     })
   );
   assert.equal(response.status, 200);
-  assert.equal(forwardedIp, "203.0.113.42");
+  assert.equal(forwarded.get("x-forwarded-for"), "203.0.113.42");
+  assert.equal(forwarded.get("cf-connecting-ip"), null);
 });
 
 

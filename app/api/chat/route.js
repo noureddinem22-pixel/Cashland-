@@ -146,8 +146,8 @@ export async function POST(request) {
   const message = tail(recent, LIMITS.maxForwardLength);
 
   // Vercel overwrites x-forwarded-for with the verified client IP. Forward it so
-  // the worker rate-limits each visitor instead of a single shared egress IP.
-  // A client-supplied cf-connecting-ip is intentionally ignored.
+  // the worker can rate-limit per visitor instead of one shared egress IP.
+  // Do NOT send cf-connecting-ip: Cloudflare rejects client-set values (403).
   const clientIp = request.headers
     .get("x-forwarded-for")
     ?.split(",")[0]
@@ -157,7 +157,7 @@ export async function POST(request) {
     origin: WORKER_URL,
     "x-request-id": requestId,
   };
-  if (clientIp) upstreamHeaders["cf-connecting-ip"] = clientIp;
+  if (clientIp) upstreamHeaders["x-forwarded-for"] = clientIp;
 
   try {
     const upstream = await fetch(WORKER_URL + "/api/chat", {

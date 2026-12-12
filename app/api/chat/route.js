@@ -7,6 +7,45 @@ const WORKER = "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 4000;
 const MAX_FORWARD_LENGTH = 1100;
+const MAX_BODY_BYTES = 32 * 1024;
+
+async function readJsonWithLimit(request) {
+  const declaredLength = request.headers.get("content-length");
+  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > MAX_BODY_BYTES) {
+    const error = new Error("REQUEST_TOO_LARGE");
+    error.code = "REQUEST_TOO_LARGE";
+    throw error;
+  }
+
+  if (!request.body) throw new SyntaxError("Missing request body");
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel();
+        const error = new Error("REQUEST_TOO_LARGE");
+        error.code = "REQUEST_TOO_LARGE";
+        throw error;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
 
 function jsonError(message, status, requestId, code) {
   return Response.json(
@@ -20,8 +59,11 @@ export async function POST(request) {
 
   let body;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonWithLimit(request);
+  } catch (error) {
+    if (error?.code === "REQUEST_TOO_LARGE") {
+      return jsonError("Corps de requête trop volumineux.", 413, requestId, "REQUEST_TOO_LARGE");
+    }
     return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
   }
 

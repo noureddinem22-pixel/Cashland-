@@ -19,6 +19,8 @@ jobs:
   retry:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    env:
+      DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
     steps:
       - name: Read latest Vercel status
         id: vercel
@@ -32,8 +34,11 @@ jobs:
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "description=$description" >> "$GITHUB_OUTPUT"
           echo "Vercel: $state — $description"
+      - name: Trigger Vercel deploy hook
+        if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited') && env.DEPLOY_HOOK != ''
+        run: curl --fail --silent --show-error -X POST "$DEPLOY_HOOK"
       - name: Push an empty commit when rate limited
-        if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited')
+        if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited') && env.DEPLOY_HOOK == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

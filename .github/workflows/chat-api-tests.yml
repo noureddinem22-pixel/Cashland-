@@ -1,0 +1,32 @@
+name: Chat API tests
+
+on:
+  pull_request:
+    paths:
+      - "app/api/chat/route.js"
+      - "tests/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/chat-api-tests.yml"
+  push:
+    branches:
+      - main
+      - "repair/chat-api-resilience-2026-12-12"
+
+jobs:
+  chat-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Run chat API tests
+        run: npm test
+      - name: Build Next.js application
+        run: npm run build

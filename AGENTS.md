@@ -1,0 +1,36 @@
+# Repository notes
+
+## What this is
+
+Next.js 15 App Router chatbot (French + Algerian Darija) that proxies chat to a
+Cloudflare Worker which owns the model and rate limiting. No database, no auth.
+
+## Commands
+
+- `npm ci` — install from the committed lockfile.
+- `npm test` — Node's built-in runner discovers `tests/*.test.js`.
+- `npm run build` — production build (also type-checks).
+- `npm run check` — tests + build.
+
+## Conventions
+
+- ESM everywhere: `package.json` has `"type": "module"`.
+- Shared upstream settings live in `lib/config.js`; do not duplicate the worker URL.
+- API routes stay thin: validate, map upstream errors to stable `code` values, and
+  return `Cache-Control: no-store`.
+- UI copy is French with proper accents. Keep the `noindex`/`robots.txt` posture.
+- Never commit secrets; the worker URL is the only external dependency.
+
+## Gotchas
+
+- The chat route accepts at most 20 messages and forwards only the last 8. The client
+  must filter out `error` bubbles and cap history before sending, otherwise a single
+  failed turn would poison the conversation.
+- `export const maxDuration = 30` on the chat route matches the 25s upstream timeout.
+- Cross-origin POSTs are rejected by comparing `Origin` against `x-forwarded-host`/`Host`.
+- CI runs live worker smoke tests only on push/`workflow_dispatch`, never on PRs.
+
+## Testing
+
+Tests mock `globalThis.fetch` and restore it in `afterEach`. Test real route code paths;
+do not mock the route module itself.

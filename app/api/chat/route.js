@@ -1,17 +1,17 @@
 import { randomUUID } from "node:crypto";
+import { LIMITS, WORKER_URL } from "../../../lib/config.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const WORKER = "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
-const MAX_MESSAGES = 20;
-const MAX_MESSAGE_LENGTH = 4000;
-const MAX_FORWARD_LENGTH = 1100;
-const MAX_BODY_BYTES = 32 * 1024;
+export const maxDuration = 30;
 
 async function readJsonWithLimit(request) {
   const declaredLength = request.headers.get("content-length");
-  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > MAX_BODY_BYTES) {
+  if (
+    declaredLength &&
+    /^\d+$/.test(declaredLength) &&
+    Number(declaredLength) > LIMITS.maxBodyBytes
+  ) {
     const error = new Error("REQUEST_TOO_LARGE");
     error.code = "REQUEST_TOO_LARGE";
     throw error;
@@ -26,7 +26,7 @@ async function readJsonWithLimit(request) {
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > MAX_BODY_BYTES) {
+      if (total > LIMITS.maxBodyBytes) {
         await reader.cancel();
         const error = new Error("REQUEST_TOO_LARGE");
         error.code = "REQUEST_TOO_LARGE";
@@ -54,15 +54,59 @@ function jsonError(message, status, requestId, code) {
   );
 }
 
+function isSameOrigin(request) {
+  const origin = request.headers.get("origin");
+  if (!origin) return true;
+  try {
+    const host =
+      request.headers.get("x-forwarded-host") || request.headers.get("host");
+    return !host || new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
+function tail(text, max) {
+  if (text.length <= max) return text;
+  let start = text.length - max;
+  const unit = text.charCodeAt(start);
+  if (unit >= 0xdc00 && unit <= 0xdfff) start += 1;
+  return text.slice(start);
+}
+
 export async function POST(request) {
   const requestId = randomUUID();
+
+  if (!isSameOrigin(request)) {
+    return jsonError(
+      "Origine de la requête non autorisée.",
+      403,
+      requestId,
+      "CROSS_ORIGIN_FORBIDDEN"
+    );
+  }
+
+  const contentType = request.headers.get("content-type");
+  if (contentType && !contentType.includes("application/json")) {
+    return jsonError(
+      "Type de contenu non pris en charge.",
+      415,
+      requestId,
+      "UNSUPPORTED_MEDIA_TYPE"
+    );
+  }
 
   let body;
   try {
     body = await readJsonWithLimit(request);
   } catch (error) {
     if (error?.code === "REQUEST_TOO_LARGE") {
-      return jsonError("Corps de requête trop volumineux.", 413, requestId, "REQUEST_TOO_LARGE");
+      return jsonError(
+        "Corps de requête trop volumineux.",
+        413,
+        requestId,
+        "REQUEST_TOO_LARGE"
+      );
     }
     return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
   }
@@ -71,14 +115,14 @@ export async function POST(request) {
   const valid =
     Array.isArray(messages) &&
     messages.length >= 1 &&
-    messages.length <= MAX_MESSAGES &&
+    messages.length <= LIMITS.maxMessages &&
     messages.every(
       (message) =>
         message &&
         ["user", "assistant"].includes(message.role) &&
         typeof message.content === "string" &&
         message.content.trim().length > 0 &&
-        message.content.length <= MAX_MESSAGE_LENGTH
+        message.content.length <= LIMITS.maxMessageLength
     );
 
   if (!valid) {
@@ -91,7 +135,7 @@ export async function POST(request) {
   }
 
   const recent = messages
-    .slice(-8)
+    .slice(-LIMITS.historyWindow)
     .map(
       (message) =>
         (message.role === "user" ? "Utilisateur" : "DAHKA") +
@@ -99,17 +143,14 @@ export async function POST(request) {
         message.content
     )
     .join("\n");
-  const message =
-    recent.length > MAX_FORWARD_LENGTH
-      ? recent.slice(-MAX_FORWARD_LENGTH)
-      : recent;
+  const message = tail(recent, LIMITS.maxForwardLength);
 
   try {
-    const upstream = await fetch(WORKER + "/api/chat", {
+    const upstream = await fetch(WORKER_URL + "/api/chat", {
       method: "POST",
       headers: {
         "content-type": "application/json",
-        "origin": WORKER,
+        origin: WORKER_URL,
         "x-request-id": requestId,
       },
       body: JSON.stringify({ message }),

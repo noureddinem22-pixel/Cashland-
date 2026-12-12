@@ -1,46 +1,53 @@
+import { WORKER_URL } from "../../../lib/config.js";
+
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const WORKER = "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
+export const maxDuration = 15;
 
 export async function GET() {
   try {
-    const response = await fetch(WORKER + "/health", {
+    const response = await fetch(WORKER_URL + "/health", {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
     const data = await response.json().catch(() => ({}));
-    const bindingsConfigured =
-      data.aiBinding === "configured" && data.chatLimiter === "configured";
-    const healthy = response.ok && data.status === "ok" && bindingsConfigured;
+    const engineConfigured = data.aiBinding === "configured";
+    const rateLimiterConfigured = data.chatLimiter === "configured";
+    const reachable = response.ok && data.status === "ok";
+    const ready = reachable && engineConfigured;
+    const healthy = ready && rateLimiterConfigured;
 
     return Response.json(
       {
-        status: healthy ? "ok" : "degraded",
+        status: healthy ? "ok" : ready ? "degraded" : "unavailable",
+        ready,
         service: "dahka-chatbot",
         environment: process.env.VERCEL_ENV || "preview",
-        engine: data.aiBinding === "configured" ? "cloudflare-workers-ai" : "unavailable",
-        engineConfigured: data.aiBinding === "configured",
-        rateLimiterConfigured: data.chatLimiter === "configured",
+        engine: engineConfigured ? "cloudflare-workers-ai" : "unavailable",
+        engineConfigured,
+        rateLimiterConfigured,
         inference: data.inference || "unknown",
         model: data.model || null,
         version: data.version || null,
       },
       {
-        status: healthy ? 200 : 503,
+        status: ready ? 200 : 503,
         headers: { "Cache-Control": "no-store" },
       }
     );
   } catch {
     return Response.json(
       {
-        status: "degraded",
+        status: "unavailable",
+        ready: false,
         service: "dahka-chatbot",
         environment: process.env.VERCEL_ENV || "preview",
         engine: "unreachable",
         engineConfigured: false,
         rateLimiterConfigured: false,
         inference: "unreachable",
+        model: null,
+        version: null,
       },
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );

@@ -60,11 +60,14 @@ export async function GET(request) {
       )
     );
     return response;
-  } catch {
-    return jsonOk({
-      plan: entitlement.plan,
-      status: entitlement.status,
-      currentPeriodEnd: entitlement.currentPeriodEnd,
-    });
+  } catch (error) {
+    // Stripe is the source of truth: never grant Pro from a stale cookie
+    // when the subscription cannot be verified. Keep the cookie so a later
+    // successful check can restore access without forcing another checkout.
+    console.error(
+      "billing status verification failed",
+      error?.name || "Error"
+    );
+    return jsonOk({ plan: "free", status: "verification_unavailable" });
   }
 }

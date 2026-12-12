@@ -456,3 +456,34 @@ test("portal maps Stripe failures to 502", async (t) => {
   assert.equal(response.status, 502);
   assert.equal((await response.json()).code, "PORTAL_FAILED");
 });
+
+
+test("status fails closed when Stripe cannot verify the subscription", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  globalThis.fetch = async () =>
+    Response.json({ error: { message: "temporary outage" } }, { status: 503 });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await billingStatus(
+    new Request("https://dahka.test/api/billing/status", {
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.deepEqual(await response.json(), {
+    plan: "free",
+    status: "verification_unavailable",
+  });
+  assert.equal(response.headers.get("set-cookie"), null);
+});

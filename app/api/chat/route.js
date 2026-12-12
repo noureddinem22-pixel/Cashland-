@@ -11,7 +11,7 @@ const MAX_BODY_BYTES = 32 * 1024;
 
 async function readJsonWithLimit(request) {
   const declaredLength = request.headers.get("content-length");
-  if (declaredLength && /^\\d+$/.test(declaredLength) && Number(declaredLength) > MAX_BODY_BYTES) {
+  if (declaredLength && /^\d+$/.test(declaredLength) && Number(declaredLength) > MAX_BODY_BYTES) {
     const error = new Error("REQUEST_TOO_LARGE");
     error.code = "REQUEST_TOO_LARGE";
     throw error;

@@ -12,18 +12,28 @@
 |---|---|---|
 | `AI_CORE_INTERNAL_TOKEN` | Private caller authentication | Generate a unique high-entropy secret; store only in Vercel server-side Environment Variables |
 | `AI_CORE_INFERENCE_ENABLED` | Explicit inference gate | `false` until the preview has been reviewed |
-| `DAHKA_AI_WORKER_URL` | Optional HTTPS Worker base URL | Omit to use the configured default Worker |
+| `DAHKA_AI_WORKER_URL` | Dedicated Preview Worker base URL | Required in Preview; use an isolated HTTPS `workers.dev` endpoint, never the live Worker |
 
 Never put the token in browser code, Git, logs, a public URL, or a chat message. Do not reuse a Shopify, GitHub, Cloudflare, or payment credential.
 
+## Environment isolation
+
+- Production is pinned in code to the existing live Worker endpoint.
+- Preview and local development require an explicit `DAHKA_AI_WORKER_URL`.
+- Preview rejects the live Worker endpoint, HTTP URLs, and non-`workers.dev` hosts.
+- If the dedicated Preview Worker is absent or invalid, inference returns HTTP 503 `PREVIEW_WORKER_NOT_CONFIGURED`; it never falls back to production.
+- The Preview Worker itself must be separately deployed and protected before enabling Preview inference.
+
 ## Controlled activation procedure
 
-1. Configure the token in Vercel Preview environment only; do not enable Production.
-2. Keep `AI_CORE_INFERENCE_ENABLED=false` while reviewing the Preview build.
-3. After the Preview build is READY, run the integration test from a trusted terminal using the bearer token stored locally in an environment variable. Do not paste the token into chat.
-4. Confirm the returned provider, request ID, response content, and `degraded` flag. A local/degraded answer is not proof of remote inference.
-5. Keep the 14 registry agents disabled until authentication, provider inference, persistent task storage, audit, and approval enforcement have separate passing tests.
-6. Production activation requires a separate explicit approval and rollback plan.
+1. Configure a dedicated Preview Worker and an access policy appropriate for preproduction.
+2. Configure `DAHKA_AI_WORKER_URL` in Vercel Preview only; do not enable or change Production.
+3. Configure the token in Vercel Preview environment only; do not enable Production.
+4. Keep `AI_CORE_INFERENCE_ENABLED=false` while reviewing the Preview build.
+5. After the Preview build is READY, run the integration test from a trusted terminal using the bearer token stored locally in an environment variable. Do not paste the token into chat.
+6. Confirm the returned provider, request ID, response content, and `degraded` flag. A local/degraded answer is not proof of remote inference.
+7. Keep the 14 registry agents disabled until authentication, provider inference, persistent task storage, audit, and approval enforcement have separate passing tests.
+8. Production activation requires a separate explicit approval and rollback plan.
 
 ## Example request
 
@@ -38,22 +48,18 @@ Expected safe behavior before configuration:
 - Missing token: HTTP 503 `AI_CORE_AUTH_NOT_CONFIGURED`.
 - Invalid token: HTTP 401 `UNAUTHORIZED`.
 - Inference flag false: HTTP 403 `AI_CORE_INFERENCE_DISABLED`.
+- Dedicated Preview Worker missing or invalid: HTTP 503 `PREVIEW_WORKER_NOT_CONFIGURED`.
 
 ## PostgreSQL Preview schema
 
 A versioned migration is stored at `db/migrations/0001_ai_core_tenant_runtime.sql`.
 
-The migration has been applied and verified on the isolated Neon branch `dahka-ai-core-preview` only. It creates the `dahka` schema with tenants, tenant memberships, projects, tasks, approvals, agent runs, append-only audit events, and a migration ledger. Tenant-scoped tables have PostgreSQL Row Level Security enabled and forced.
+The migration is intended for the isolated Neon Preview branch only. It creates the `dahka` schema with tenants, tenant memberships, projects, tasks, approvals, agent runs, append-only audit events, and a migration ledger. Tenant-scoped tables have PostgreSQL Row Level Security enabled and forced.
 
-The Vercel Preview environment variable `DATABASE_URL` is branch-scoped to `feat/dahka-ai-core-foundation` and uses a restricted `read_write` role scoped to the `dahka` schema. Production variables and the Neon primary branch were not changed.
+The Vercel Preview environment must use a restricted database role scoped to the `dahka` schema. Production variables and the Neon primary branch must remain unchanged during Preview validation.
 
-A direct database-role test confirmed:
-- the scoped role can insert and read a tenant row when `dahka.tenant_id` is set;
-- the same row is invisible after switching to a different tenant context;
-- the temporary test row was deleted.
-
-**Runtime limitation:** the Next.js application does not yet include a PostgreSQL client, database repository, task worker, or authenticated database health route. The database and Preview environment are prepared, but application-to-database connectivity has not yet been proven from a running Vercel function. Every application transaction must set `SET LOCAL dahka.tenant_id` from a tenant membership verified server-side; never trust a tenant ID supplied by the browser.
+Every application transaction must set `SET LOCAL dahka.tenant_id` from a tenant membership verified server-side; never trust a tenant ID supplied by the browser or an untrusted caller. The current service-token-only task routes still require a dedicated tenant authorization review before multi-tenant production use.
 
 ## Explicit limitations
 
-This adapter is synchronous and does not provide durable task queues, agent scheduling, persistent audit storage, or approval workflows. The Preview database schema and access model are now prepared; application-level persistence, queue processing, audit writes, and approval enforcement still need implementation and tests. Do not represent the AI Core as a running multi-agent platform until those pieces and a real remote inference test are proven.
+This adapter is synchronous and does not provide durable task queues, agent scheduling, persistent audit storage, or approval workflows. The Preview database schema may be prepared, but application-to-database connectivity, queue processing, audit writes, approval enforcement, and a real remote inference test must each be proven separately. Do not represent the AI Core as a running multi-agent platform until those pieces and tests are complete.

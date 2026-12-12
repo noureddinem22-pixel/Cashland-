@@ -32,6 +32,17 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   HTTP 403. Forward the verified client IP as `x-forwarded-for` instead.
 - CI runs live worker smoke tests only on push/`workflow_dispatch`, never on PRs.
 
+## Deployment
+
+- Vercel project `dahka-chatbot-repaired` deploys production from `main`. Only the
+  alias `dahka-chatbot-repaired.vercel.app` is public; per-deployment URLs require
+  Vercel Authentication.
+- `production-smoke.yml` runs a real chat round-trip after a successful production
+  deployment. Unit tests mock `fetch`, so they cannot catch Worker edge behavior.
+- Vercel can rate-limit deployments. When that happens, the commit status says
+  "Deployment rate limited"; promote the last healthy deployment in the dashboard
+  instead of pushing more commits.
+
 ## Testing
 
 Tests mock `globalThis.fetch` and restore it in `afterEach`. Test real route code paths;

@@ -1,28 +1,123 @@
+import { randomUUID } from "node:crypto";
+
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
 const WORKER = "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
+const MAX_MESSAGES = 20;
+const MAX_MESSAGE_LENGTH = 4000;
+const MAX_FORWARD_LENGTH = 1100;
+
+function jsonError(message, status, requestId, code) {
+  return Response.json(
+    { error: message, code, requestId },
+    { status, headers: { "Cache-Control": "no-store" } }
+  );
+}
+
 export async function POST(request) {
+  const requestId = randomUUID();
+
   let body;
-  try { body = await request.json(); } catch { return Response.json({ error: "Corps JSON invalide." }, { status: 400 }); }
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
+  }
+
   const messages = body?.messages;
-  const valid = Array.isArray(messages) && messages.length >= 1 && messages.length <= 20 &&
-    messages.every((message) => message && ["user", "assistant"].includes(message.role) &&
-      typeof message.content === "string" && message.content.length > 0 && message.content.length <= 4000);
-  if (!valid) return Response.json({ error: "Historique de conversation invalide." }, { status: 400 });
-  const recent = messages.slice(-8).map((message) => (message.role === "user" ? "Utilisateur" : "DAHKA") + ": " + message.content).join("\n");
-  const message = recent.length > 1100 ? recent.slice(-1100) : recent;
+  const valid =
+    Array.isArray(messages) &&
+    messages.length >= 1 &&
+    messages.length <= MAX_MESSAGES &&
+    messages.every(
+      (message) =>
+        message &&
+        ["user", "assistant"].includes(message.role) &&
+        typeof message.content === "string" &&
+        message.content.trim().length > 0 &&
+        message.content.length <= MAX_MESSAGE_LENGTH
+    );
+
+  if (!valid) {
+    return jsonError(
+      "Historique de conversation invalide.",
+      400,
+      requestId,
+      "INVALID_CONVERSATION"
+    );
+  }
+
+  const recent = messages
+    .slice(-8)
+    .map(
+      (message) =>
+        (message.role === "user" ? "Utilisateur" : "DAHKA") +
+        ": " +
+        message.content
+    )
+    .join("\n");
+  const message =
+    recent.length > MAX_FORWARD_LENGTH
+      ? recent.slice(-MAX_FORWARD_LENGTH)
+      : recent;
+
   try {
     const upstream = await fetch(WORKER + "/api/chat", {
-      method: "POST", headers: { "content-type": "application/json", origin: WORKER },
-      body: JSON.stringify({ message }), cache: "no-store", signal: AbortSignal.timeout(25000)
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-request-id": requestId,
+      },
+      body: JSON.stringify({ message }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(25000),
     });
+
     const data = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) return Response.json(
-      { error: data.message || "Le moteur IA est temporairement indisponible.", code: data.error || "UPSTREAM_ERROR" },
-      { status: upstream.status === 429 ? 429 : 503 }
+
+    if (!upstream.ok) {
+      if (upstream.status === 429) {
+        return jsonError(
+          "Limite temporaire atteinte. Réessayez dans quelques instants.",
+          429,
+          requestId,
+          "UPSTREAM_RATE_LIMIT"
+        );
+      }
+
+      return jsonError(
+        "Le moteur IA est temporairement indisponible.",
+        503,
+        requestId,
+        "UPSTREAM_UNAVAILABLE"
+      );
+    }
+
+    if (typeof data.reply !== "string" || !data.reply.trim()) {
+      return jsonError(
+        "Le moteur IA a renvoyé une réponse invalide.",
+        502,
+        requestId,
+        "INVALID_UPSTREAM_RESPONSE"
+      );
+    }
+
+    return Response.json(
+      { reply: data.reply, requestId },
+      { headers: { "Cache-Control": "no-store" } }
     );
-    if (typeof data.reply !== "string") return Response.json({ error: "Reponse IA invalide." }, { status: 502 });
-    return Response.json({ reply: data.reply }, { headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return Response.json({ error: "Le moteur IA n'a pas repondu. Reessayez dans un instant." }, { status: 503 });
+  } catch (error) {
+    const timedOut =
+      error?.name === "TimeoutError" || error?.name === "AbortError";
+
+    return jsonError(
+      timedOut
+        ? "Le moteur IA met trop de temps à répondre. Réessayez."
+        : "Le moteur IA est momentanément inaccessible.",
+      timedOut ? 504 : 503,
+      requestId,
+      timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_NETWORK_ERROR"
+    );
   }
 }

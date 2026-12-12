@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createCheckoutSession,
+  createPortalSession,
   encodeParams,
   retrieveCheckoutSession,
   retrieveSubscription,
@@ -113,4 +114,30 @@ test("reads the period end from either Stripe shape", () => {
     200000
   );
   assert.equal(subscriptionPeriodEnd({}), 0);
+});
+
+test("creates a billing portal session", async (t) => {
+  const original = globalThis.fetch;
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url: String(url), init };
+    return Response.json({
+      id: "bps_1",
+      url: "https://billing.stripe.test/bps_1",
+    });
+  };
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+
+  const session = await createPortalSession({
+    secretKey: "sk_test",
+    customerId: "cus_1",
+    returnUrl: "https://dahka.test/pricing",
+  });
+  assert.equal(session.url, "https://billing.stripe.test/bps_1");
+  assert.equal(captured.url, "https://api.stripe.com/v1/billing_portal/sessions");
+  const body = new URLSearchParams(captured.init.body);
+  assert.equal(body.get("customer"), "cus_1");
+  assert.equal(body.get("return_url"), "https://dahka.test/pricing");
 });

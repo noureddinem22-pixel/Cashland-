@@ -5,6 +5,7 @@ import { GET as checkoutReturn } from "../app/api/billing/return/route.js";
 import { GET as billingStatus } from "../app/api/billing/status/route.js";
 import { POST as activate } from "../app/api/billing/activate/route.js";
 import { GET as license } from "../app/api/billing/license/route.js";
+import { POST as portal } from "../app/api/billing/portal/route.js";
 import { signEntitlement } from "../lib/billing/entitlement.js";
 import { signLicense, verifyLicense } from "../lib/billing/license.js";
 
@@ -362,4 +363,96 @@ test("license returns a portable key for an active entitlement", async () => {
   assert.deepEqual(verifyLicense(body.license, SECRET), {
     subscriptionId: "sub_1",
   });
+});
+
+test("portal requires an entitlement", async () => {
+  configure();
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", { method: "POST" })
+  );
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).code, "NO_ENTITLEMENT");
+});
+
+test("portal returns a Stripe portal URL", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      subscriptionId: "sub_1",
+      customerId: "cus_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "bps_1",
+      url: "https://billing.stripe.test/bps_1",
+    });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", {
+      method: "POST",
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(
+    (await response.json()).url,
+    "https://billing.stripe.test/bps_1"
+  );
+});
+
+test("portal refuses an entitlement without a customer", async () => {
+  configure();
+  const token = signEntitlement(
+    {
+      subscriptionId: "sub_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", {
+      method: "POST",
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "NO_CUSTOMER");
+});
+
+test("portal maps Stripe failures to 502", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      subscriptionId: "sub_1",
+      customerId: "cus_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  globalThis.fetch = async () =>
+    Response.json({ error: { message: "boom" } }, { status: 500 });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", {
+      method: "POST",
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).code, "PORTAL_FAILED");
 });

@@ -50,7 +50,7 @@ export async function GET(request) {
       "Set-Cookie",
       entitlementCookie(
         {
-          customerId: entitlement.customerId,
+          customerId: subscription?.customer || entitlement.customerId || null,
           subscriptionId: entitlement.subscriptionId,
           plan: "pro",
           status: subscription.status,

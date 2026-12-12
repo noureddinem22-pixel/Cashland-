@@ -60,6 +60,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   subscription. Users paste it on another device; `/api/billing/activate` re-checks
   Stripe before granting access. Treat the key as a bearer token and never post it
   publicly.
+- Pro users manage or cancel through Stripe Billing Portal (`/api/billing/portal`),
+  which needs `customerId` in the entitlement. Enable the portal in the Stripe
+  dashboard before launch.
 
 ## Testing
 

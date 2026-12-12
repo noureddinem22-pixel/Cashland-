@@ -71,6 +71,24 @@ export default function LicensePanel({ enabled }) {
     }
   }
 
+  async function manage() {
+    setBusy(true);
+    setMessage("");
+    try {
+      const response = await fetch("/api/billing/portal", { method: "POST" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.url !== "string") {
+        throw new Error(data.error || "Portail indisponible.");
+      }
+      window.location.assign(data.url);
+    } catch (error) {
+      setMessage(
+        error instanceof Error ? error.message : "Portail indisponible."
+      );
+      setBusy(false);
+    }
+  }
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(license);
@@ -111,6 +129,14 @@ export default function LicensePanel({ enabled }) {
                   disabled={busy}
                 >
                   Rafraîchir
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={manage}
+                  disabled={busy}
+                >
+                  Gérer mon abonnement
                 </button>
               </div>
             </>

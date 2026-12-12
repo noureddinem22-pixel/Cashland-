@@ -105,13 +105,20 @@ export async function POST(request) {
       : recent;
 
   try {
+    // Vercel overwrites x-forwarded-for with the verified client IP.
+    // Forward it as cf-connecting-ip so Cloudflare rate-limits each visitor,
+    // rather than treating every server-side request as the Vercel egress IP.
+    const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    const upstreamHeaders = {
+      "content-type": "application/json",
+      "origin": WORKER,
+      "x-request-id": requestId,
+    };
+    if (clientIp) upstreamHeaders["cf-connecting-ip"] = clientIp;
+
     const upstream = await fetch(WORKER + "/api/chat", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "origin": WORKER,
-        "x-request-id": requestId,
-      },
+      headers: upstreamHeaders,
       body: JSON.stringify({ message }),
       cache: "no-store",
       signal: AbortSignal.timeout(25000),

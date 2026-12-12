@@ -29,6 +29,7 @@ export async function GET() {
         inference: data.inference || "unknown",
         model: data.model || null,
         version: data.version || null,
+        commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
       },
       {
         status: ready ? 200 : 503,
@@ -48,6 +49,7 @@ export async function GET() {
         inference: "unreachable",
         model: null,
         version: null,
+        commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
       },
       { status: 503, headers: { "Cache-Control": "no-store" } }
     );

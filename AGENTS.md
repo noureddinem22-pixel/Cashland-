@@ -43,6 +43,19 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   "Deployment rate limited"; promote the last healthy deployment in the dashboard
   instead of pushing more commits.
 
+## Billing
+
+- Billing is off unless `BILLING_ENABLED=true` and Stripe price IDs plus a 32+ char
+  `BILLING_COOKIE_SECRET` are configured. `/pricing` explains the state; checkout
+  returns `BILLING_NOT_CONFIGURED` until then.
+- `BILLING_ENFORCEMENT=true` adds a soft per-browser daily quota. Clearing cookies
+  resets it, so keep the Worker rate limiter as the hard limit; add a server-side
+  store before treating it as a hard paywall.
+- Entitlements are signed HttpOnly cookies; Stripe stays the source of truth through
+  `/api/billing/status`. Never trust a client-provided plan.
+- Displayed prices are env values; the charged amount comes from the Stripe price
+  IDs, so keep both in sync.
+
 ## Testing
 
 Tests mock `globalThis.fetch` and restore it in `afterEach`. Test real route code paths;

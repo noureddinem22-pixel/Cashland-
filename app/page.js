@@ -174,7 +174,10 @@ export default function Home() {
       </form>
       <footer className="foot">
         Entrée pour envoyer, Maj + Entrée pour un saut de ligne. Ne partagez pas
-        de mots de passe ni de données bancaires.
+        de mots de passe ni de données bancaires.{" "}
+        <a className="foot-link" href="/pricing">
+          Tarifs
+        </a>
       </footer>
     </main>
   );

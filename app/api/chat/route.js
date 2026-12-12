@@ -1,5 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { LIMITS, WORKER_URL } from "../../../lib/config.js";
+import { getBillingConfig } from "../../../lib/billing/config.js";
+import { getEntitlement } from "../../../lib/billing/entitlement.js";
+import {
+  consumeQuota,
+  nextUtcMidnight,
+  quotaCookie,
+  readQuota,
+} from "../../../lib/billing/quota.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,9 +55,9 @@ async function readJsonWithLimit(request) {
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
-function jsonError(message, status, requestId, code) {
+function jsonError(message, status, requestId, code, extra = {}) {
   return Response.json(
-    { error: message, code, requestId },
+    { error: message, code, requestId, ...extra },
     { status, headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -134,6 +142,31 @@ export async function POST(request) {
     );
   }
 
+  const billing = getBillingConfig();
+  let quota = null;
+  if (billing.enforcement) {
+    const entitlement = getEntitlement(request, billing.entitlementSecret);
+    if (!entitlement) {
+      const result = consumeQuota(
+        readQuota(request, billing.entitlementSecret),
+        billing.freeDailyMessages
+      );
+      if (!result.allowed) {
+        return jsonError(
+          "Quota quotidien atteint. Passez à Pro pour continuer.",
+          429,
+          requestId,
+          "QUOTA_EXCEEDED",
+          {
+            limit: billing.freeDailyMessages,
+            resetAt: new Date(nextUtcMidnight()).toISOString(),
+          }
+        );
+      }
+      quota = { day: result.day, count: result.count };
+    }
+  }
+
   const recent = messages
     .slice(-LIMITS.historyWindow)
     .map(
@@ -197,10 +230,14 @@ export async function POST(request) {
       );
     }
 
-    return Response.json(
-      { reply: data.reply, requestId },
-      { headers: { "Cache-Control": "no-store" } }
-    );
+    const headers = new Headers({ "Cache-Control": "no-store" });
+    if (quota) {
+      headers.append(
+        "Set-Cookie",
+        quotaCookie(quota.day, quota.count, billing.entitlementSecret)
+      );
+    }
+    return Response.json({ reply: data.reply, requestId }, { headers });
   } catch (error) {
     const timedOut =
       error?.name === "TimeoutError" || error?.name === "AbortError";

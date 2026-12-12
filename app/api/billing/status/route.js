@@ -1,0 +1,70 @@
+import { getBillingConfig } from "../../../../lib/billing/config.js";
+import {
+  clearEntitlementCookie,
+  entitlementCookie,
+  getEntitlement,
+} from "../../../../lib/billing/entitlement.js";
+import {
+  retrieveSubscription,
+  subscriptionPeriodEnd,
+} from "../../../../lib/billing/stripe.js";
+import { jsonOk } from "../../../../lib/http.js";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+export async function GET(request) {
+  const config = getBillingConfig();
+  if (!config.ready) return jsonOk({ plan: "free", billing: "disabled" });
+
+  const entitlement = getEntitlement(request, config.entitlementSecret);
+  if (!entitlement) return jsonOk({ plan: "free" });
+
+  try {
+    const subscription = await retrieveSubscription({
+      secretKey: config.secretKey,
+      subscriptionId: entitlement.subscriptionId,
+    });
+    const currentPeriodEnd = subscriptionPeriodEnd(subscription);
+    const active =
+      ACTIVE_STATUSES.has(subscription?.status) &&
+      currentPeriodEnd > Date.now();
+
+    if (!active) {
+      const response = jsonOk({
+        plan: "free",
+        status: subscription?.status || "inactive",
+      });
+      response.headers.append("Set-Cookie", clearEntitlementCookie());
+      return response;
+    }
+
+    const response = jsonOk({
+      plan: "pro",
+      status: subscription.status,
+      currentPeriodEnd,
+    });
+    response.headers.append(
+      "Set-Cookie",
+      entitlementCookie(
+        {
+          customerId: entitlement.customerId,
+          subscriptionId: entitlement.subscriptionId,
+          plan: "pro",
+          status: subscription.status,
+          currentPeriodEnd,
+        },
+        config.entitlementSecret
+      )
+    );
+    return response;
+  } catch {
+    return jsonOk({
+      plan: entitlement.plan,
+      status: entitlement.status,
+      currentPeriodEnd: entitlement.currentPeriodEnd,
+    });
+  }
+}

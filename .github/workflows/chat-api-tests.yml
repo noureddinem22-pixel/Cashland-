@@ -2,20 +2,22 @@ name: Chat API tests
 
 on:
   pull_request:
-    paths:
-      - "app/api/chat/route.js"
-      - "tests/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/chat-api-tests.yml"
   push:
     branches:
       - main
-      - "repair/chat-api-resilience-2026-12-12"
+  workflow_dispatch:
+
+concurrency:
+  group: chat-api-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  chat-api:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,21 +25,31 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Run chat API tests
+        run: npm ci --no-audit --no-fund
+      - name: Run tests
         run: npm test
       - name: Build Next.js application
         run: npm run build
-      - name: Smoke-test corrected Cloudflare Worker health
-        env:
-          WORKER_URL: https://dahka-chatbot-ai-live.noureddinem22.workers.dev
+
+  smoke:
+    if: github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WORKER_URL: https://dahka-chatbot-ai-live.noureddinem22.workers.dev
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Smoke-test Cloudflare Worker health
         run: |
           curl --fail --silent --show-error --max-time 20 "$WORKER_URL/health" -o worker-health.json
           node -e 'const h=require("./worker-health.json"); if(h.status!=="ok" || h.aiBinding!=="configured" || h.chatLimiter!=="configured") { console.error(h); process.exit(1); } console.log("Worker health and bindings OK:", h.version, h.model);'
       - name: Smoke-test real Cloudflare AI inference
-        env:
-          WORKER_URL: https://dahka-chatbot-ai-live.noureddinem22.workers.dev
         run: |
           curl --fail --silent --show-error --max-time 60 \
             -H "Origin: $WORKER_URL" \

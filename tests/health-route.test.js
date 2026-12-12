@@ -1,0 +1,68 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { GET } from "../app/api/health/route.js";
+
+const originalFetch = globalThis.fetch;
+
+test.afterEach(() => {
+  globalThis.fetch = originalFetch;
+});
+
+test("reports ok when worker and bindings are healthy", async () => {
+  globalThis.fetch = async () =>
+    Response.json({
+      status: "ok",
+      aiBinding: "configured",
+      chatLimiter: "configured",
+      inference: "ok",
+      model: "test-model",
+      version: "1.0.0",
+    });
+  const response = await GET();
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.status, "ok");
+  assert.equal(data.ready, true);
+  assert.equal(data.engineConfigured, true);
+  assert.equal(data.rateLimiterConfigured, true);
+});
+
+test("reports degraded but ready when only the rate limiter is missing", async () => {
+  globalThis.fetch = async () =>
+    Response.json({
+      status: "ok",
+      aiBinding: "configured",
+      chatLimiter: "missing",
+    });
+  const response = await GET();
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.status, "degraded");
+  assert.equal(data.ready, true);
+  assert.equal(data.rateLimiterConfigured, false);
+});
+
+test("reports unavailable when the AI binding is missing", async () => {
+  globalThis.fetch = async () =>
+    Response.json({
+      status: "ok",
+      aiBinding: "missing",
+      chatLimiter: "configured",
+    });
+  const response = await GET();
+  const data = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(data.status, "unavailable");
+  assert.equal(data.ready, false);
+});
+
+test("reports unreachable when the worker cannot be reached", async () => {
+  globalThis.fetch = async () => {
+    throw new Error("connection refused");
+  };
+  const response = await GET();
+  const data = await response.json();
+  assert.equal(response.status, 503);
+  assert.equal(data.ready, false);
+  assert.equal(data.engine, "unreachable");
+});

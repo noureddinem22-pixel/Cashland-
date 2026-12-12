@@ -31,13 +31,13 @@ jobs:
         run: npm run build
       - name: Smoke-test corrected Cloudflare Worker health
         env:
-          WORKER_URL: https://f82f35a8-dahka-chatbot-ai-live.noureddinem22.workers.dev
+          WORKER_URL: https://dahka-chatbot-ai-live.noureddinem22.workers.dev
         run: |
           curl --fail --silent --show-error --max-time 20 "$WORKER_URL/health" -o worker-health.json
           node -e 'const h=require("./worker-health.json"); if(h.status!=="ok" || h.aiBinding!=="configured" || h.chatLimiter!=="configured") { console.error(h); process.exit(1); } console.log("Worker health and bindings OK:", h.version, h.model);'
       - name: Smoke-test real Cloudflare AI inference
         env:
-          WORKER_URL: https://f82f35a8-dahka-chatbot-ai-live.noureddinem22.workers.dev
+          WORKER_URL: https://dahka-chatbot-ai-live.noureddinem22.workers.dev
         run: |
           curl --fail --silent --show-error --max-time 60 \
             -H "Origin: $WORKER_URL" \

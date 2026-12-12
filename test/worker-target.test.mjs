@@ -14,12 +14,20 @@ test("preview accepts an explicit HTTPS workers.dev endpoint", () => {
   assert.equal(getWorkerBaseUrl({ VERCEL_ENV: "preview", DAHKA_WORKER_URL: "https://dahka-chatbot-preview.example.workers.dev/" }), "https://dahka-chatbot-preview.example.workers.dev");
 });
 
+test("preview rejects the live production Worker even when explicitly configured", () => {
+  assert.equal(getWorkerBaseUrl({ VERCEL_ENV: "preview", DAHKA_WORKER_URL: LIVE_WORKER_URL }), null);
+});
+
 test("preview rejects HTTP endpoints", () => {
   assert.equal(getWorkerBaseUrl({ VERCEL_ENV: "preview", DAHKA_WORKER_URL: "http://dahka-chatbot-preview.example.workers.dev" }), null);
 });
 
 test("preview rejects non-Cloudflare hosts", () => {
   assert.equal(getWorkerBaseUrl({ VERCEL_ENV: "preview", DAHKA_WORKER_URL: "https://example.com" }), null);
+});
+
+test("preview rejects credentials embedded in Worker URLs", () => {
+  assert.equal(getWorkerBaseUrl({ VERCEL_ENV: "preview", DAHKA_WORKER_URL: "https://user:pass@dahka-chatbot-preview.example.workers.dev" }), null);
 });
 
 test("preview rejects malformed URLs", () => {

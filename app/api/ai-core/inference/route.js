@@ -1,9 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
+import { resolveAiCoreWorkerUrl } from "../../../../lib/ai-core/worker-target.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const DEFAULT_WORKER = "https://dahka-chatbot-ai-live.noureddinem22.workers.dev";
 const MAX_MESSAGES = 12;
 const MAX_CONTENT = 4000;
 
@@ -67,23 +67,20 @@ export async function POST(request) {
     );
   }
 
+  const workerUrl = resolveAiCoreWorkerUrl();
+  if (!workerUrl) {
+    return Response.json(
+      { status: "blocked", code: "PREVIEW_WORKER_NOT_CONFIGURED" },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   const message = body.messages.slice(-8)
     .map((item) => (item.role === "user" ? "Utilisateur" : "DAHKA") + ": " + item.content)
     .join("\n")
     .slice(-1100);
 
-  const workerUrl = process.env.DAHKA_AI_WORKER_URL || DEFAULT_WORKER;
-  let endpoint;
-  try {
-    endpoint = new URL("/api/chat", workerUrl);
-    if (endpoint.protocol !== "https:") throw new Error("HTTPS required");
-  } catch {
-    return Response.json(
-      { status: "error", code: "INVALID_PROVIDER_URL" },
-      { status: 500, headers: { "Cache-Control": "no-store" } }
-    );
-  }
-
+  const endpoint = new URL("/api/chat", workerUrl);
   try {
     const upstream = await fetch(endpoint, {
       method: "POST",

@@ -106,6 +106,23 @@ test("checkout returns the Stripe session URL", async (t) => {
   assert.equal(captured.url, "https://api.stripe.com/v1/checkout/sessions");
 });
 
+test("checkout maps Stripe failures to 502", async (t) => {
+  configure();
+  globalThis.fetch = async () =>
+    Response.json({ error: { message: "boom" } }, { status: 500 });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await checkout(
+    jsonRequest("https://dahka.test/api/billing/checkout", {
+      interval: "monthly",
+    })
+  );
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).code, "CHECKOUT_FAILED");
+});
+
 test("checkout return redirects when billing is disabled", async () => {
   const response = await checkoutReturn(
     new Request("https://dahka.test/api/billing/return?session_id=cs_1")
@@ -226,4 +243,35 @@ test("status ignores a tampered entitlement", async () => {
     })
   );
   assert.deepEqual(await response.json(), { plan: "free" });
+});
+
+test("status clears an inactive subscription", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "sub_1",
+      status: "canceled",
+      current_period_end: Math.floor(Date.now() / 1000) - 10,
+    });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await billingStatus(
+    new Request("https://dahka.test/api/billing/status", {
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.deepEqual(await response.json(), { plan: "free", status: "canceled" });
+  assert.match(response.headers.get("set-cookie"), /Max-Age=0/);
 });

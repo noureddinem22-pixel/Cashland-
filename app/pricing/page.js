@@ -83,8 +83,8 @@ export default function PricingPage() {
       </section>
 
       <footer className="foot">
-        Prix en {config.currency.toUpperCase()}. TVA et taxes applicables
-        calculées au paiement.{" "}
+        Prix en {config.currency.toUpperCase()}. Taxes applicables selon votre
+        pays.{" "}
         <a className="foot-link" href="/">
           Retour au chat
         </a>

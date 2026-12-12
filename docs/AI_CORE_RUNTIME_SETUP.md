@@ -63,3 +63,8 @@ Every application transaction must set `SET LOCAL dahka.tenant_id` from a tenant
 ## Explicit limitations
 
 This adapter is synchronous and does not provide durable task queues, agent scheduling, persistent audit storage, or approval workflows. The Preview database schema may be prepared, but application-to-database connectivity, queue processing, audit writes, approval enforcement, and a real remote inference test must each be proven separately. Do not represent the AI Core as a running multi-agent platform until those pieces and tests are complete.
+
+
+## Engineering review
+
+Preview isolation is enforced in the AI Core inference route by a dedicated fail-closed worker resolver and automated unit tests. Do not remove this guard or add a live-provider fallback to Preview.

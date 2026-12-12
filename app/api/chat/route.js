@@ -67,6 +67,7 @@ export async function POST(request) {
       method: "POST",
       headers: {
         "content-type": "application/json",
+        "origin": WORKER,
         "x-request-id": requestId,
       },
       body: JSON.stringify({ message }),

@@ -1,0 +1,118 @@
+import { randomUUID } from "node:crypto";
+import { getBillingConfig } from "../../../../lib/billing/config.js";
+import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
+import { verifyLicense } from "../../../../lib/billing/license.js";
+import {
+  retrieveSubscription,
+  subscriptionPeriodEnd,
+} from "../../../../lib/billing/stripe.js";
+import { jsonError, jsonOk } from "../../../../lib/http.js";
+import { isSameOrigin } from "../../../../lib/origin.js";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 20;
+
+const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
+
+export async function POST(request) {
+  const requestId = randomUUID();
+
+  if (!isSameOrigin(request)) {
+    return jsonError(
+      "Origine de la requête non autorisée.",
+      403,
+      requestId,
+      "CROSS_ORIGIN_FORBIDDEN"
+    );
+  }
+
+  const config = getBillingConfig();
+  if (!config.ready) {
+    return jsonError(
+      "L'activation n'est pas encore configurée.",
+      503,
+      requestId,
+      "BILLING_NOT_CONFIGURED"
+    );
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
+  }
+
+  const license = typeof body?.license === "string" ? body.license.trim() : "";
+  if (!license) {
+    return jsonError(
+      "Clé d'activation manquante.",
+      400,
+      requestId,
+      "MISSING_LICENSE"
+    );
+  }
+
+  const decoded = verifyLicense(license, config.entitlementSecret);
+  if (!decoded) {
+    return jsonError(
+      "Clé d'activation invalide.",
+      400,
+      requestId,
+      "INVALID_LICENSE"
+    );
+  }
+
+  try {
+    const subscription = await retrieveSubscription({
+      secretKey: config.secretKey,
+      subscriptionId: decoded.subscriptionId,
+    });
+    const currentPeriodEnd = subscriptionPeriodEnd(subscription);
+    if (
+      !ACTIVE_STATUSES.has(subscription?.status) ||
+      !currentPeriodEnd ||
+      currentPeriodEnd <= Date.now()
+    ) {
+      return jsonError(
+        "Cet abonnement n'est plus actif.",
+        403,
+        requestId,
+        "SUBSCRIPTION_INACTIVE"
+      );
+    }
+
+    const response = jsonOk({
+      plan: "pro",
+      status: subscription.status,
+      currentPeriodEnd,
+      requestId,
+    });
+    response.headers.append(
+      "Set-Cookie",
+      entitlementCookie(
+        {
+          subscriptionId: decoded.subscriptionId,
+          plan: "pro",
+          status: subscription.status,
+          currentPeriodEnd,
+        },
+        config.entitlementSecret
+      )
+    );
+    return response;
+  } catch (error) {
+    console.error(
+      "billing activation failed",
+      requestId,
+      error?.name || "Error"
+    );
+    return jsonError(
+      "Impossible de vérifier l'abonnement.",
+      502,
+      requestId,
+      "ACTIVATION_FAILED"
+    );
+  }
+}

@@ -39,9 +39,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Vercel Authentication.
 - `production-smoke.yml` runs a real chat round-trip after a successful production
   deployment. Unit tests mock `fetch`, so they cannot catch Worker edge behavior.
-- Vercel can rate-limit deployments. When that happens, the commit status says
-  "Deployment rate limited"; promote the last healthy deployment in the dashboard
-  instead of pushing more commits.
+- Vercel can rate-limit deployments. `deploy-retry.yml` pushes an empty commit
+  hourly while the latest production status is "rate limited". This is a stopgap:
+  the real fix is disconnecting the unused `dahka-commerce-guardian-pilot` project
+  so one push does not create two deployments.
 
 ## Billing
 
@@ -55,6 +56,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   `/api/billing/status`. Never trust a client-provided plan.
 - Displayed prices are env values; the charged amount comes from the Stripe price
   IDs, so keep both in sync.
+- Pro access travels as a signed license key (`DAHKA-...`) tied to the Stripe
+  subscription. Users paste it on another device; `/api/billing/activate` re-checks
+  Stripe before granting access. Treat the key as a bearer token and never post it
+  publicly.
 
 ## Testing
 

@@ -72,7 +72,7 @@ export async function GET(request) {
       config.entitlementSecret
     );
 
-    const response = redirect(request, "/?billing=success", cookie);
+    const response = redirect(request, "/pricing?billing=success", cookie);
     return response;
   } catch (error) {
     console.error(

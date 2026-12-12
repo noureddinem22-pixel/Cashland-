@@ -1,0 +1,43 @@
+name: Retry production deployment
+
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  statuses: read
+
+concurrency:
+  group: deploy-retry
+  cancel-in-progress: true
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read latest Vercel status
+        id: vercel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh api "repos/${{ github.repository }}/commits/main/status" \
+            --jq '[.statuses[] | select(.context | contains("dahka-chatbot-repaired"))] | sort_by(.created_at) | last | (.state // "missing")')
+          description=$(gh api "repos/${{ github.repository }}/commits/main/status" \
+            --jq '[.statuses[] | select(.context | contains("dahka-chatbot-repaired"))] | sort_by(.created_at) | last | (.description // "")')
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "description=$description" >> "$GITHUB_OUTPUT"
+          echo "Vercel: $state — $description"
+      - name: Push an empty commit when rate limited
+        if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" repo
+          cd repo
+          git config user.name "openhands-deploy-bot"
+          git config user.email "openhands@all-hands.dev"
+          git commit --allow-empty -m "chore: retry production deployment"
+          git push origin HEAD:main

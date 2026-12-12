@@ -1,6 +1,7 @@
 import { getBillingConfig } from "../../lib/billing/config.js";
 import { formatAmount } from "../../lib/billing/format.js";
 import CheckoutButton from "./checkout-button.js";
+import LicensePanel from "./license-panel.js";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,7 @@ export default function PricingPage() {
           <ul>
             <li>Messages illimités dans la limite d&apos;un usage raisonnable</li>
             <li>Français et darija algérienne</li>
+            <li>Clé d&apos;activation pour vos autres appareils</li>
             <li>Paiement sécurisé par Stripe</li>
           </ul>
           {config.ready ? (
@@ -81,6 +83,8 @@ export default function PricingPage() {
           )}
         </article>
       </section>
+
+      <LicensePanel enabled={config.ready} />
 
       <footer className="foot">
         Prix en {config.currency.toUpperCase()}. Taxes applicables selon votre

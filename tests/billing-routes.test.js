@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { POST as checkout } from "../app/api/billing/checkout/route.js";
 import { GET as checkoutReturn } from "../app/api/billing/return/route.js";
 import { GET as billingStatus } from "../app/api/billing/status/route.js";
+import { POST as activate } from "../app/api/billing/activate/route.js";
+import { GET as license } from "../app/api/billing/license/route.js";
 import { signEntitlement } from "../lib/billing/entitlement.js";
+import { signLicense, verifyLicense } from "../lib/billing/license.js";
 
 const ENV_KEYS = [
   "BILLING_ENABLED",
@@ -161,7 +164,7 @@ test("checkout return grants a signed entitlement", async (t) => {
     new Request("https://dahka.test/api/billing/return?session_id=cs_1")
   );
   assert.equal(response.status, 303);
-  assert.match(response.headers.get("location"), /\/\?billing=success$/);
+  assert.match(response.headers.get("location"), /\/pricing\?billing=success$/);
   assert.match(response.headers.get("set-cookie"), /dahka_entitlement=/);
 });
 
@@ -274,4 +277,89 @@ test("status clears an inactive subscription", async (t) => {
   );
   assert.deepEqual(await response.json(), { plan: "free", status: "canceled" });
   assert.match(response.headers.get("set-cookie"), /Max-Age=0/);
+});
+
+test("activate rejects an invalid license", async () => {
+  configure();
+  const response = await activate(
+    jsonRequest("https://dahka.test/api/billing/activate", {
+      license: "DAHKA-nope",
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "INVALID_LICENSE");
+});
+
+test("activate grants an entitlement for an active subscription", async (t) => {
+  configure();
+  const key = signLicense({ subscriptionId: "sub_1" }, SECRET);
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "sub_1",
+      status: "active",
+      current_period_end: Math.floor(Date.now() / 1000) + 86400,
+    });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await activate(
+    jsonRequest("https://dahka.test/api/billing/activate", { license: key })
+  );
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).plan, "pro");
+  assert.match(response.headers.get("set-cookie"), /dahka_entitlement=/);
+});
+
+test("activate refuses an inactive subscription", async (t) => {
+  configure();
+  const key = signLicense({ subscriptionId: "sub_1" }, SECRET);
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "sub_1",
+      status: "canceled",
+      current_period_end: Math.floor(Date.now() / 1000) - 10,
+    });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await activate(
+    jsonRequest("https://dahka.test/api/billing/activate", { license: key })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, "SUBSCRIPTION_INACTIVE");
+});
+
+test("license requires an active entitlement", async () => {
+  configure();
+  const response = await license(
+    new Request("https://dahka.test/api/billing/license")
+  );
+  assert.equal(response.status, 401);
+  assert.equal((await response.json()).code, "NO_ENTITLEMENT");
+});
+
+test("license returns a portable key for an active entitlement", async () => {
+  configure();
+  const token = signEntitlement(
+    {
+      subscriptionId: "sub_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  const response = await license(
+    new Request("https://dahka.test/api/billing/license", {
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.match(body.license, /^DAHKA-/);
+  assert.deepEqual(verifyLicense(body.license, SECRET), {
+    subscriptionId: "sub_1",
+  });
 });

@@ -43,3 +43,12 @@ body { background: radial-gradient(ellipse at 20% 0%, #203a5d 0, transparent 42%
 .plan-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
 .checkout { display: flex; flex-direction: column; gap: 6px; }
 .notice { margin: 0; color: #f0c987; font-size: 13px; }
+.license { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; border: 1px solid #293d58; border-radius: 16px; padding: 20px; background: #111f32; }
+.license h2 { margin: 0; font-size: 18px; }
+.license form { display: flex; flex-wrap: wrap; gap: 8px; }
+.license input, .license textarea { flex: 1; min-width: 220px; border: 1px solid #344b67; border-radius: 10px; padding: 10px 12px; background: #0d1929; color: #edf4ff; font: inherit; }
+.license textarea { min-height: 68px; resize: vertical; overflow-wrap: anywhere; }
+.license button { border: 0; border-radius: 10px; padding: 10px 14px; background: #72b8e8; color: #08111f; font: inherit; font-weight: 800; cursor: pointer; }
+.license button.secondary { border: 1px solid #3e6e8d; background: transparent; color: #cfe6fa; }
+.license button:disabled { opacity: .5; cursor: not-allowed; }
+.license-actions { display: flex; flex-wrap: wrap; gap: 8px; }

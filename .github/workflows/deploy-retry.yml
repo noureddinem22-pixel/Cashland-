@@ -28,10 +28,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Vercel posts the status as context "Vercel"; the target URL identifies the project.
+          filter='[.statuses[] | select((.context | ascii_downcase | contains("vercel")) or ((.target_url // "") | ascii_downcase | contains("vercel")))] | sort_by(.created_at) | last'
           state=$(gh api "repos/${{ github.repository }}/commits/main/status" \
-            --jq '[.statuses[] | select(.context | contains("dahka-chatbot-repaired"))] | sort_by(.created_at) | last | (.state // "missing")')
+            --jq "$filter | (.state // \"missing\")")
           description=$(gh api "repos/${{ github.repository }}/commits/main/status" \
-            --jq '[.statuses[] | select(.context | contains("dahka-chatbot-repaired"))] | sort_by(.created_at) | last | (.description // "")')
+            --jq "$filter | (.description // \"\")")
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "description=$description" >> "$GITHUB_OUTPUT"
           echo "Vercel: $state — $description"

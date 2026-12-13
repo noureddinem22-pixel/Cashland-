@@ -1,12 +1,33 @@
-import { WORKER_URL } from "../../../lib/config.js";
+import { getWorkerConfig } from "../../../lib/config.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
 export async function GET() {
+  const worker = getWorkerConfig();
+  if (worker.missingPreviewWorker) {
+    return Response.json(
+      {
+        status: "unavailable",
+        ready: false,
+        service: "dahka-chatbot",
+        environment: process.env.VERCEL_ENV || "preview",
+        engine: "unconfigured",
+        engineConfigured: false,
+        rateLimiterConfigured: false,
+        inference: "not_configured",
+        model: null,
+        version: null,
+        commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
+        code: "PREVIEW_WORKER_NOT_CONFIGURED",
+      },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
   try {
-    const response = await fetch(WORKER_URL + "/health", {
+    const response = await fetch(worker.url + "/health", {
       cache: "no-store",
       signal: AbortSignal.timeout(8000),
     });
@@ -34,7 +55,7 @@ export async function GET() {
       {
         status: ready ? 200 : 503,
         headers: { "Cache-Control": "no-store" },
-      }
+      },
     );
   } catch {
     return Response.json(
@@ -51,7 +72,7 @@ export async function GET() {
         version: null,
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
       },
-      { status: 503, headers: { "Cache-Control": "no-store" } }
+      { status: 503, headers: { "Cache-Control": "no-store" } },
     );
   }
 }

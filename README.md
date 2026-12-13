@@ -39,8 +39,10 @@ The app runs on http://localhost:3000.
 | Variable                   | Required        | Purpose                                                        |
 | -------------------------- | --------------- | -------------------------------------------------------------- |
 | `DAHKA_WORKER_URL`         | No              | Overrides the upstream Cloudflare Worker base URL.              |
+| `DAHKA_PREVIEW_WORKER_URL` | No              | Dedicated Worker for Vercel Preview deployments.                |
+| `DAHKA_PREVIEW_STRICT`     | No              | Set to `true` to refuse the live Worker in Preview.             |
 | `BILLING_ENABLED`          | No              | Set to `true` to expose paid plans.                             |
-| `BILLING_ENFORCEMENT`      | No              | Set to `true` to apply the free daily quota (soft, cookie-based). |
+| `BILLING_ENFORCEMENT`      | No              | Set to `true` to apply quotas (free cookie + Pro server cap).   |
 | `STRIPE_SECRET_KEY`        | When billing on | Stripe secret key (server-side only).                           |
 | `STRIPE_PRICE_PRO_MONTHLY` | When billing on | Stripe recurring price ID for the monthly plan.                 |
 | `STRIPE_PRICE_PRO_YEARLY`  | When billing on | Stripe recurring price ID for the yearly plan.                  |
@@ -49,10 +51,17 @@ The app runs on http://localhost:3000.
 | `BILLING_PRO_MONTHLY_AMOUNT` | No            | Displayed monthly amount in minor units (default `999`).        |
 | `BILLING_PRO_YEARLY_AMOUNT`  | No            | Displayed yearly amount in minor units (default `9900`).        |
 | `FREE_DAILY_MESSAGES`      | No              | Free messages per UTC day when enforcement is on (default `20`).|
+| `PRO_DAILY_MESSAGES`       | No              | Pro fair-use messages per UTC day (default `100`).              |
+| `UPSTASH_REDIS_REST_URL`   | No              | Upstash Redis REST URL for the server-side Pro counter.         |
+| `UPSTASH_REDIS_REST_TOKEN` | No              | Upstash Redis REST token for the server-side Pro counter.       |
 | `BILLING_SITE_URL`         | No              | Public site URL used for Stripe redirects.                      |
 | `STRIPE_AUTOMATIC_TAX`     | No              | Set to `true` to enable Stripe Tax on checkout.                 |
 
 When `DAHKA_WORKER_URL` is unset, the production worker URL in `lib/config.js` is used.
+Preview deployments use that live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set;
+`DAHKA_PREVIEW_STRICT=true` makes chat and health fail closed instead of calling
+production. The Pro cap is enforced server-side through Upstash; without the two
+Upstash variables it degrades open and the Worker rate limiter remains the hard limit.
 Copy `.env.example` to `.env.local` to override values locally. Displayed amounts are
 decoration only: the amount actually charged is the Stripe price object, so keep both
 in sync. Stripe requires a merchant account in a supported country (Algeria is not

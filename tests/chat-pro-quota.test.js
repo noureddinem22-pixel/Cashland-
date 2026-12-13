@@ -1,0 +1,125 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { POST } from "../app/api/chat/route.js";
+import { signEntitlement } from "../lib/billing/entitlement.js";
+
+const ENV_KEYS = [
+  "BILLING_ENABLED",
+  "BILLING_ENFORCEMENT",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_PRICE_PRO_MONTHLY",
+  "STRIPE_PRICE_PRO_YEARLY",
+  "BILLING_COOKIE_SECRET",
+  "FREE_DAILY_MESSAGES",
+  "PRO_DAILY_MESSAGES",
+  "UPSTASH_REDIS_REST_URL",
+  "UPSTASH_REDIS_REST_TOKEN",
+];
+
+const SECRET = "s".repeat(40);
+const originalFetch = globalThis.fetch;
+
+function configure() {
+  process.env.BILLING_ENABLED = "true";
+  process.env.BILLING_ENFORCEMENT = "true";
+  process.env.STRIPE_SECRET_KEY = "sk_test_123";
+  process.env.STRIPE_PRICE_PRO_MONTHLY = "price_monthly";
+  process.env.STRIPE_PRICE_PRO_YEARLY = "price_yearly";
+  process.env.BILLING_COOKIE_SECRET = SECRET;
+  process.env.PRO_DAILY_MESSAGES = "1";
+  process.env.UPSTASH_REDIS_REST_URL = "https://redis.example.test";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "token";
+}
+
+function reset() {
+  for (const key of ENV_KEYS) delete process.env[key];
+  globalThis.fetch = originalFetch;
+}
+
+afterEach(reset);
+
+function entitlementCookie() {
+  const token = signEntitlement(
+    {
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET,
+  );
+  return `dahka_entitlement=${token}`;
+}
+
+function request() {
+  return new Request("https://example.test/api/chat", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      cookie: entitlementCookie(),
+    },
+    body: JSON.stringify({
+      messages: [{ role: "user", content: "Bonjour" }],
+    }),
+  });
+}
+
+test("enforces the server-side Pro daily cap", async (t) => {
+  configure();
+  let storeCount = 1;
+  let workerCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/pipeline")) {
+      return Response.json([{ result: storeCount++ }, { result: 1 }]);
+    }
+    workerCalls += 1;
+    return Response.json({ reply: "Salut" });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const first = await POST(request());
+  assert.equal(first.status, 200);
+
+  const second = await POST(request());
+  assert.equal(second.status, 429);
+  const body = await second.json();
+  assert.equal(body.code, "PRO_QUOTA_EXCEEDED");
+  assert.equal(body.limit, 1);
+  assert.equal(workerCalls, 1);
+});
+
+test("fails open when the Pro store is unavailable", async (t) => {
+  configure();
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/pipeline")) {
+      throw new Error("redis down");
+    }
+    return Response.json({ reply: "Salut" });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await POST(request());
+  assert.equal(response.status, 200);
+});
+
+test("does not require a store when billing enforcement is off", async (t) => {
+  configure();
+  delete process.env.BILLING_ENFORCEMENT;
+  let storeCalls = 0;
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/pipeline")) storeCalls += 1;
+    return Response.json({ reply: "Salut" });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await POST(request());
+  assert.equal(response.status, 200);
+  assert.equal(storeCalls, 0);
+});

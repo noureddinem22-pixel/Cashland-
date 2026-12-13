@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { LIMITS, WORKER_URL } from "../../../lib/config.js";
+import { getWorkerConfig, LIMITS } from "../../../lib/config.js";
 import { jsonError, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 import { getBillingConfig } from "../../../lib/billing/config.js";
@@ -10,6 +10,7 @@ import {
   quotaCookie,
   readQuota,
 } from "../../../lib/billing/quota.js";
+import { consumeUsage } from "../../../lib/billing/usage-store.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,7 +32,17 @@ export async function POST(request) {
       "Origine de la requête non autorisée.",
       403,
       requestId,
-      "CROSS_ORIGIN_FORBIDDEN"
+      "CROSS_ORIGIN_FORBIDDEN",
+    );
+  }
+
+  const worker = getWorkerConfig();
+  if (worker.missingPreviewWorker) {
+    return jsonError(
+      "Le Worker de prévisualisation n'est pas configuré.",
+      503,
+      requestId,
+      "PREVIEW_WORKER_NOT_CONFIGURED",
     );
   }
 
@@ -44,7 +55,7 @@ export async function POST(request) {
       "Type de contenu non pris en charge.",
       415,
       requestId,
-      "UNSUPPORTED_MEDIA_TYPE"
+      "UNSUPPORTED_MEDIA_TYPE",
     );
   }
 
@@ -57,7 +68,7 @@ export async function POST(request) {
         "Corps de requête trop volumineux.",
         413,
         requestId,
-        "REQUEST_TOO_LARGE"
+        "REQUEST_TOO_LARGE",
       );
     }
     return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
@@ -74,7 +85,7 @@ export async function POST(request) {
         ["user", "assistant"].includes(message.role) &&
         typeof message.content === "string" &&
         message.content.trim().length > 0 &&
-        message.content.length <= LIMITS.maxMessageLength
+        message.content.length <= LIMITS.maxMessageLength,
     );
 
   if (!valid) {
@@ -82,7 +93,7 @@ export async function POST(request) {
       "Historique de conversation invalide.",
       400,
       requestId,
-      "INVALID_CONVERSATION"
+      "INVALID_CONVERSATION",
     );
   }
 
@@ -93,7 +104,7 @@ export async function POST(request) {
     if (!entitlement) {
       const result = consumeQuota(
         readQuota(request, billing.entitlementSecret),
-        billing.freeDailyMessages
+        billing.freeDailyMessages,
       );
       if (!result.allowed) {
         return jsonError(
@@ -104,10 +115,27 @@ export async function POST(request) {
           {
             limit: billing.freeDailyMessages,
             resetAt: new Date(nextUtcMidnight()).toISOString(),
-          }
+          },
         );
       }
       quota = { day: result.day, count: result.count };
+    } else {
+      const usage = await consumeUsage({
+        scope: `pro:${entitlement.subscriptionId}`,
+        limit: billing.proDailyMessages,
+      });
+      if (!usage.allowed) {
+        return jsonError(
+          "Plafond quotidien Pro atteint. Réessayez après minuit UTC.",
+          429,
+          requestId,
+          "PRO_QUOTA_EXCEEDED",
+          {
+            limit: billing.proDailyMessages,
+            resetAt: new Date(nextUtcMidnight()).toISOString(),
+          },
+        );
+      }
     }
   }
 
@@ -115,9 +143,7 @@ export async function POST(request) {
     .slice(-LIMITS.historyWindow)
     .map(
       (message) =>
-        (message.role === "user" ? "Utilisateur" : "DAHKA") +
-        ": " +
-        message.content
+        (message.role === "user" ? "Utilisateur" : "DAHKA") + ": " + message.content,
     )
     .join("\n");
   const message = tail(recent, LIMITS.maxForwardLength);
@@ -125,19 +151,16 @@ export async function POST(request) {
   // Vercel overwrites x-forwarded-for with the verified client IP. Forward it so
   // the worker can rate-limit per visitor instead of one shared egress IP.
   // Do NOT send cf-connecting-ip: Cloudflare rejects client-set values (403).
-  const clientIp = request.headers
-    .get("x-forwarded-for")
-    ?.split(",")[0]
-    ?.trim();
+  const clientIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const upstreamHeaders = {
     "content-type": "application/json",
-    origin: WORKER_URL,
+    origin: worker.url,
     "x-request-id": requestId,
   };
   if (clientIp) upstreamHeaders["x-forwarded-for"] = clientIp;
 
   try {
-    const upstream = await fetch(WORKER_URL + "/api/chat", {
+    const upstream = await fetch(worker.url + "/api/chat", {
       method: "POST",
       headers: upstreamHeaders,
       body: JSON.stringify({ message }),
@@ -153,7 +176,7 @@ export async function POST(request) {
           "Limite temporaire atteinte. Réessayez dans quelques instants.",
           429,
           requestId,
-          "UPSTREAM_RATE_LIMIT"
+          "UPSTREAM_RATE_LIMIT",
         );
       }
 
@@ -161,7 +184,7 @@ export async function POST(request) {
         "Le moteur IA est temporairement indisponible.",
         503,
         requestId,
-        "UPSTREAM_UNAVAILABLE"
+        "UPSTREAM_UNAVAILABLE",
       );
     }
 
@@ -170,7 +193,7 @@ export async function POST(request) {
         "Le moteur IA a renvoyé une réponse invalide.",
         502,
         requestId,
-        "INVALID_UPSTREAM_RESPONSE"
+        "INVALID_UPSTREAM_RESPONSE",
       );
     }
 
@@ -178,13 +201,12 @@ export async function POST(request) {
     if (quota) {
       headers.append(
         "Set-Cookie",
-        quotaCookie(quota.day, quota.count, billing.entitlementSecret)
+        quotaCookie(quota.day, quota.count, billing.entitlementSecret),
       );
     }
     return Response.json({ reply: data.reply, requestId }, { headers });
   } catch (error) {
-    const timedOut =
-      error?.name === "TimeoutError" || error?.name === "AbortError";
+    const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
 
     return jsonError(
       timedOut
@@ -192,7 +214,7 @@ export async function POST(request) {
         : "Le moteur IA est momentanément inaccessible.",
       timedOut ? 504 : 503,
       requestId,
-      timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_NETWORK_ERROR"
+      timedOut ? "UPSTREAM_TIMEOUT" : "UPSTREAM_NETWORK_ERROR",
     );
   }
 }

@@ -1,15 +1,12 @@
 name: Retry production deployment
 
 on:
-  schedule:
-    - cron: "52 15 * * *"
-    - cron: "0 * * * *"
   workflow_dispatch:
   repository_dispatch:
     types: [retry-deploy]
 
 permissions:
-  contents: write
+  contents: read
   statuses: read
 
 concurrency:
@@ -40,14 +37,11 @@ jobs:
       - name: Trigger Vercel deploy hook
         if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited') && env.DEPLOY_HOOK != ''
         run: curl --fail --silent --show-error -X POST "$DEPLOY_HOOK"
-      - name: Push an empty commit when rate limited
+      - name: Explain missing deploy hook
         if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited') && env.DEPLOY_HOOK == ''
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" repo
-          cd repo
-          git config user.name "openhands-deploy-bot"
-          git config user.email "openhands@all-hands.dev"
-          git commit --allow-empty -m "chore: retry production deployment"
-          git push origin HEAD:main
+          echo "::warning::VERCEL_DEPLOY_HOOK_URL is not configured. No deployment was triggered and no empty commit was pushed."
+          echo "Add the secret or wait for the Vercel rate limit to clear, then run this workflow manually."
+      - name: Report no retry needed
+        if: steps.vercel.outputs.state != 'failure' || !contains(steps.vercel.outputs.description, 'rate limited')
+        run: echo "No Vercel rate-limit retry needed (state=${{ steps.vercel.outputs.state }})."

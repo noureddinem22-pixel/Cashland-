@@ -182,3 +182,11 @@ test("maps upstream network errors to 503", async () => {
   assert.equal(response.status, 503);
   assert.equal((await response.json()).code, "UPSTREAM_NETWORK_ERROR");
 });
+
+test("rejects an origin when the host cannot be verified", async () => {
+  const response = await POST(
+    jsonReq(validBody, { origin: "https://example.test" })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, "CROSS_ORIGIN_FORBIDDEN");
+});

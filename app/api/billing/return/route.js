@@ -1,4 +1,7 @@
-import { getBillingConfig } from "../../../../lib/billing/config.js";
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  getBillingConfig,
+} from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
 import {
   retrieveCheckoutSession,
@@ -9,8 +12,6 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
-
-const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 function redirect(request, path, cookie) {
   const headers = {
@@ -50,7 +51,7 @@ export async function GET(request) {
     });
     const currentPeriodEnd = subscriptionPeriodEnd(subscription);
     if (
-      !ACTIVE_STATUSES.has(subscription?.status) ||
+      !ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) ||
       !currentPeriodEnd ||
       currentPeriodEnd <= Date.now()
     ) {

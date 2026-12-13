@@ -122,3 +122,17 @@ test("does not enforce the quota when enforcement is off", async (t) => {
   assert.equal(first.headers.get("set-cookie"), null);
   assert.equal(second.headers.get("set-cookie"), null);
 });
+
+test("a malformed entitlement cookie does not fail the request", async (t) => {
+  configure();
+  globalThis.fetch = async () => reply();
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await POST(
+    request({ cookie: "dahka_entitlement=%E0%A4%A" })
+  );
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("set-cookie"), /dahka_quota=/);
+});

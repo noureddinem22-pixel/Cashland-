@@ -4,7 +4,7 @@ import {
   createCheckoutSession,
   StripeError,
 } from "../../../../lib/billing/stripe.js";
-import { jsonError, jsonOk } from "../../../../lib/http.js";
+import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
 export const runtime = "nodejs";
@@ -35,8 +35,16 @@ export async function POST(request) {
 
   let body;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error?.code === "REQUEST_TOO_LARGE") {
+      return jsonError(
+        "Corps de requête trop volumineux.",
+        413,
+        requestId,
+        "REQUEST_TOO_LARGE"
+      );
+    }
     return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
   }
 

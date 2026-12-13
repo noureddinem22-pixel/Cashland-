@@ -1,21 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { buildChatHistory } from "../lib/chat-history.js";
 
 const GREETING = {
   role: "assistant",
   content:
     "Bonjour ! Je suis DAHKA IA. Je peux vous aider en français et en darija algérienne. Que souhaitez-vous faire ?",
 };
-const HISTORY_ROLES = new Set(["user", "assistant"]);
-const MAX_REQUEST_MESSAGES = 18;
 const REQUEST_TIMEOUT_MS = 30000;
-
-function requestHistory(messages, pending) {
-  return [...messages, pending]
-    .filter((message) => HISTORY_ROLES.has(message.role))
-    .slice(-MAX_REQUEST_MESSAGES);
-}
 
 export default function Home() {
   const [messages, setMessages] = useState([GREETING]);
@@ -69,7 +62,7 @@ export default function Home() {
     if (!text || busy) return;
 
     const pending = { role: "user", content: text };
-    const history = requestHistory(messages, pending);
+    const history = buildChatHistory(messages, pending);
     setMessages((current) => [...current, pending]);
     setInput("");
     setBusy(true);

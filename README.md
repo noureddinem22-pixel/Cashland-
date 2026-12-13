@@ -84,8 +84,9 @@ currently supported by Stripe).
 The repository includes lint, formatting, coverage, secret scanning, repository
 auditing, environment validation, Playwright E2E on desktop and mobile, CodeQL,
 Dependabot and a local read-only agent. See `docs/DEVELOPER-TOOLKIT.md` for the
-full list, `docs/AGENT.md` for the agent architecture and safety model, and
-`docs/PR-TRIAGE-2026-12-13.md` for the open pull-request triage.
+full list, `docs/AGENT.md` for the agent architecture and safety model,
+`docs/PR-TRIAGE-2026-12-13.md` for the open pull-request triage, and
+`docs/DEPLOYMENT.md` for production deployment and rollback.
 
 ## Local agent
 

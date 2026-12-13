@@ -61,12 +61,15 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Vercel Authentication.
 - `production-smoke.yml` runs a real chat round-trip after a successful production
   deployment. Unit tests mock `fetch`, so they cannot catch Worker edge behavior.
-- Vercel can rate-limit deployments. `deploy-retry.yml` runs hourly while the latest
-  production status is "rate limited". It calls `VERCEL_DEPLOY_HOOK_URL` when that
-  secret exists, otherwise it pushes an empty commit. Vercel posts the commit status
-  with context `Vercel`, so match the context or `target_url`, not the project name.
-  This is a stopgap: the real fix is disconnecting the unused
-  `dahka-commerce-guardian-pilot` project so one push does not create two deployments.
+- Vercel can rate-limit deployments. `deploy-retry.yml` is manual/`repository_dispatch`
+  only. It calls `VERCEL_DEPLOY_HOOK_URL` when configured and never pushes empty
+  commits. Vercel posts the commit status with context `Vercel`, so match the context
+  or `target_url`, not the project name.
+- `vercel-deploy.yml` is the manual production path: it needs `VERCEL_TOKEN`,
+  `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, builds, deploys and runs a real smoke.
+  See `docs/DEPLOYMENT.md`.
+- The durable fix is disconnecting the unused `dahka-commerce-guardian-pilot`
+  project so one push does not create two deployments.
 
 ## Billing
 

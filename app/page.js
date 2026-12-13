@@ -186,6 +186,9 @@ export default function Home() {
         de mots de passe ni de données bancaires.{" "}
         <a className="foot-link" href="/pricing">
           Tarifs
+        </a>{" "}
+        <a className="foot-link" href="/organigramme">
+          Organigramme
         </a>
       </footer>
     </main>

@@ -52,3 +52,41 @@ body { background: radial-gradient(ellipse at 20% 0%, #203a5d 0, transparent 42%
 .license button.secondary { border: 1px solid #3e6e8d; background: transparent; color: #cfe6fa; }
 .license button:disabled { opacity: .5; cursor: not-allowed; }
 .license-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.org { max-width: 1180px; }
+.org .hero { padding-bottom: 4px; }
+.org-chart { margin: 22px 0 10px; padding: 26px 20px 28px; border: 1px solid #293d58; border-radius: 20px; background: radial-gradient(ellipse at 50% 0%, rgba(114, 184, 232, .12), transparent 55%), #0c1727; }
+.org-tier { display: flex; justify-content: center; }
+.org-node { display: flex; flex-direction: column; gap: 5px; border: 1px solid #314965; border-top: 2px solid var(--accent, #72b8e8); border-radius: 12px; padding: 12px 14px 13px; background: linear-gradient(180deg, #17293f, #111f32); }
+.org-node h2, .org-node h3 { margin: 0; letter-spacing: -.01em; }
+.org-node h2 { font-size: 17px; }
+.org-node h3 { font-size: 13.5px; font-weight: 650; line-height: 1.35; }
+.org-code { color: #8fb4d8; font-size: 10px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.org-note { margin: 0; color: #a9b8cb; font-size: 11.5px; }
+.org-node--ceo, .org-node--cto { align-items: center; text-align: center; }
+.org-node--ceo { --accent: #e8c782; min-width: 240px; padding: 14px 22px; }
+.org-node--ceo .org-code { color: #e8c782; }
+.org-node--ceo h2 { font-size: 20px; letter-spacing: .04em; }
+.org-node--cto { --accent: #9bd0ff; min-width: 270px; padding: 14px 22px; background: linear-gradient(180deg, #1a3350, #12233a); }
+.org-node--cto .org-code { color: #9bd0ff; }
+.org-link { width: 1px; height: 20px; margin: 0 auto; background: #3a5574; }
+.org-branches { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: start; padding-top: 20px; }
+.org-branches::before { content: ""; position: absolute; top: 0; left: calc(100% / 14); right: calc(100% / 14); height: 1px; background: #3a5574; }
+.org-branch { position: relative; display: flex; flex-direction: column; padding: 0 6px; }
+.org-node--branch { min-height: 108px; }
+.org-drop { display: block; width: 1px; height: 20px; margin: 0 auto; background: #3a5574; }
+.org-drop--short { height: 14px; }
+.org-leaf { margin: 0; border: 1px dashed #33475f; border-radius: 9px; padding: 7px 9px; background: #0f1c2d; color: #b7c7da; font-size: 11px; line-height: 1.35; text-align: center; }
+.org-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+@media (max-width: 900px) {
+  .org-chart { padding: 20px 16px 22px; }
+  .org-node--ceo, .org-node--cto { min-width: 0; width: 100%; max-width: 340px; }
+  .org-branches { grid-template-columns: 1fr; gap: 16px; padding-top: 0; }
+  .org-branches::before { display: none; }
+  .org-branch { padding: 0 0 0 22px; }
+  .org-node--branch { min-height: 0; }
+  .org-branch::before { content: ""; position: absolute; top: 0; bottom: -16px; left: 0; width: 1px; background: #3a5574; }
+  .org-branch:first-child::before { top: 32px; }
+  .org-branch:last-child::before { bottom: 0; }
+  .org-branch > .org-drop { position: absolute; top: 32px; left: 0; width: 18px; height: 1px; margin: 0; }
+}

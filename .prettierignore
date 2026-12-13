@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+build/
+coverage/
+.vercel/
+.agent-sandbox/
+playwright-report/
+test-results/
+package-lock.json
+*.log

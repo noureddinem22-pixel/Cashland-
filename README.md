@@ -60,13 +60,42 @@ currently supported by Stripe).
 
 ## Scripts
 
-| Script          | Description                                  |
-| --------------- | -------------------------------------------- |
-| `npm run dev`   | Start the development server.                |
-| `npm run build` | Create a production build.                   |
-| `npm start`     | Serve the production build.                  |
-| `npm test`      | Run the unit tests.                          |
-| `npm run check` | Run tests and a production build together.   |
+| Script | Description |
+| --- | --- |
+| `npm run dev` | Start the development server. |
+| `npm run build` | Create a production build. |
+| `npm start` | Serve the production build. |
+| `npm test` | Run the unit tests. |
+| `npm run test:coverage` | Run tests with line/function/branch thresholds. |
+| `npm run test:e2e` | Run the Playwright browser test. |
+| `npm run lint` | Lint JavaScript, JSX and React hooks. |
+| `npm run format` | Format the new agent, scripts and docs. |
+| `npm run format:check` | Check formatting without writing. |
+| `npm run scan:secrets` | Scan for hardcoded credentials. |
+| `npm run audit:repo` | Check lockfile, CI, security headers and docs. |
+| `npm run check:env` | Validate Stripe, Worker and agent environment variables. |
+| `npm run smoke` | Check `/api/health`; add `--chat` for a real chat round-trip. |
+| `npm run agent` | Run the local read-only development agent. |
+| `npm run verify` | Run the full local quality gate. |
+| `npm run check` | Run tests and a production build together. |
+
+## Developer toolkit
+
+The repository includes lint, formatting, coverage, secret scanning, repository
+auditing, environment validation, Playwright E2E, CodeQL, Dependabot and a local
+read-only agent. See `docs/DEVELOPER-TOOLKIT.md` for the full list and
+`docs/AGENT.md` for the agent architecture and safety model.
+
+## Local agent
+
+The agent is a CLI-only tool. It can inspect the repository and propose patches
+under `.agent-sandbox/proposals/`; it cannot modify source files and is never
+exposed by the Next.js application. Configure it with `AGENT_LLM_BASE_URL`,
+`AGENT_LLM_API_KEY` and `AGENT_LLM_MODEL`, then run:
+
+```bash
+npm run agent -- --goal "Explain the billing flow and propose a missing test"
+```
 
 ## API behavior
 

@@ -11,6 +11,17 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 --test-coverage-functions=70 --test-coverage-branches=60",
+    "test:e2e": "playwright test",
+    "lint": "eslint .",
+    "format": "prettier --write \"lib/agent/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/e2e/**/*.js\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"playwright.config.js\"",
+    "format:check": "prettier --check \"lib/agent/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/e2e/**/*.js\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"playwright.config.js\"",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "audit:repo": "node scripts/audit-repo.mjs",
+    "check:env": "node scripts/check-env.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "agent": "node scripts/agent.mjs",
+    "verify": "npm run format:check && npm run lint && npm run scan:secrets && npm run audit:repo && npm run check:env && npm test && npm run build",
     "check": "npm test && npm run build"
   },
   "dependencies": {
@@ -20,5 +31,14 @@
   },
   "overrides": {
     "postcss": "^8.5.35"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^15.15.0",
+    "prettier": "^3.10.2"
   }
 }

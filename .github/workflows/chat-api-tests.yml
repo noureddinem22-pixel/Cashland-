@@ -30,8 +30,18 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Audit production dependencies
         run: npm audit --audit-level=high
-      - name: Run tests
-        run: npm test
+      - name: Check formatting
+        run: npm run format:check
+      - name: Lint
+        run: npm run lint
+      - name: Scan for secrets
+        run: npm run scan:secrets
+      - name: Audit repository
+        run: npm run audit:repo
+      - name: Validate environment
+        run: npm run check:env
+      - name: Run tests with coverage
+        run: npm run test:coverage
       - name: Build Next.js application
         run: npm run build
 

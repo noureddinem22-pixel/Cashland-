@@ -457,6 +457,55 @@ test("portal maps Stripe failures to 502", async (t) => {
   assert.equal((await response.json()).code, "PORTAL_FAILED");
 });
 
+test("portal returns 503 when billing is not configured", async () => {
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", { method: "POST" })
+  );
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "BILLING_NOT_CONFIGURED");
+});
+
+test("portal rejects cross-origin requests", async () => {
+  configure();
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", {
+      method: "POST",
+      headers: {
+        origin: "https://evil.test",
+        "x-forwarded-host": "dahka.test",
+      },
+    })
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, "CROSS_ORIGIN_FORBIDDEN");
+});
+
+test("portal maps an empty Stripe session to 502", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      subscriptionId: "sub_1",
+      customerId: "cus_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  globalThis.fetch = async () => Response.json({});
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", {
+      method: "POST",
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).code, "PORTAL_FAILED");
+});
 
 test("status fails closed when Stripe cannot verify the subscription", async (t) => {
   configure();

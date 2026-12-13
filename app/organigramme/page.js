@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export const metadata = {
   title: "Organigramme TB — DAHKA",
   description:
@@ -54,9 +56,9 @@ export default function OrganigrammePage() {
   return (
     <main className="shell org">
       <header className="top">
-        <a className="brand" href="/">
+        <Link className="brand" href="/">
           DAHKA + AI
-        </a>
+        </Link>
         <span className="pill">Interne</span>
       </header>
 
@@ -120,9 +122,9 @@ export default function OrganigrammePage() {
 
       <footer className="foot org-foot">
         <span>1 direction · 1 tour de contrôle · 7 pôles</span>
-        <a className="foot-link" href="/">
+        <Link className="foot-link" href="/">
           Retour à l’accueil
-        </a>
+        </Link>
       </footer>
     </main>
   );

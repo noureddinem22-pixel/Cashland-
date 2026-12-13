@@ -67,7 +67,7 @@ currently supported by Stripe).
 | `npm start` | Serve the production build. |
 | `npm test` | Run the unit tests. |
 | `npm run test:coverage` | Run tests with line/function/branch thresholds. |
-| `npm run test:e2e` | Run the Playwright browser test. |
+| `npm run test:e2e` | Run the Playwright browser tests on desktop and mobile. |
 | `npm run lint` | Lint JavaScript, JSX and React hooks. |
 | `npm run format` | Format the new agent, scripts and docs. |
 | `npm run format:check` | Check formatting without writing. |
@@ -82,9 +82,10 @@ currently supported by Stripe).
 ## Developer toolkit
 
 The repository includes lint, formatting, coverage, secret scanning, repository
-auditing, environment validation, Playwright E2E, CodeQL, Dependabot and a local
-read-only agent. See `docs/DEVELOPER-TOOLKIT.md` for the full list and
-`docs/AGENT.md` for the agent architecture and safety model.
+auditing, environment validation, Playwright E2E on desktop and mobile, CodeQL,
+Dependabot and a local read-only agent. See `docs/DEVELOPER-TOOLKIT.md` for the
+full list, `docs/AGENT.md` for the agent architecture and safety model, and
+`docs/PR-TRIAGE-2026-12-13.md` for the open pull-request triage.
 
 ## Local agent
 

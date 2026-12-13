@@ -13,7 +13,7 @@ agent local, CI et Dependabot.
 | `npm start`             | `next start`    | Sert le build.                                            |
 | `npm test`              | `node --test`   | Tests unitaires et d'intégration.                         |
 | `npm run test:coverage` | Node coverage   | Tests avec seuils de couverture.                          |
-| `npm run test:e2e`      | Playwright      | Test navigateur avec routes mockées.                      |
+| `npm run test:e2e`      | Playwright      | Tests navigateur desktop et mobile avec routes mockées.   |
 | `npm run lint`          | ESLint          | Règles JS, JSX et hooks React.                            |
 | `npm run format`        | Prettier        | Formate les nouveaux modules.                             |
 | `npm run format:check`  | Prettier        | Vérifie le format sans écrire.                            |
@@ -38,13 +38,14 @@ agent local, CI et Dependabot.
 7. `npm run build`.
 
 La CI `Chat API tests` exécute les mêmes portes, puis le smoke réel du Worker sur
-`main`. La CI `E2E` installe Chromium et lance le test navigateur.
+`main`. La CI `E2E` installe Chromium et lance les tests sur Desktop Chrome et Pixel 5.
 
 ## Tests navigateur
 
 `tests/e2e/chat.spec.js` intercepte `/api/health`, `/api/billing/status` et
-`/api/chat`. Le test vérifie l'envoi d'un message et l'affichage de la réponse sans
-appeler le Worker réel.
+`/api/chat`. Les tests vérifient l'envoi d'un message, l'affichage de la réponse et
+l'absence de débordement horizontal, sans appeler le Worker réel. Les deux projets
+Playwright sont Desktop Chrome et Pixel 5.
 
 ```bash
 npm run build
@@ -66,6 +67,12 @@ npm run test:e2e
 L'agent est documenté dans `docs/AGENT.md`. Il ne modifie jamais le code source et
 n'est pas exposé par l'application. Les propositions sont écrites dans
 `.agent-sandbox/proposals/`, ignoré par Git.
+
+## Triage des PR
+
+`docs/PR-TRIAGE-2026-12-13.md` recense les PR ouvertes, leur état, leur
+recouvrement avec `main` et la décision recommandée. Aucune PR n'est fermée ou
+fusionnée automatiquement.
 
 ## Dépannage
 

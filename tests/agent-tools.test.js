@@ -55,12 +55,51 @@ test("read_file reads text and blocks env or traversal", async () => {
   const result = await tools.execute("read_file", { path: "README.md" });
   assert.equal(result.content, "# DAHKA fixture\n");
 
+  const example = await tools.execute("read_file", { path: ".env.example" });
+  assert.match(example.content, /DAHKA_WORKER_URL/);
+
   await assert.rejects(() => tools.execute("read_file", { path: ".env" }), {
     code: "PATH_BLOCKED",
   });
   await assert.rejects(() => tools.execute("read_file", { path: "../outside.txt" }), {
     code: "PATH_OUTSIDE_ROOT",
   });
+});
+
+test("read_file rejects binary and oversized files", async () => {
+  await fs.writeFile(path.join(root, "binary.bin"), Buffer.from([0, 1, 2, 3]));
+  await assert.rejects(() => tools.execute("read_file", { path: "binary.bin" }), {
+    code: "BINARY_FILE",
+  });
+
+  await fs.writeFile(path.join(root, "large.txt"), "a".repeat(64 * 1024 + 1));
+  await assert.rejects(() => tools.execute("read_file", { path: "large.txt" }), {
+    code: "FILE_TOO_LARGE",
+  });
+});
+
+test("read_file refuses a symlink that escapes the root", async () => {
+  const outside = await fs.mkdtemp(path.join(os.tmpdir(), "dahka-outside-"));
+  try {
+    await fs.writeFile(path.join(outside, "secret.txt"), "outside\n");
+    await fs.symlink(outside, path.join(root, "escape"), "dir");
+    await assert.rejects(
+      () => tools.execute("read_file", { path: "escape/secret.txt" }),
+      { code: "PATH_OUTSIDE_ROOT" },
+    );
+  } finally {
+    await fs.rm(outside, { recursive: true, force: true });
+    await fs.rm(path.join(root, "escape"), { force: true });
+  }
+});
+
+test("search_text caps matches at 50", async () => {
+  for (let index = 0; index < 60; index += 1) {
+    await fs.writeFile(path.join(root, `needle-${index}.txt`), "needle\n");
+  }
+  const result = await tools.execute("search_text", { query: "needle" });
+  assert.equal(result.matches.length, 50);
+  assert.equal(result.truncated, true);
 });
 
 test("search_text finds matches and skips env files", async () => {
@@ -94,6 +133,25 @@ test("propose_patch writes to the sandbox without touching source", async () => 
   assert.equal(source, "export const value = 1;\n");
   const proposal = await fs.readFile(path.join(root, result.proposalPath), "utf8");
   assert.equal(proposal, "export const value = 2;\n");
+});
+
+test("propose_patch refuses env files and traversal", async () => {
+  await assert.rejects(
+    () =>
+      tools.execute("propose_patch", {
+        path: ".env",
+        content: "SECRET=x\n",
+      }),
+    { code: "PATH_BLOCKED" },
+  );
+  await assert.rejects(
+    () =>
+      tools.execute("propose_patch", {
+        path: "../outside.js",
+        content: "export {};\n",
+      }),
+    { code: "PATH_OUTSIDE_ROOT" },
+  );
 });
 
 test("run_check is disabled by default and rejects non-allowlisted commands", async () => {

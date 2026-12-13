@@ -28,3 +28,23 @@ test("chat sends a message and renders the mocked reply", async ({ page }) => {
     content: "Bonjour DAHKA",
   });
 });
+
+test("layout has no horizontal overflow and keeps the composer visible", async ({
+  page,
+}) => {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { status: "ok", ready: true } }),
+  );
+  await page.route("**/api/billing/status", (route) =>
+    route.fulfill({ json: { plan: "free", billingEnabled: false } }),
+  );
+
+  await page.goto("/");
+  await expect(page.getByLabel("Votre message")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Envoyer" })).toBeVisible();
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(1);
+});

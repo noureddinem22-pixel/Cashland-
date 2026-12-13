@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getBillingConfig } from "../../lib/billing/config.js";
 import { formatAmount } from "../../lib/billing/format.js";
 import CheckoutButton from "./checkout-button.js";
@@ -16,9 +17,9 @@ export default function PricingPage() {
   return (
     <main className="shell pricing">
       <header className="top">
-        <a className="brand" href="/">
+        <Link className="brand" href="/">
           DAHKA + AI
-        </a>
+        </Link>
         <span className="pill">Tarifs</span>
       </header>
 
@@ -43,9 +44,9 @@ export default function PricingPage() {
             <li>Français et darija algérienne</li>
             <li>Sans carte bancaire</li>
           </ul>
-          <a className="plan-cta secondary" href="/">
+          <Link className="plan-cta secondary" href="/">
             Continuer
-          </a>
+          </Link>
         </article>
 
         <article className="plan featured">
@@ -89,9 +90,9 @@ export default function PricingPage() {
       <footer className="foot">
         Prix en {config.currency.toUpperCase()}. Taxes applicables selon votre
         pays.{" "}
-        <a className="foot-link" href="/">
+        <Link className="foot-link" href="/">
           Retour au chat
-        </a>
+        </Link>
       </footer>
     </main>
   );

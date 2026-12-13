@@ -10,7 +10,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm ci` — install from the committed lockfile.
 - `npm test` — Node's built-in runner discovers `tests/*.test.js`.
 - `npm run test:coverage` — tests plus line/function/branch thresholds.
-- `npm run test:e2e` — Playwright browser test with mocked API routes.
+- `npm run test:e2e` — Playwright browser tests on desktop and mobile with mocked API routes.
 - `npm run lint` — ESLint with React hooks rules.
 - `npm run build` — production build (also type-checks).
 - `npm run check` — tests + build.
@@ -97,7 +97,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 
 Tests mock `globalThis.fetch` and restore it in `afterEach`. Test real route code paths;
 do not mock the route module itself. Agent tests inject a fake LLM client and use a
-temporary project root; E2E tests intercept HTTP routes in the browser.
+temporary project root; E2E tests intercept HTTP routes in the browser and run on
+Desktop Chrome and Pixel 5.
+
+Open pull requests are triaged in `docs/PR-TRIAGE-2026-12-13.md`. Do not close or merge
+a PR without the owner's explicit decision.
 
 `format:check` is intentionally scoped to the new agent, scripts, E2E and docs. Do not
 reformat the whole repository in a repair PR.

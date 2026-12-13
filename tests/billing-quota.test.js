@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { getBillingConfig } from "../lib/billing/config.js";
 import {
   consumeQuota,
   nextUtcMidnight,
@@ -12,6 +13,10 @@ import {
 
 const SECRET = "q".repeat(40);
 const NOW = Date.UTC(2026, 11, 12, 21, 0, 0);
+
+test("defaults the free tier to 5 messages per day", () => {
+  assert.equal(getBillingConfig({}).freeDailyMessages, 5);
+});
 
 test("uses UTC days for the quota window", () => {
   assert.equal(utcDay(NOW), "2026-12-12");

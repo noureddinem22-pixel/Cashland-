@@ -56,7 +56,7 @@ The app runs on http://localhost:3000.
 | `BILLING_CURRENCY`         | No              | ISO currency used for display (default `eur`).                  |
 | `BILLING_PRO_MONTHLY_AMOUNT` | No            | Displayed monthly amount in minor units (default `999`).        |
 | `BILLING_PRO_YEARLY_AMOUNT`  | No            | Displayed yearly amount in minor units (default `9900`).        |
-| `FREE_DAILY_MESSAGES`      | No              | Free messages per UTC day when enforcement is on (default `20`).|
+| `FREE_DAILY_MESSAGES`      | No              | Free messages per UTC day when enforcement is on (default `5`).|
 | `PRO_DAILY_MESSAGES`       | No              | Pro fair-use messages per UTC day (default `100`).              |
 | `UPSTASH_REDIS_REST_URL`   | No              | Upstash Redis REST URL for the server-side Pro counter.         |
 | `UPSTASH_REDIS_REST_TOKEN` | No              | Upstash Redis REST token for the server-side Pro counter.       |

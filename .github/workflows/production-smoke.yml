@@ -2,6 +2,7 @@ name: Production smoke
 
 on:
   deployment_status:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -9,9 +10,9 @@ permissions:
 jobs:
   smoke:
     if: >
-      github.event.deployment_status.state == 'success' &&
-      contains(github.event.deployment.environment, 'Production') &&
-      contains(github.event.deployment.environment, 'dahka-chatbot-repaired')
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+       contains(github.event.deployment.environment, 'Production'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

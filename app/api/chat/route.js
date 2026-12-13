@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { LIMITS, WORKER_URL } from "../../../lib/config.js";
+import { jsonError, readJsonBody } from "../../../lib/http.js";
+import { isSameOrigin } from "../../../lib/origin.js";
 import { getBillingConfig } from "../../../lib/billing/config.js";
 import { getEntitlement } from "../../../lib/billing/entitlement.js";
 import {
@@ -12,67 +14,6 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-
-async function readJsonWithLimit(request) {
-  const declaredLength = request.headers.get("content-length");
-  if (
-    declaredLength &&
-    /^\d+$/.test(declaredLength) &&
-    Number(declaredLength) > LIMITS.maxBodyBytes
-  ) {
-    const error = new Error("REQUEST_TOO_LARGE");
-    error.code = "REQUEST_TOO_LARGE";
-    throw error;
-  }
-
-  if (!request.body) throw new SyntaxError("Missing request body");
-  const reader = request.body.getReader();
-  const chunks = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > LIMITS.maxBodyBytes) {
-        await reader.cancel();
-        const error = new Error("REQUEST_TOO_LARGE");
-        error.code = "REQUEST_TOO_LARGE";
-        throw error;
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
-function jsonError(message, status, requestId, code, extra = {}) {
-  return Response.json(
-    { error: message, code, requestId, ...extra },
-    { status, headers: { "Cache-Control": "no-store" } }
-  );
-}
-
-function isSameOrigin(request) {
-  const origin = request.headers.get("origin");
-  if (!origin) return true;
-  try {
-    const host =
-      request.headers.get("x-forwarded-host") || request.headers.get("host");
-    return !host || new URL(origin).host === host;
-  } catch {
-    return false;
-  }
-}
 
 function tail(text, max) {
   if (text.length <= max) return text;
@@ -94,8 +35,11 @@ export async function POST(request) {
     );
   }
 
-  const contentType = request.headers.get("content-type");
-  if (contentType && !contentType.includes("application/json")) {
+  const mediaType = (request.headers.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  if (mediaType && mediaType !== "application/json") {
     return jsonError(
       "Type de contenu non pris en charge.",
       415,
@@ -106,7 +50,7 @@ export async function POST(request) {
 
   let body;
   try {
-    body = await readJsonWithLimit(request);
+    body = await readJsonBody(request, { maxBytes: LIMITS.maxBodyBytes });
   } catch (error) {
     if (error?.code === "REQUEST_TOO_LARGE") {
       return jsonError(

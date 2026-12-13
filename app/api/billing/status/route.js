@@ -1,4 +1,7 @@
-import { getBillingConfig } from "../../../../lib/billing/config.js";
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  getBillingConfig,
+} from "../../../../lib/billing/config.js";
 import {
   clearEntitlementCookie,
   entitlementCookie,
@@ -12,8 +15,7 @@ import { jsonOk } from "../../../../lib/http.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-
-const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
+export const maxDuration = 20;
 
 export async function GET(request) {
   const config = getBillingConfig();
@@ -29,7 +31,7 @@ export async function GET(request) {
     });
     const currentPeriodEnd = subscriptionPeriodEnd(subscription);
     const active =
-      ACTIVE_STATUSES.has(subscription?.status) &&
+      ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) &&
       currentPeriodEnd > Date.now();
 
     if (!active) {

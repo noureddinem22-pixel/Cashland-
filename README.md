@@ -16,8 +16,14 @@ credentials in server-side secret storage; never commit secrets.
 
 ## Requirements
 
-- Node.js 20 or newer (see `.nvmrc`)
+- Node.js 20 or newer (CI uses 22, see `.nvmrc`)
 - npm
+
+## Dependencies
+
+`package.json` pins Next.js and overrides its nested `postcss` to a patched 8.5.x
+release. Keep the override until Next.js ships the fix; `npm audit --audit-level=high`
+must stay clean in CI.
 
 ## Local development
 
@@ -30,12 +36,27 @@ The app runs on http://localhost:3000.
 
 ## Environment variables
 
-| Variable            | Required | Purpose                                              |
-| ------------------- | -------- | ---------------------------------------------------- |
-| `DAHKA_WORKER_URL`  | No       | Overrides the upstream Cloudflare Worker base URL.   |
+| Variable                   | Required        | Purpose                                                        |
+| -------------------------- | --------------- | -------------------------------------------------------------- |
+| `DAHKA_WORKER_URL`         | No              | Overrides the upstream Cloudflare Worker base URL.              |
+| `BILLING_ENABLED`          | No              | Set to `true` to expose paid plans.                             |
+| `BILLING_ENFORCEMENT`      | No              | Set to `true` to apply the free daily quota (soft, cookie-based). |
+| `STRIPE_SECRET_KEY`        | When billing on | Stripe secret key (server-side only).                           |
+| `STRIPE_PRICE_PRO_MONTHLY` | When billing on | Stripe recurring price ID for the monthly plan.                 |
+| `STRIPE_PRICE_PRO_YEARLY`  | When billing on | Stripe recurring price ID for the yearly plan.                  |
+| `BILLING_COOKIE_SECRET`    | When billing on | 32+ character HMAC secret for entitlements, quota and licenses. |
+| `BILLING_CURRENCY`         | No              | ISO currency used for display (default `eur`).                  |
+| `BILLING_PRO_MONTHLY_AMOUNT` | No            | Displayed monthly amount in minor units (default `999`).        |
+| `BILLING_PRO_YEARLY_AMOUNT`  | No            | Displayed yearly amount in minor units (default `9900`).        |
+| `FREE_DAILY_MESSAGES`      | No              | Free messages per UTC day when enforcement is on (default `20`).|
+| `BILLING_SITE_URL`         | No              | Public site URL used for Stripe redirects.                      |
+| `STRIPE_AUTOMATIC_TAX`     | No              | Set to `true` to enable Stripe Tax on checkout.                 |
 
-When unset, the production worker URL in `lib/config.js` is used. Copy `.env.example`
-to `.env.local` to override it locally.
+When `DAHKA_WORKER_URL` is unset, the production worker URL in `lib/config.js` is used.
+Copy `.env.example` to `.env.local` to override values locally. Displayed amounts are
+decoration only: the amount actually charged is the Stripe price object, so keep both
+in sync. Stripe requires a merchant account in a supported country (Algeria is not
+currently supported by Stripe).
 
 ## Scripts
 
@@ -74,10 +95,30 @@ reviews).
 The linked Vercel project builds from the repository root. Pull requests create preview
 deployments. Production changes require a separate reviewed merge.
 
+Pre-deploy checklist:
+
+1. `npm ci && npm run check` must pass.
+2. Confirm `npm audit --audit-level=high` is clean.
+3. Verify every variable above in the Vercel project (Preview and Production).
+4. Run `curl -fsS "$BASE_URL/api/health"` and check `status:"ok"` and `ready:true`.
+5. Run one real chat round-trip and one `GET /api/billing/status`.
+6. Only then promote the deployment.
+
+Rollback: redeploy the previous successful Vercel deployment (Deployments → previous
+build → Promote). No database or DNS change is required. The previous deployment keeps
+its own environment variables.
+
 ## Security notes
 
 - The worker URL and all credentials stay server-side.
 - Security headers (CSP, frame denial, nosniff, referrer policy) are set in
-  `next.config.mjs`.
+  `next.config.mjs`. Vercel adds HSTS (`max-age=63072000; includeSubDomains; preload`)
+  in production; do not duplicate it in application config.
 - The site is marked `noindex` and `robots.txt` disallows all crawling.
 - The chat API rejects cross-origin browser requests and non-JSON bodies.
+- JSON request bodies are capped (32 KB chat, 16 KB billing) and malformed cookies are
+  treated as absent instead of raising a 500.
+- Entitlements and quotas are HMAC-signed HttpOnly cookies. Stripe remains the source
+  of truth; `GET /api/billing/status` re-checks the subscription.
+- The free quota is per-browser and can be reset by clearing cookies. Keep the
+  Cloudflare Worker rate limiter as the hard limit.

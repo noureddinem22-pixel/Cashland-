@@ -17,3 +17,8 @@ test("handles an unknown currency code without throwing", () => {
   assert.ok(formatted.includes("5"));
   assert.ok(formatted.includes("ZZZ"));
 });
+
+test("uses three decimals for mill-based currencies", () => {
+  const formatted = formatAmount(1234, "kwd");
+  assert.ok(formatted.includes("1,234"), formatted);
+});

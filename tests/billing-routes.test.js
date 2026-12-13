@@ -487,3 +487,37 @@ test("status fails closed when Stripe cannot verify the subscription", async (t)
   });
   assert.equal(response.headers.get("set-cookie"), null);
 });
+
+test("status treats a malformed cookie as no entitlement", async () => {
+  configure();
+  const response = await billingStatus(
+    new Request("https://dahka.test/api/billing/status", {
+      headers: { cookie: "dahka_entitlement=%E0%A4%A" },
+    })
+  );
+  assert.deepEqual(await response.json(), { plan: "free" });
+});
+
+test("checkout rejects an oversized body", async () => {
+  configure();
+  const response = await checkout(
+    jsonRequest("https://dahka.test/api/billing/checkout", {
+      interval: "monthly",
+      pad: "x".repeat(20000),
+    })
+  );
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).code, "REQUEST_TOO_LARGE");
+});
+
+test("activate rejects an oversized body", async () => {
+  configure();
+  const response = await activate(
+    jsonRequest("https://dahka.test/api/billing/activate", {
+      license: "DAHKA-nope",
+      pad: "x".repeat(20000),
+    })
+  );
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).code, "REQUEST_TOO_LARGE");
+});

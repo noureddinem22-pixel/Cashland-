@@ -24,12 +24,24 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 ## Gotchas
 
 - The chat route accepts at most 20 messages and forwards only the last 8. The client
-  must filter out `error` bubbles and cap history before sending, otherwise a single
-  failed turn would poison the conversation.
+  uses `lib/chat-history.js`, which filters `error` bubbles, keeps the last 8 messages,
+  trims to 4000 chars and enforces a 30 KB serialized budget. Do not send raw state.
 - `export const maxDuration = 30` on the chat route matches the 25s upstream timeout.
 - Cross-origin POSTs are rejected by comparing `Origin` against `x-forwarded-host`/`Host`.
+  The check fails closed when neither host header is present.
 - Never send `cf-connecting-ip` to the worker: Cloudflare rejects client-set values with
   HTTP 403. Forward the verified client IP as `x-forwarded-for` instead.
+- Use `readJsonBody` from `lib/http.js` for JSON routes; it caps bodies (16 KB by default)
+  and returns `REQUEST_TOO_LARGE` instead of buffering unbounded input.
+- `lib/cookies.js` returns `null` for malformed percent escapes. Never let a bad cookie
+  become a 500.
+- Stripe calls default to an 8s timeout. Keep route `maxDuration` at 20s so a checkout
+  return (two sequential Stripe calls) still redirects gracefully.
+- `postcss` is overridden to 8.5.x in `package.json` to clear a high-severity advisory
+  nested under Next 15.5.29. Keep `npm audit --audit-level=high` green.
+- `formatAmount` handles 0-, 2- and 3-decimal currencies (BHD/JOD/KWD/OMR/TND).
+- Vercel already sends HSTS in production. Do not add a second HSTS header in
+  `next.config.mjs`; a duplicate can drop the platform's `preload` directive.
 - CI runs live worker smoke tests only on push/`workflow_dispatch`, never on PRs.
 
 ## Deployment
@@ -64,6 +76,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Pro users manage or cancel through Stripe Billing Portal (`/api/billing/portal`),
   which needs `customerId` in the entitlement. Enable the portal in the Stripe
   dashboard before launch.
+- Stripe requires the merchant entity to be in a supported country; Algeria is not in
+  Stripe's country list. Do not enable `BILLING_ENABLED` for production until the
+  Stripe account country and tax settings are confirmed.
+- There is no hard Pro fair-use cap yet. A heavy Pro user can exceed the subscription
+  margin; define a server-side cap before marketing "unlimited".
 
 ## Testing
 

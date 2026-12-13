@@ -1,19 +1,20 @@
 import { randomUUID } from "node:crypto";
-import { getBillingConfig } from "../../../../lib/billing/config.js";
+import {
+  ACTIVE_SUBSCRIPTION_STATUSES,
+  getBillingConfig,
+} from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
 import { verifyLicense } from "../../../../lib/billing/license.js";
 import {
   retrieveSubscription,
   subscriptionPeriodEnd,
 } from "../../../../lib/billing/stripe.js";
-import { jsonError, jsonOk } from "../../../../lib/http.js";
+import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
-
-const ACTIVE_STATUSES = new Set(["active", "trialing", "past_due"]);
 
 export async function POST(request) {
   const requestId = randomUUID();
@@ -39,8 +40,16 @@ export async function POST(request) {
 
   let body;
   try {
-    body = await request.json();
-  } catch {
+    body = await readJsonBody(request);
+  } catch (error) {
+    if (error?.code === "REQUEST_TOO_LARGE") {
+      return jsonError(
+        "Corps de requête trop volumineux.",
+        413,
+        requestId,
+        "REQUEST_TOO_LARGE"
+      );
+    }
     return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
   }
 
@@ -71,7 +80,7 @@ export async function POST(request) {
     });
     const currentPeriodEnd = subscriptionPeriodEnd(subscription);
     if (
-      !ACTIVE_STATUSES.has(subscription?.status) ||
+      !ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) ||
       !currentPeriodEnd ||
       currentPeriodEnd <= Date.now()
     ) {

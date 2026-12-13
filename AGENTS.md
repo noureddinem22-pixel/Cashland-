@@ -77,6 +77,29 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - The durable fix is disconnecting the unused `dahka-commerce-guardian-pilot`
   project so one push does not create two deployments.
 
+## AI Core
+
+- `app/api/ai-core/*` is a guarded, fail-closed subsystem. Handlers live in
+  `lib/ai-core/` and are dependency-injected so tests exercise real logic with a fake
+  pool or fetch. Routes are thin wrappers; keep them that way.
+- Inference needs `AI_CORE_INTERNAL_TOKEN` and `AI_CORE_INFERENCE_ENABLED=true`.
+  Tasks need `AI_CORE_INTERNAL_TOKEN`, `AI_CORE_DATABASE_ENABLED=true` and
+  `DATABASE_URL`. Without the gates, routes return a stable blocked code.
+- Preview inference requires `DAHKA_AI_WORKER_URL` (isolated `*.workers.dev`). It
+  rejects the live Worker and HTTP/credentialed/non-Cloudflare URLs. Production stays
+  pinned to the live Worker in `lib/ai-core/worker-target.mjs`.
+- The registry (`config/ai-core/agents.json`) keeps every agent disabled and read-only.
+  Sensitive actions must stay in `requireHumanApprovalFor`.
+- Task endpoints are service-to-service only. `actorSubject` must come from a trusted
+  server-side identity provider; membership is re-checked in Postgres per transaction.
+  Never call these routes from browser code.
+- `pg` is a direct dependency and is listed in `serverExternalPackages`. Regenerate
+  `package-lock.json` with `npm install`, never hand-edit it.
+- The migration `db/migrations/0001_ai_core_tenant_runtime.sql` targets an isolated
+  Preview database branch only. Do not apply it to the production database.
+- Do not claim the AI Core is running until real provider inference, persistent tasks,
+  audit writes and approval enforcement each have passing tests and evidence.
+
 ## Billing
 
 - Billing is off unless `BILLING_ENABLED=true` and Stripe price IDs plus a 32+ char
@@ -112,5 +135,5 @@ Desktop Chrome and Pixel 5.
 Open pull requests are triaged in `docs/PR-TRIAGE-2026-12-13.md`. Do not close or merge
 a PR without the owner's explicit decision.
 
-`format:check` is intentionally scoped to the new agent, scripts, E2E and docs. Do not
+`format:check` is intentionally scoped to the new agent, AI Core, scripts, E2E and docs. Do not
 reformat the whole repository in a repair PR.

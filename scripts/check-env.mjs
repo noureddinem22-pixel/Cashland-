@@ -73,6 +73,21 @@ if (env.AGENT_LLM_API_KEY) {
   optionalHttps("AGENT_LLM_BASE_URL");
 }
 
+if (env.AI_CORE_INFERENCE_ENABLED === "true") {
+  required("AI_CORE_INTERNAL_TOKEN");
+  optionalHttps("DAHKA_AI_WORKER_URL");
+  if (env.VERCEL_ENV === "preview" && !env.DAHKA_AI_WORKER_URL) {
+    errors.push("DAHKA_AI_WORKER_URL is required for AI Core inference in Preview");
+  }
+}
+
+if (env.AI_CORE_DATABASE_ENABLED === "true") {
+  required("DATABASE_URL");
+  if (env.DATABASE_SSL && !["disable", "require"].includes(env.DATABASE_SSL)) {
+    errors.push("DATABASE_SSL must be 'disable' or 'require'");
+  }
+}
+
 if (errors.length > 0) {
   console.error("Environment check failed:");
   for (const error of errors) console.error(`- ${error}`);

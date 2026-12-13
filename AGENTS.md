@@ -9,6 +9,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 
 - `npm ci` — install from the committed lockfile.
 - `npm test` — Node's built-in runner discovers `tests/*.test.js`.
+- `npm run test:rls` — applies the AI Core migration to PostgreSQL and verifies tenant isolation (needs `DATABASE_URL` or `PG*` variables).
 - `npm run test:coverage` — tests plus line/function/branch thresholds.
 - `npm run test:e2e` — Playwright browser tests on desktop and mobile with mocked API routes.
 - `npm run lint` — ESLint with React hooks rules.
@@ -96,7 +97,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `pg` is a direct dependency and is listed in `serverExternalPackages`. Regenerate
   `package-lock.json` with `npm install`, never hand-edit it.
 - The migration `db/migrations/0001_ai_core_tenant_runtime.sql` targets an isolated
-  Preview database branch only. Do not apply it to the production database.
+  Preview or CI database only. Do not apply it to the production database.
+- `dahka.tasks` needs `UNIQUE (tenant_id,id)` for the composite foreign keys in
+  `approvals` and `agent_runs`; without it the migration fails on PostgreSQL.
 - Do not claim the AI Core is running until real provider inference, persistent tasks,
   audit writes and approval enforcement each have passing tests and evidence.
 

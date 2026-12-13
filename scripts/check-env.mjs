@@ -7,6 +7,16 @@ function required(name) {
   if (!env[name] || !env[name].trim()) errors.push(`${name} is required`);
 }
 
+function optionalHttps(name) {
+  if (!env[name]) return;
+  try {
+    const url = new URL(env[name]);
+    if (url.protocol !== "https:") errors.push(`${name} must use https`);
+  } catch {
+    errors.push(`${name} is not a valid URL`);
+  }
+}
+
 const billingEnabled = env.BILLING_ENABLED === "true";
 
 if (!billingEnabled) {
@@ -28,32 +38,39 @@ if (!billingEnabled) {
     if (!Number.isInteger(free) || free < 1) {
       errors.push("FREE_DAILY_MESSAGES must be a positive integer");
     }
+    const pro = Number(env.PRO_DAILY_MESSAGES ?? "100");
+    if (!Number.isInteger(pro) || pro < 1) {
+      errors.push("PRO_DAILY_MESSAGES must be a positive integer");
+    }
+    if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
+      notes.push(
+        "Pro cap has no server-side store; set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for a hard cap.",
+      );
+    }
   }
 }
 
-if (env.DAHKA_WORKER_URL) {
-  try {
-    const url = new URL(env.DAHKA_WORKER_URL);
-    if (url.protocol !== "https:") {
-      errors.push("DAHKA_WORKER_URL must use https");
-    }
-  } catch {
-    errors.push("DAHKA_WORKER_URL is not a valid URL");
-  }
+optionalHttps("DAHKA_WORKER_URL");
+optionalHttps("DAHKA_PREVIEW_WORKER_URL");
+
+if (Boolean(env.UPSTASH_REDIS_REST_URL) !== Boolean(env.UPSTASH_REDIS_REST_TOKEN)) {
+  errors.push("UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set together");
+}
+optionalHttps("UPSTASH_REDIS_REST_URL");
+
+if (
+  env.VERCEL_ENV === "preview" &&
+  env.DAHKA_PREVIEW_STRICT === "true" &&
+  !env.DAHKA_PREVIEW_WORKER_URL
+) {
+  errors.push(
+    "DAHKA_PREVIEW_WORKER_URL is required when DAHKA_PREVIEW_STRICT=true in Preview",
+  );
 }
 
 if (env.AGENT_LLM_API_KEY) {
   required("AGENT_LLM_MODEL");
-  if (env.AGENT_LLM_BASE_URL) {
-    try {
-      const url = new URL(env.AGENT_LLM_BASE_URL);
-      if (url.protocol !== "https:") {
-        errors.push("AGENT_LLM_BASE_URL must use https");
-      }
-    } catch {
-      errors.push("AGENT_LLM_BASE_URL is not a valid URL");
-    }
-  }
+  optionalHttps("AGENT_LLM_BASE_URL");
 }
 
 if (errors.length > 0) {

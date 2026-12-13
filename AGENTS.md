@@ -53,6 +53,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Agent tools are read-only by default; `propose_patch` writes only under
   `.agent-sandbox/`, and `run_check` uses an exact command allowlist.
 - `.agent-sandbox/` is gitignored and must stay out of commits.
+- Preview deployments use the live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set.
+  `DAHKA_PREVIEW_STRICT=true` makes chat and health fail closed with
+  `PREVIEW_WORKER_NOT_CONFIGURED`; never enable strict mode without a preview Worker.
+- The Pro fair-use cap uses Upstash Redis REST (`UPSTASH_REDIS_REST_URL`,
+  `UPSTASH_REDIS_REST_TOKEN`). Without it the cap degrades open; keep the Worker
+  limiter as the hard limit and alert on the degraded path.
 
 ## Deployment
 
@@ -76,9 +82,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Billing is off unless `BILLING_ENABLED=true` and Stripe price IDs plus a 32+ char
   `BILLING_COOKIE_SECRET` are configured. `/pricing` explains the state; checkout
   returns `BILLING_NOT_CONFIGURED` until then.
-- `BILLING_ENFORCEMENT=true` adds a soft per-browser daily quota. Clearing cookies
-  resets it, so keep the Worker rate limiter as the hard limit; add a server-side
-  store before treating it as a hard paywall.
+- `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota and a server-side
+  Pro cap (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing
+  cookies resets only the free quota; keep the Worker rate limiter as the hard limit.
 - Entitlements are signed HttpOnly cookies; Stripe stays the source of truth through
   `/api/billing/status`. Never trust a client-provided plan.
 - Displayed prices are env values; the charged amount comes from the Stripe price

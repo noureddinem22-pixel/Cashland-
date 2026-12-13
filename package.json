@@ -14,8 +14,8 @@
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 --test-coverage-functions=70 --test-coverage-branches=60",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "format": "prettier --write \"lib/agent/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/e2e/**/*.js\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"playwright.config.js\"",
-    "format:check": "prettier --check \"lib/agent/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/e2e/**/*.js\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"playwright.config.js\"",
+    "format": "prettier --write \"lib/agent/**/*.js\" \"lib/ai-core/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/ai-core-*.test.js\" \"tests/e2e/**/*.js\" \"config/ai-core/**/*.json\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"docs/AI_CORE_RUNTIME_SETUP.md\" \"docs/DAHKA_AI_CORE_ARCHITECTURE.md\" \"playwright.config.js\"",
+    "format:check": "prettier --check \"lib/agent/**/*.js\" \"lib/ai-core/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/ai-core-*.test.js\" \"tests/e2e/**/*.js\" \"config/ai-core/**/*.json\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"docs/AI_CORE_RUNTIME_SETUP.md\" \"docs/DAHKA_AI_CORE_ARCHITECTURE.md\" \"playwright.config.js\"",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "audit:repo": "node scripts/audit-repo.mjs",
     "check:env": "node scripts/check-env.mjs",
@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "next": "16.5.1",
+    "pg": "^8.16.3",
     "react": "19.0.1",
     "react-dom": "19.0.1"
   },

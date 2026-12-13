@@ -31,6 +31,7 @@ if (process.env.NODE_ENV === "production") {
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  serverExternalPackages: ["pg"],
   async headers() {
     return [{ source: "/(.*)", headers: securityHeaders }];
   },

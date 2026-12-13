@@ -64,3 +64,29 @@ npm run smoke -- --base-url https://dahka-chatbot-repaired.vercel.app --chat
 
 Expected: HTTP 200, `status:"ok"`, `ready:true`, non-empty chat reply, and
 `/api/billing/status` returns a valid plan.
+
+## Current release state (2026-12-13)
+
+- `main`: `c3d4877` (docs-only after Next 16).
+- Application code on `main`: Next.js `16.5.1`, merge `674d9a2`.
+- Production: `c3619af` (Next.js `15.5.29`).
+- Next 16 is verified locally and in CI, but Vercel rate-limited the production
+  build. Deploy it with Option A when the limit clears, or Option B immediately
+  if the three Vercel secrets are configured.
+- Rollback target: promote `c3619af`.
+
+## Disconnect the unused Vercel project
+
+One push currently creates two deployments because `dahka-commerce-guardian-pilot`
+is still connected. To fix the rate-limit root cause:
+
+1. Open the Vercel dashboard for the team that owns `dahka-chatbot-repaired`.
+2. Select `dahka-commerce-guardian-pilot`.
+3. Settings → Git → disconnect the GitHub repository.
+4. Confirm that only `dahka-chatbot-repaired` remains connected to
+   `noureddinem22-pixel/Cashland-`.
+5. Push a documentation-only commit and verify that exactly one deployment is
+   created for that commit.
+6. Keep `vercel-deploy.yml` as the manual fallback.
+
+Do not delete the project or its deployments without explicit authorization.

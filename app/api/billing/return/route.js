@@ -53,7 +53,9 @@ export async function GET(request) {
       return redirect(config.siteUrl, "/pricing?checkout=inactive");
     }
 
-    const customerId = provider.checkoutCustomerId(session);
+    const customerId =
+      provider.checkoutCustomerId(session) ||
+      provider.subscriptionCustomerId(subscription);
     const cookie = entitlementCookie(
       {
         customerId,

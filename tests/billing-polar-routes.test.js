@@ -7,7 +7,7 @@ import { GET as billingStatus } from "../app/api/billing/status/route.js";
 import { POST as activate } from "../app/api/billing/activate/route.js";
 import { POST as portal } from "../app/api/billing/portal/route.js";
 import { POST as webhook } from "../app/api/billing/webhook/route.js";
-import { signEntitlement } from "../lib/billing/entitlement.js";
+import { signEntitlement, verifyEntitlement } from "../lib/billing/entitlement.js";
 import { signLicense } from "../lib/billing/license.js";
 
 const ENV_KEYS = [
@@ -59,6 +59,12 @@ function jsonRequest(url, value, headers = {}) {
 
 function sameOrigin(extra = {}) {
   return { origin: "https://dahka.test", "x-forwarded-host": "dahka.test", ...extra };
+}
+
+function entitlementFrom(response) {
+  const setCookie = response.headers.get("set-cookie") || "";
+  const match = setCookie.match(/dahka_entitlement=([^;]+)/);
+  return match ? verifyEntitlement(decodeURIComponent(match[1]), SECRET) : null;
 }
 
 function webhookHeaders(body, { id = "msg_1", ts = Math.floor(Date.now() / 1000) } = {}) {
@@ -202,6 +208,38 @@ test("polar status refreshes an active subscription", async (t) => {
   assert.equal(body.status, "active");
 });
 
+test("polar status stores a string customer id after an expanded refresh", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "sub_1",
+      status: "active",
+      current_period_end: new Date(Date.now() + 86400000).toISOString(),
+      customer: { id: "cus_1" },
+    });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await billingStatus(
+    new Request("https://dahka.test/api/billing/status", {
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(entitlementFrom(response)?.customerId, "cus_1");
+});
+
 test("polar activate verifies a local license against Polar", async (t) => {
   configure();
   const key = signLicense({ subscriptionId: "sub_1" }, SECRET);
@@ -224,6 +262,27 @@ test("polar activate verifies a local license against Polar", async (t) => {
   assert.equal(response.status, 200);
   assert.equal((await response.json()).plan, "pro");
   assert.equal(captured, "https://sandbox-api.polar.sh/v1/subscriptions/sub_1");
+});
+
+test("polar activate stores a string customer id from an expanded customer", async (t) => {
+  configure();
+  const key = signLicense({ subscriptionId: "sub_1" }, SECRET);
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "sub_1",
+      status: "active",
+      current_period_end: new Date(Date.now() + 86400000).toISOString(),
+      customer: { id: "cus_2" },
+    });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await activate(
+    jsonRequest("https://dahka.test/api/billing/activate", { license: key })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(entitlementFrom(response)?.customerId, "cus_2");
 });
 
 test("polar portal returns the customer portal URL", async (t) => {

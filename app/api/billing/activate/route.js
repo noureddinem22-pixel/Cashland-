@@ -100,7 +100,7 @@ export async function POST(request) {
       entitlementCookie(
         {
           subscriptionId: decoded.subscriptionId,
-          customerId: subscription?.customer || null,
+          customerId: provider.subscriptionCustomerId(subscription) || null,
           plan: "pro",
           status: subscription.status,
           currentPeriodEnd,

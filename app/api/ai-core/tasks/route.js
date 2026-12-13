@@ -78,12 +78,15 @@ export async function POST(request) {
       const existing = await client.query(
         `SELECT id, tenant_id, task_type, status, payload, created_at
            FROM dahka.tasks
-          WHERE tenant_id = $1::uuid AND idempotency_key = $2
+          WHERE tenant_id = $1::uuid
+            AND idempotency_key = $2
+            AND task_type = $3
+            AND payload = $4::jsonb
           LIMIT 1`,
-        [tenantId, idempotencyKey]
+        [tenantId, idempotencyKey, taskType, JSON.stringify(payload)]
       );
       task = existing.rows[0];
-      if (!task || task.task_type !== taskType || JSON.stringify(task.payload) !== JSON.stringify(payload)) {
+      if (!task) {
         await client.query("ROLLBACK");
         return jsonError("IDEMPOTENCY_KEY_CONFLICT", 409);
       }

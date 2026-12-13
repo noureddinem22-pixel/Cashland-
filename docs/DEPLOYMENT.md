@@ -3,9 +3,10 @@
 ## Current state
 
 - Production: `https://dahka-chatbot-repaired.vercel.app`
-- Production commit: `ba55603`
+- Production commit: `143ce4f`
 - `main`: see `git log -1 origin/main`
-- Vercel: production deployments can be rate limited (`Deployment rate limited — retry in 24 hours`).
+- Vercel: the production deployment completed; the rate limit can recur on
+  future pushes. The manual workflow below is the fallback.
 
 The application has no database, no DNS record owned by this repository, and no
 migration. A rollback is a Vercel deployment promotion.

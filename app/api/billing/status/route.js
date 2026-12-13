@@ -41,6 +41,10 @@ export async function GET(request) {
       return response;
     }
 
+    const fallbackCustomerId =
+      typeof entitlement.customerId === "string"
+        ? entitlement.customerId
+        : null;
     const response = jsonOk({
       plan: "pro",
       status: subscription.status,
@@ -52,7 +56,7 @@ export async function GET(request) {
         {
           customerId:
             provider.subscriptionCustomerId(subscription) ||
-            entitlement.customerId ||
+            fallbackCustomerId ||
             null,
           subscriptionId: entitlement.subscriptionId,
           plan: "pro",

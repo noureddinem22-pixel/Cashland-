@@ -313,6 +313,35 @@ test("polar portal returns the customer portal URL", async (t) => {
   assert.equal((await response.json()).url, "https://polar.test/portal");
 });
 
+test("polar portal rejects an object customer id from an old cookie", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      subscriptionId: "sub_1",
+      customerId: { id: "cus_1" },
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  globalThis.fetch = async () => {
+    throw new Error("fetch should not be called");
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await portal(
+    new Request("https://dahka.test/api/billing/portal", {
+      method: "POST",
+      headers: { cookie: `dahka_entitlement=${token}`, ...sameOrigin() },
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "NO_CUSTOMER");
+});
+
 test("polar webhook accepts a valid signature", async () => {
   configure();
   const body = JSON.stringify({ type: "order.paid", data: { id: "ord_1" } });

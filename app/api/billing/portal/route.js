@@ -41,7 +41,7 @@ export async function POST(request) {
     );
   }
 
-  if (!entitlement.customerId) {
+  if (!entitlement.customerId || typeof entitlement.customerId !== "string") {
     return jsonError(
       `Aucun client ${config.provider === "polar" ? "Polar" : "Stripe"} n'est associé à cet abonnement.`,
       400,

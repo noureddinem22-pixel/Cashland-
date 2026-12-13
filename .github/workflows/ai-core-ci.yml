@@ -2,9 +2,9 @@ name: DAHKA AI Core CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, "feat/**", "fix/**"]
   push:
-    branches: [main, "feat/**"]
+    branches: [main, "feat/**", "fix/**"]
 
 permissions:
   contents: read

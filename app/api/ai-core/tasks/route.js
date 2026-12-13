@@ -116,7 +116,11 @@ export async function GET(request) {
   const tenantId = searchParams.get("tenantId");
   const actorSubject = searchParams.get("actorSubject");
   const taskId = searchParams.get("taskId");
-  if (!validTenantId(tenantId) || !validActorSubject(actorSubject) || !taskId) return jsonError("INVALID_QUERY", 400);
+  if (!validTenantId(tenantId) || !validActorSubject(actorSubject) ||
+      typeof taskId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(taskId)) {
+    return jsonError("INVALID_QUERY", 400);
+  }
 
   let client;
   try {

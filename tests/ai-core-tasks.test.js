@@ -234,12 +234,26 @@ test("task reads validate the query, enforce membership and return 404", async (
 
 test("a member can read a task", async () => {
   const row = { ...insertedRow, result: null, updated_at: insertedRow.created_at };
-  const response = await handlers(
-    baseEnv,
-    makePool({ role: "viewer", getRows: [row] }),
-  ).GET(getReq(`tenantId=${TENANT}&actorSubject=user:123&taskId=${TASK_ID}`));
+  const pool = makePool({ role: "viewer", getRows: [row] });
+  const response = await handlers(baseEnv, pool).GET(
+    getReq(`tenantId=${TENANT}&actorSubject=user:123&taskId=${TASK_ID}`),
+  );
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.equal(body.status, "ok");
   assert.equal(body.task.id, TASK_ID);
+});
+
+test("task reads are tenant-scoped in SQL, not only by RLS", async () => {
+  const pool = makePool({ role: "viewer", getRows: [] });
+  const response = await handlers(baseEnv, pool).GET(
+    getReq(`tenantId=${TENANT}&actorSubject=user:123&taskId=${TASK_ID}`),
+  );
+  assert.equal(response.status, 404);
+  const read = pool.client.calls.find(
+    (call) => call.sql.includes("FROM dahka.tasks") && call.sql.includes("WHERE id="),
+  );
+  assert.ok(read, "task read query was issued");
+  assert.match(read.sql, /tenant_id\s*=\s*\$2::uuid/);
+  assert.deepEqual(read.params, [TASK_ID, TENANT]);
 });

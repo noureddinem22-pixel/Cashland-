@@ -7,10 +7,7 @@ import {
   entitlementCookie,
   getEntitlement,
 } from "../../../../lib/billing/entitlement.js";
-import {
-  retrieveSubscription,
-  subscriptionPeriodEnd,
-} from "../../../../lib/billing/stripe.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonOk } from "../../../../lib/http.js";
 
 export const runtime = "nodejs";
@@ -24,12 +21,13 @@ export async function GET(request) {
   const entitlement = getEntitlement(request, config.entitlementSecret);
   if (!entitlement) return jsonOk({ plan: "free" });
 
+  const provider = getBillingProvider(config);
+
   try {
-    const subscription = await retrieveSubscription({
-      secretKey: config.secretKey,
+    const subscription = await provider.retrieveSubscription({
       subscriptionId: entitlement.subscriptionId,
     });
-    const currentPeriodEnd = subscriptionPeriodEnd(subscription);
+    const currentPeriodEnd = provider.subscriptionPeriodEnd(subscription);
     const active =
       ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) &&
       currentPeriodEnd > Date.now();
@@ -43,6 +41,10 @@ export async function GET(request) {
       return response;
     }
 
+    const fallbackCustomerId =
+      typeof entitlement.customerId === "string"
+        ? entitlement.customerId
+        : null;
     const response = jsonOk({
       plan: "pro",
       status: subscription.status,
@@ -52,7 +54,10 @@ export async function GET(request) {
       "Set-Cookie",
       entitlementCookie(
         {
-          customerId: subscription?.customer || entitlement.customerId || null,
+          customerId:
+            provider.subscriptionCustomerId(subscription) ||
+            fallbackCustomerId ||
+            null,
           subscriptionId: entitlement.subscriptionId,
           plan: "pro",
           status: subscription.status,

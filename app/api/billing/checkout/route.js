@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
-import {
-  createCheckoutSession,
-  StripeError,
-} from "../../../../lib/billing/stripe.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
+import { PolarError } from "../../../../lib/billing/polar.js";
+import { StripeError } from "../../../../lib/billing/stripe.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
@@ -59,21 +58,22 @@ export async function POST(request) {
   }
 
   try {
-    const session = await createCheckoutSession({
-      secretKey: config.secretKey,
+    const provider = getBillingProvider(config);
+    const session = await provider.createCheckoutSession({
       priceId: config.prices[interval],
       interval,
       siteUrl: config.siteUrl,
-      automaticTax: config.automaticTax,
     });
     if (typeof session?.url !== "string") {
       throw new Error("Missing checkout URL");
     }
     return jsonOk({ url: session.url, requestId });
   } catch (error) {
+    const known = error instanceof StripeError || error instanceof PolarError;
     console.error("billing checkout failed", requestId, {
-      type: error instanceof StripeError ? error.type : undefined,
-      status: error instanceof StripeError ? error.status : undefined,
+      provider: config.provider,
+      type: known ? error.type : undefined,
+      status: known ? error.status : undefined,
     });
     return jsonError(
       "Impossible de créer la session de paiement.",

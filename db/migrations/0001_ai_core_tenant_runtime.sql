@@ -71,7 +71,7 @@ CREATE TABLE IF NOT EXISTS dahka.tasks (
 CREATE TABLE IF NOT EXISTS dahka.approvals (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES dahka.tenants(id),
-  task_id uuid REFERENCES dahka.tasks(id),
+  task_id uuid,
   action_type text NOT NULL,
   status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected','expired','cancelled')),
   requested_by text NOT NULL,
@@ -79,13 +79,14 @@ CREATE TABLE IF NOT EXISTS dahka.approvals (
   reason text,
   request_payload jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(request_payload)='object'),
   created_at timestamptz NOT NULL DEFAULT now(),
-  decided_at timestamptz
+  decided_at timestamptz,
+  FOREIGN KEY (tenant_id, task_id) REFERENCES dahka.tasks(tenant_id, id)
 );
 
 CREATE TABLE IF NOT EXISTS dahka.agent_runs (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   tenant_id uuid NOT NULL REFERENCES dahka.tenants(id),
-  task_id uuid REFERENCES dahka.tasks(id),
+  task_id uuid,
   agent_id text NOT NULL,
   agent_version text NOT NULL,
   status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued','running','succeeded','failed','cancelled')),
@@ -95,7 +96,8 @@ CREATE TABLE IF NOT EXISTS dahka.agent_runs (
   error text,
   started_at timestamptz,
   finished_at timestamptz,
-  created_at timestamptz NOT NULL DEFAULT now()
+  created_at timestamptz NOT NULL DEFAULT now(),
+  FOREIGN KEY (tenant_id, task_id) REFERENCES dahka.tasks(tenant_id, id)
 );
 
 CREATE TABLE IF NOT EXISTS dahka.audit_events (

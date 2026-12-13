@@ -5,10 +5,7 @@ import {
 } from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
 import { verifyLicense } from "../../../../lib/billing/license.js";
-import {
-  retrieveSubscription,
-  subscriptionPeriodEnd,
-} from "../../../../lib/billing/stripe.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
@@ -74,11 +71,11 @@ export async function POST(request) {
   }
 
   try {
-    const subscription = await retrieveSubscription({
-      secretKey: config.secretKey,
+    const provider = getBillingProvider(config);
+    const subscription = await provider.retrieveSubscription({
       subscriptionId: decoded.subscriptionId,
     });
-    const currentPeriodEnd = subscriptionPeriodEnd(subscription);
+    const currentPeriodEnd = provider.subscriptionPeriodEnd(subscription);
     if (
       !ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) ||
       !currentPeriodEnd ||

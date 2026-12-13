@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { getEntitlement } from "../../../../lib/billing/entitlement.js";
-import { createPortalSession } from "../../../../lib/billing/stripe.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonError, jsonOk } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
@@ -43,7 +43,7 @@ export async function POST(request) {
 
   if (!entitlement.customerId) {
     return jsonError(
-      "Aucun client Stripe n'est associé à cet abonnement.",
+      `Aucun client ${config.provider === "polar" ? "Polar" : "Stripe"} n'est associé à cet abonnement.`,
       400,
       requestId,
       "NO_CUSTOMER"
@@ -51,8 +51,8 @@ export async function POST(request) {
   }
 
   try {
-    const session = await createPortalSession({
-      secretKey: config.secretKey,
+    const provider = getBillingProvider(config);
+    const session = await provider.createPortalSession({
       customerId: entitlement.customerId,
       returnUrl: `${config.siteUrl}/pricing`,
     });

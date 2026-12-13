@@ -68,7 +68,10 @@ export default function PricingPage() {
             <li>Messages illimités dans la limite d&apos;un usage raisonnable</li>
             <li>Français et darija algérienne</li>
             <li>Clé d&apos;activation pour vos autres appareils</li>
-            <li>Paiement sécurisé par Stripe</li>
+            <li>
+              Paiement sécurisé par{" "}
+              {config.provider === "polar" ? "Polar" : "Stripe"}
+            </li>
           </ul>
           {config.ready ? (
             <div className="plan-actions">

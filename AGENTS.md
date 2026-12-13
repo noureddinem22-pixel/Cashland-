@@ -102,26 +102,35 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 
 ## Billing
 
-- Billing is off unless `BILLING_ENABLED=true` and Stripe price IDs plus a 32+ char
-  `BILLING_COOKIE_SECRET` are configured. `/pricing` explains the state; checkout
-  returns `BILLING_NOT_CONFIGURED` until then.
+- Billing is off unless `BILLING_ENABLED=true` and the selected provider is fully
+  configured plus a 32+ char `BILLING_COOKIE_SECRET`. `/pricing` explains the state;
+  checkout returns `BILLING_NOT_CONFIGURED` until then.
+- `BILLING_PROVIDER` selects `stripe` (default) or `polar`. Polar is the merchant of
+  record for Algerian payouts; it uses `POLAR_ACCESS_TOKEN`, the two
+  `POLAR_PRODUCT_PRO_*` IDs and `POLAR_API_BASE`. `lib/billing/provider.js` dispatches
+  checkout, return, status, activate and portal without changing the routes.
+- Polar checkout redirects with `checkout_id`; Stripe uses `session_id`. Polar
+  subscriptions return an ISO `current_period_end`; Stripe returns epoch seconds.
+  Do not mix the two parsers.
+- `/api/billing/webhook` verifies Polar Standard Webhooks signatures
+  (`webhook-id`, `webhook-timestamp`, `webhook-signature`) and needs
+  `POLAR_WEBHOOK_SECRET`. It is an audit trail until accounts and a database exist.
 - `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota and a server-side
   Pro cap (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing
   cookies resets only the free quota; keep the Worker rate limiter as the hard limit.
-- Entitlements are signed HttpOnly cookies; Stripe stays the source of truth through
-  `/api/billing/status`. Never trust a client-provided plan.
-- Displayed prices are env values; the charged amount comes from the Stripe price
-  IDs, so keep both in sync.
-- Pro access travels as a signed license key (`DAHKA-...`) tied to the Stripe
-  subscription. Users paste it on another device; `/api/billing/activate` re-checks
-  Stripe before granting access. Treat the key as a bearer token and never post it
-  publicly.
-- Pro users manage or cancel through Stripe Billing Portal (`/api/billing/portal`),
-  which needs `customerId` in the entitlement. Enable the portal in the Stripe
+- Entitlements are signed HttpOnly cookies; the provider stays the source of truth
+  through `/api/billing/status`. Never trust a client-provided plan.
+- Displayed prices are env values; the charged amount comes from the Stripe price or
+  Polar product IDs, so keep both in sync.
+- Pro access travels as a signed license key (`DAHKA-...`) tied to the subscription.
+  Users paste it on another device; `/api/billing/activate` re-checks the provider
+  before granting access. Treat the key as a bearer token and never post it publicly.
+- Pro users manage or cancel through the provider portal (`/api/billing/portal`),
+  which needs `customerId` in the entitlement. Enable the portal in the provider
   dashboard before launch.
 - Stripe requires the merchant entity to be in a supported country; Algeria is not in
   Stripe's country list. Do not enable `BILLING_ENABLED` for production until the
-  Stripe account country and tax settings are confirmed.
+  provider account country and tax settings are confirmed.
 - There is no hard Pro fair-use cap yet. A heavy Pro user can exceed the subscription
   margin; define a server-side cap before marketing "unlimited".
 

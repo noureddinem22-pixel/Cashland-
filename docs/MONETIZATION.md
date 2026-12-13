@@ -15,13 +15,20 @@ ce point. Trois options réalistes :
 
 | Option | Avantages | Contraintes |
 |---|---|---|
+| **Polar** (recommandé) | Merchant of Record, TVA gérée, licence keys, payout Algérie via Stripe Connect Express | Compte à créer, KYC, frais 5 % + 0,50 $ |
 | Entité en France / UE + Stripe France | Stripe Billing, Tax, Portal et cartes disponibles | Création de société, compte bancaire, TVA, comptabilité |
 | Entité dans un autre pays supporté | Accès Stripe complet | Même obligations locales, transferts de fonds |
-| Merchant of Record (Paddle, Lemon Squeezy) | Vend dans plus de pays sans entité Stripe | Frais plus élevés, moins de contrôle, migration du checkout |
+| Paddle | Merchant of Record, payout virement/Payoneer | Frais 5 % + 0,50 $, moins de contrôle |
+| Chargily (clients algériens) | CIB/EDAHABIA, prix en DZD | Cartes internationales annoncées « bientôt » |
+
+Lemon Squeezy est en cours d'arrêt : ne pas l'utiliser pour un nouveau lancement.
+Stripe Managed Payments, son successeur, exige un compte Stripe éligible, donc pas
+l'Algérie sans entité.
 
 Recommandation : ne pas activer `BILLING_ENABLED` avec un compte personnel ou un
-pays incohérent avec l'entité qui facture. Choisir d'abord l'entité, puis créer le
-compte Stripe dans ce pays.
+pays incohérent avec l'entité qui facture. Choisir d'abord le fournisseur (Polar
+pour l'Algérie, Stripe seulement avec une entité dans un pays supporté), puis créer
+le compte et les produits dans ce pays.
 
 ## 3. Plafond Pro et marge
 
@@ -81,11 +88,39 @@ curl --fail --silent --show-error \
    - le portail client `/api/billing/portal` s'ouvre ;
    - l'annulation Stripe repasse le plan à `free`.
 
+## 4 bis. Préparer Polar (recommandé pour l'Algérie)
+
+1. Créer une organisation Polar et terminer le KYC (payout Stripe Connect Express).
+2. Créer deux produits récurrents (mensuel et annuel) et récupérer leurs IDs.
+3. Créer un token d'accès organisation (`POLAR_ACCESS_TOKEN`).
+4. Configurer le webhook vers `/api/billing/webhook` et copier le secret `whsec_...`.
+5. Renseigner l'environnement :
+
+```text
+BILLING_ENABLED=true
+BILLING_PROVIDER=polar
+BILLING_ENFORCEMENT=true
+POLAR_ACCESS_TOKEN=polar_oat_...
+POLAR_PRODUCT_PRO_MONTHLY=<uuid>
+POLAR_PRODUCT_PRO_YEARLY=<uuid>
+POLAR_API_BASE=https://sandbox-api.polar.sh
+POLAR_WEBHOOK_SECRET=whsec_...
+BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
+BILLING_SITE_URL=https://<staging>
+PRO_DAILY_MESSAGES=100
+```
+
+6. Tester avec le sandbox Polar, puis passer `POLAR_API_BASE` à
+   `https://api.polar.sh` et les IDs de production.
+7. Vérifier le retour checkout (`checkout_id`), `/api/billing/status`, le portail
+   client et l'activation par clé `DAHKA-...`.
+
 ## 5. Checklist avant production
 
 - [ ] Entité et pays de facturation validés.
-- [ ] Compte Stripe en mode live, KYC terminé.
-- [ ] TVA / Stripe Tax configurés.
+- [ ] Compte du fournisseur (Polar ou Stripe) en mode live, KYC terminé.
+- [ ] TVA gérée par le merchant of record ou Stripe Tax configurés.
+- [ ] Webhook Polar signé (si `BILLING_PROVIDER=polar`).
 - [ ] Prix live créés et montants affichés alignés.
 - [ ] `BILLING_COOKIE_SECRET` ≥ 32 caractères, stocké hors du dépôt.
 - [ ] Upstash configuré et testé.

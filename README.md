@@ -42,10 +42,16 @@ The app runs on http://localhost:3000.
 | `DAHKA_PREVIEW_WORKER_URL` | No              | Dedicated Worker for Vercel Preview deployments.                |
 | `DAHKA_PREVIEW_STRICT`     | No              | Set to `true` to refuse the live Worker in Preview.             |
 | `BILLING_ENABLED`          | No              | Set to `true` to expose paid plans.                             |
+| `BILLING_PROVIDER`         | No              | `stripe` (default) or `polar` (merchant of record).             |
 | `BILLING_ENFORCEMENT`      | No              | Set to `true` to apply quotas (free cookie + Pro server cap).   |
-| `STRIPE_SECRET_KEY`        | When billing on | Stripe secret key (server-side only).                           |
-| `STRIPE_PRICE_PRO_MONTHLY` | When billing on | Stripe recurring price ID for the monthly plan.                 |
-| `STRIPE_PRICE_PRO_YEARLY`  | When billing on | Stripe recurring price ID for the yearly plan.                  |
+| `STRIPE_SECRET_KEY`        | When Stripe on  | Stripe secret key (server-side only).                           |
+| `STRIPE_PRICE_PRO_MONTHLY` | When Stripe on  | Stripe recurring price ID for the monthly plan.                 |
+| `STRIPE_PRICE_PRO_YEARLY`  | When Stripe on  | Stripe recurring price ID for the yearly plan.                  |
+| `POLAR_ACCESS_TOKEN`       | When Polar on   | Polar organization access token (server-side only).             |
+| `POLAR_PRODUCT_PRO_MONTHLY`| When Polar on   | Polar product ID for the monthly plan.                          |
+| `POLAR_PRODUCT_PRO_YEARLY` | When Polar on   | Polar product ID for the yearly plan.                           |
+| `POLAR_API_BASE`           | No              | Polar API base (default `https://api.polar.sh`; use sandbox).   |
+| `POLAR_WEBHOOK_SECRET`     | No              | `whsec_...` secret for `/api/billing/webhook` signature checks. |
 | `BILLING_COOKIE_SECRET`    | When billing on | 32+ character HMAC secret for entitlements, quota and licenses. |
 | `BILLING_CURRENCY`         | No              | ISO currency used for display (default `eur`).                  |
 | `BILLING_PRO_MONTHLY_AMOUNT` | No            | Displayed monthly amount in minor units (default `999`).        |
@@ -54,7 +60,7 @@ The app runs on http://localhost:3000.
 | `PRO_DAILY_MESSAGES`       | No              | Pro fair-use messages per UTC day (default `100`).              |
 | `UPSTASH_REDIS_REST_URL`   | No              | Upstash Redis REST URL for the server-side Pro counter.         |
 | `UPSTASH_REDIS_REST_TOKEN` | No              | Upstash Redis REST token for the server-side Pro counter.       |
-| `BILLING_SITE_URL`         | No              | Public site URL used for Stripe redirects.                      |
+| `BILLING_SITE_URL`         | No              | Public site URL used for billing redirects.                      |
 | `STRIPE_AUTOMATIC_TAX`     | No              | Set to `true` to enable Stripe Tax on checkout.                 |
 
 When `DAHKA_WORKER_URL` is unset, the production worker URL in `lib/config.js` is used.

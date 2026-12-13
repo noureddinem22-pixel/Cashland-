@@ -18,21 +18,42 @@ function optionalHttps(name) {
 }
 
 const billingEnabled = env.BILLING_ENABLED === "true";
+const billingProvider = env.BILLING_PROVIDER === "polar" ? "polar" : "stripe";
+
+if (env.BILLING_PROVIDER && !["stripe", "polar"].includes(env.BILLING_PROVIDER)) {
+  errors.push("BILLING_PROVIDER must be stripe or polar");
+}
 
 if (!billingEnabled) {
   notes.push("BILLING_ENABLED is not true; billing checks skipped.");
 } else {
-  required("STRIPE_SECRET_KEY");
-  required("STRIPE_PRICE_PRO_MONTHLY");
-  required("STRIPE_PRICE_PRO_YEARLY");
   required("BILLING_COOKIE_SECRET");
-
   if (env.BILLING_COOKIE_SECRET && env.BILLING_COOKIE_SECRET.length < 32) {
     errors.push("BILLING_COOKIE_SECRET must be at least 32 characters");
   }
-  if (env.STRIPE_SECRET_KEY && !env.STRIPE_SECRET_KEY.startsWith("sk_")) {
-    errors.push("STRIPE_SECRET_KEY must start with sk_");
+
+  if (billingProvider === "polar") {
+    required("POLAR_ACCESS_TOKEN");
+    required("POLAR_PRODUCT_PRO_MONTHLY");
+    required("POLAR_PRODUCT_PRO_YEARLY");
+    if (env.POLAR_ACCESS_TOKEN && !env.POLAR_ACCESS_TOKEN.startsWith("polar_")) {
+      errors.push("POLAR_ACCESS_TOKEN must start with polar_");
+    }
+    optionalHttps("POLAR_API_BASE");
+    if (!env.POLAR_WEBHOOK_SECRET) {
+      notes.push(
+        "POLAR_WEBHOOK_SECRET is not set; the Polar webhook endpoint stays disabled.",
+      );
+    }
+  } else {
+    required("STRIPE_SECRET_KEY");
+    required("STRIPE_PRICE_PRO_MONTHLY");
+    required("STRIPE_PRICE_PRO_YEARLY");
+    if (env.STRIPE_SECRET_KEY && !env.STRIPE_SECRET_KEY.startsWith("sk_")) {
+      errors.push("STRIPE_SECRET_KEY must start with sk_");
+    }
   }
+
   if (env.BILLING_ENFORCEMENT === "true") {
     const free = Number(env.FREE_DAILY_MESSAGES ?? "20");
     if (!Number.isInteger(free) || free < 1) {

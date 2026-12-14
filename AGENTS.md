@@ -66,6 +66,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Vercel project `dahka-chatbot-repaired` deploys production from `main`. Only the
   alias `dahka-chatbot-repaired.vercel.app` is public; per-deployment URLs require
   Vercel Authentication.
+- `npm run verify:prod -- --expect-commit <sha> --chat` checks health, deployed commit,
+  security headers, robots, pricing, billing status and the chat round-trip in one pass.
+- A Hobby Vercel rate limit reports `Deployment rate limited — retry in 24 hours`; the
+  fix is waiting for that window, not pushing another commit.
 - `production-smoke.yml` runs a real chat round-trip after a successful production
   deployment. Unit tests mock `fetch`, so they cannot catch Worker edge behavior.
 - Vercel can rate-limit deployments. `deploy-retry.yml` is manual/`repository_dispatch`

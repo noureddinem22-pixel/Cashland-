@@ -21,6 +21,7 @@
     "audit:repo": "node scripts/audit-repo.mjs",
     "check:env": "node scripts/check-env.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "verify:prod": "node scripts/verify-production.mjs",
     "agent": "node scripts/agent.mjs",
     "verify": "npm run format:check && npm run lint && npm run scan:secrets && npm run audit:repo && npm run check:env && npm test && npm run build",
     "check": "npm test && npm run build"

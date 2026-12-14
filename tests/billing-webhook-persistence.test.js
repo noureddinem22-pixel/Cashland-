@@ -66,10 +66,49 @@ test("stores the raw event when accounts are enabled", async () => {
   const response = await POST(signedRequest(EVENT));
 
   assert.equal(response.status, 202);
-  assert.deepEqual(await response.json(), { received: true, duplicate: false });
+  assert.deepEqual(await response.json(), { received: true, duplicate: false, projected: false });
   assert.equal(pool.calls.length, 1);
   assert.match(pool.calls[0].sql, /insert into dahka_billing\.webhook_events/);
   assert.deepEqual(pool.calls[0].params.slice(0, 2), ["msg_1", "subscription.created"]);
+});
+
+test("projects a polar subscription when accounts are enabled", async () => {
+  const pool = {
+    query: async (sql) => {
+      if (sql.includes("insert into dahka_billing.customers")) {
+        return { rows: [{ id: "cust_row_1" }], rowCount: 1 };
+      }
+      if (sql.includes("insert into dahka_billing.subscriptions")) {
+        return { rows: [{ id: "sub_row_1" }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 1 };
+    },
+  };
+  const POST = createBillingWebhookHandler({
+    env: baseEnv({
+      ACCOUNTS_ENABLED: "true",
+      DATABASE_URL: "postgres://u:p@example.test/db",
+    }),
+    getPool: () => pool,
+  });
+
+  const body = JSON.stringify({
+    type: "subscription.updated",
+    data: {
+      id: "sub_1",
+      status: "active",
+      customer_id: "cus_1",
+      customer: { email: "buyer@example.com" },
+      product_id: "prod_monthly",
+      current_period_end: "2027-01-14T00:00:00Z",
+    },
+  });
+
+  const response = await POST(signedRequest(body, { id: "msg_project" }));
+  const data = await response.json();
+
+  assert.equal(response.status, 202);
+  assert.equal(data.projected, true);
 });
 
 test("acknowledges a duplicate delivery without failing", async () => {
@@ -85,7 +124,7 @@ test("acknowledges a duplicate delivery without failing", async () => {
   const response = await POST(signedRequest(EVENT));
 
   assert.equal(response.status, 202);
-  assert.deepEqual(await response.json(), { received: true, duplicate: true });
+  assert.deepEqual(await response.json(), { received: true, duplicate: true, projected: false });
 });
 
 test("returns 503 so the provider retries when the store is unavailable", async () => {

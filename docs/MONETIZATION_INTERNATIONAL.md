@@ -222,8 +222,10 @@ en-têtes Standard Webhooks (`webhook-id`, `webhook-timestamp`,
 définis, chaque événement est aussi inséré dans `dahka_billing.webhook_events`
 (clé primaire = identifiant fournisseur). Une panne de base est journalisée mais
 ne fait pas échouer la livraison. Aucun webhook ne remplace le fournisseur comme
-source de vérité : `/api/billing/status` revérifie l'abonnement, et la projection
-vers `customers` / `subscriptions` reste à implémenter.
+source de vérité : `/api/billing/status` revérifie l'abonnement. Quand les comptes
+sont activés, chaque événement est aussi projeté dans `customers` /
+`subscriptions` / `license_keys`, et `/status` peut s'appuyer sur ces lignes si le
+fournisseur est injoignable.
 
 Événements mappés :
 
@@ -390,8 +392,8 @@ taxe et sa politique de remboursement. Ne pas activer une devise sans prix live.
   sont pas configurés : **BLOQUÉ**.
 - Les prix locaux sont des recommandations commerciales, pas des montants
   validés fiscalement.
-- Les webhooks sont prêts mais ne remplacent pas un stockage d'abonnements
-  durable ; le fournisseur reste la source de vérité.
+- Les webhooks alimentent un stockage durable et un repli d'accès, mais le
+  fournisseur reste la source de vérité.
 - Aucun paiement réel, aucun abonnement live, aucune clé de paiement dans le
   dépôt.
 

@@ -1,5 +1,6 @@
 import { getAccountsPool } from "../../../../lib/accounts/db.js";
 import { isAccountsEnabled } from "../../../../lib/accounts/flags.js";
+import { projectStripeEvent } from "../../../../lib/accounts/projection.js";
 import { createAccountsRepository } from "../../../../lib/accounts/repository.js";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { claimWebhookEvent } from "../../../../lib/billing/event-store.js";
@@ -65,12 +66,13 @@ export function createStripeWebhookHandler({
       );
     }
 
-    // Durable audit trail when the accounts runtime is on. The insert is
-    // idempotent on the Stripe event id, so a replay only costs one no-op.
+    // Durable audit trail and projection when the accounts runtime is on. Both
+    // writes are idempotent, so a replay only costs a few no-op statements.
     let persisted = null;
+    let projected = null;
     if (isAccountsEnabled(env)) {
+      const repository = createAccountsRepository({ getPool });
       try {
-        const repository = createAccountsRepository({ getPool });
         persisted = await repository.recordWebhookEvent({
           id: verified.event.id,
           type: verified.event.type,
@@ -79,6 +81,20 @@ export function createStripeWebhookHandler({
       } catch {
         persisted = false;
         console.error("billing webhook persistence failed", {
+          eventId: verified.event.id,
+        });
+      }
+      try {
+        projected = (
+          await projectStripeEvent({
+            repository,
+            event: verified.event,
+            mapped: verified.result,
+          })
+        ).projected;
+      } catch {
+        projected = false;
+        console.error("billing webhook projection failed", {
           eventId: verified.event.id,
         });
       }
@@ -107,6 +123,7 @@ export function createStripeWebhookHandler({
       action: verified.result.action,
       store: claim.configured ? (claim.degraded ? "degraded" : "ok") : "unconfigured",
       ...(persisted === null ? {} : { persisted }),
+      ...(projected === null ? {} : { projected }),
     });
   };
 }

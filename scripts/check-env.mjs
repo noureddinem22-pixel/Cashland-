@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import { normalizeCurrency } from "../lib/billing/pricing.js";
+
 const env = process.env;
 const errors = [];
 const notes = [];
@@ -54,8 +56,22 @@ if (!billingEnabled) {
     }
   }
 
+  if (env.BILLING_CURRENCY && !normalizeCurrency(env.BILLING_CURRENCY)) {
+    errors.push("BILLING_CURRENCY must be a supported ISO currency");
+  }
+  if (env.BILLING_DEFAULT_COUNTRY && !/^[A-Za-z]{2}$/.test(env.BILLING_DEFAULT_COUNTRY)) {
+    errors.push("BILLING_DEFAULT_COUNTRY must be a two-letter country code");
+  }
+  for (const name of ["BILLING_TRIAL_DAYS", "BILLING_GRACE_DAYS"]) {
+    if (env[name] === undefined) continue;
+    const value = Number(env[name]);
+    if (!Number.isInteger(value) || value < 0) {
+      errors.push(`${name} must be a non-negative integer`);
+    }
+  }
+
   if (env.BILLING_ENFORCEMENT === "true") {
-    const free = Number(env.FREE_DAILY_MESSAGES ?? "20");
+    const free = Number(env.FREE_DAILY_MESSAGES ?? "5");
     if (!Number.isInteger(free) || free < 1) {
       errors.push("FREE_DAILY_MESSAGES must be a positive integer");
     }
@@ -65,9 +81,15 @@ if (!billingEnabled) {
     }
     if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
       notes.push(
-        "Pro cap has no server-side store; set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for a hard cap.",
+        "Plan caps have no server-side store; set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN for a hard cap.",
       );
     }
+  }
+
+  if (billingProvider === "stripe" && !env.STRIPE_WEBHOOK_SECRET) {
+    notes.push(
+      "STRIPE_WEBHOOK_SECRET is not set; the Stripe webhook endpoint stays disabled.",
+    );
   }
 }
 
@@ -104,9 +126,19 @@ if (env.AI_CORE_INFERENCE_ENABLED === "true") {
 
 if (env.AI_CORE_DATABASE_ENABLED === "true") {
   required("DATABASE_URL");
-  if (env.DATABASE_SSL && !["disable", "require"].includes(env.DATABASE_SSL)) {
-    errors.push("DATABASE_SSL must be 'disable' or 'require'");
-  }
+}
+if (env.ACCOUNTS_ENABLED === "true") {
+  required("DATABASE_URL");
+}
+if (
+  env.DATABASE_URL &&
+  env.DATABASE_SSL &&
+  !["disable", "require"].includes(env.DATABASE_SSL)
+) {
+  errors.push("DATABASE_SSL must be 'disable' or 'require'");
+}
+if (env.ACCOUNTS_ENABLED !== "true") {
+  notes.push("ACCOUNTS_ENABLED is not true; durable billing rows stay disabled.");
 }
 
 const LEGAL_REQUIRED = [

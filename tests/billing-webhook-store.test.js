@@ -132,6 +132,56 @@ test("a database outage does not fail the delivery", async () => {
   assert.equal(data.received, true);
 });
 
+test("projects a subscription event when accounts are enabled", async () => {
+  console.info = () => {};
+  const calls = [];
+  const pool = {
+    query: async (sql) => {
+      calls.push(sql.replace(/\s+/g, " ").trim());
+      if (sql.includes("insert into dahka_billing.customers")) {
+        return { rows: [{ id: "cust_row_1" }], rowCount: 1 };
+      }
+      if (sql.includes("insert into dahka_billing.subscriptions")) {
+        return { rows: [{ id: "sub_row_1" }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 1 };
+    },
+  };
+  const POST = createStripeWebhookHandler({
+    env: env({
+      ACCOUNTS_ENABLED: "true",
+      DATABASE_URL: "postgres://u:p@example.test/db",
+    }),
+    getPool: () => pool,
+  });
+
+  const body = JSON.stringify({
+    id: "evt_sub",
+    type: "customer.subscription.updated",
+    data: {
+      object: {
+        id: "sub_1",
+        customer: "cus_1",
+        customer_email: "buyer@example.com",
+        status: "active",
+        current_period_end: 1_800_000_000,
+        metadata: { plan: "pro", interval: "monthly" },
+        items: { data: [{ price: { id: "price_monthly" } }] },
+      },
+    },
+  });
+
+  const response = await POST(request(body));
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.projected, true);
+  assert.ok(calls.some((sql) => sql.startsWith("insert into dahka_billing.customers")));
+  assert.ok(
+    calls.some((sql) => sql.startsWith("insert into dahka_billing.subscriptions"))
+  );
+});
+
 test("keeps the audit-only behaviour when accounts are disabled", async () => {
   console.info = () => {};
   const pool = makePool();

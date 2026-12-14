@@ -117,8 +117,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   202 with `duplicate: true`; a store failure returns 503 so the provider retries.
 - No RLS policies are defined on purpose: only the server role (schema owner) reads
   these tables. Never expose them through the Supabase anon key.
-- Projection to `customers` / `subscriptions` / `license_keys` and access recovery are
-  not implemented yet; do not claim they exist.
+- Webhook events project into `customers` / `subscriptions` / `license_keys` through
+  `lib/accounts/projection.js`. Access recovery by e-mail is still not implemented;
+  do not claim it exists.
 
 ## Legal pages
 
@@ -163,11 +164,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   access alive after a failed payment; after the grace window the entitlement is free.
 - `/api/billing/webhooks` verifies the Stripe HMAC signature and uses Upstash
   `SET NX EX` for idempotence. `/api/billing/webhook` verifies Polar Standard
-  Webhooks signatures. Both persist the raw event to `dahka_billing.webhook_events`
-  when `ACCOUNTS_ENABLED=true` and `DATABASE_URL` are set; a database outage is
-  logged and never turns a valid delivery into a retry loop. Without Upstash the
-  Stripe route stays degraded-open. Neither route replaces `/status` as source of
-  truth, and neither projects subscription state into the accounts tables yet.
+  Webhooks signatures. When `ACCOUNTS_ENABLED=true` and `DATABASE_URL` are set,
+  both persist the raw event to `dahka_billing.webhook_events` and project it into
+  `customers` / `subscriptions` / `license_keys`. Projection is best effort: a
+  database outage is logged and never turns a valid delivery into a retry loop.
+  Neither route replaces `/status` as source of truth.
+- `/api/billing/status` falls back to the durable subscription row when the
+  provider cannot be reached, and only grants the plan carried by the signed
+  cookie. Never grant a higher plan from the database.
 - Paid chat limits come from the entitlement plan: Pro stays overridable through
   `PRO_DAILY_MESSAGES`, Business uses its 500/day plan limit, and Enterprise has no
   application cap (`null`), leaving the Worker limiter as the only hard limit.

@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+const args = process.argv.slice(2);
+
+function argument(name, fallback) {
+  const index = args.indexOf(name);
+  return index >= 0 ? args[index + 1] : fallback;
+}
+
+const baseUrl = argument(
+  "--base-url",
+  process.env.SMOKE_BASE_URL || "https://dahka-chatbot-repaired.vercel.app",
+).replace(/\/$/, "");
+const expectedCommit = argument("--expect-commit", process.env.EXPECT_COMMIT || "");
+const timeoutMs = Number(argument("--timeout", "30000"));
+const withChat = args.includes("--chat");
+const allowStale = args.includes("--allow-stale");
+
+const results = [];
+
+function record(name, ok, detail) {
+  results.push({ name, ok });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`);
+}
+
+async function request(pathname, options = {}) {
+  const response = await fetch(`${baseUrl}${pathname}`, {
+    ...options,
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  const text = await response.text();
+  let data = null;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    data = null;
+  }
+  return { status: response.status, headers: response.headers, text, data };
+}
+
+const health = await request("/api/health");
+record(
+  "santé",
+  health.status === 200 && health.data?.ready === true,
+  `HTTP ${health.status}, ready=${health.data?.ready}`,
+);
+record(
+  "environnement",
+  health.data?.environment === "production",
+  String(health.data?.environment ?? "inconnu"),
+);
+record(
+  "worker",
+  health.data?.engineConfigured === true && health.data?.rateLimiterConfigured === true,
+  `engine=${health.data?.engine ?? "inconnu"}, limiter=${health.data?.rateLimiterConfigured}`,
+);
+
+if (expectedCommit) {
+  const actual = health.data?.commit ?? "";
+  const matches = actual === expectedCommit || actual.startsWith(expectedCommit);
+  if (matches) {
+    record("commit déployé", true, actual);
+  } else if (allowStale) {
+    console.log(
+      `WARN  commit déployé: ${actual || "inconnu"} (attendu ${expectedCommit}, écart toléré)`,
+    );
+  } else {
+    record("commit déployé", false, `${actual || "inconnu"} (attendu ${expectedCommit})`);
+  }
+}
+
+const home = await request("/");
+const csp = home.headers.get("content-security-policy") || "";
+record(
+  "CSP",
+  csp.includes("default-src 'self'") && csp.includes("frame-ancestors 'none'"),
+  csp ? "présente" : "absente",
+);
+record(
+  "nosniff",
+  home.headers.get("x-content-type-options") === "nosniff",
+  home.headers.get("x-content-type-options") ?? "absent",
+);
+record(
+  "x-powered-by",
+  home.headers.get("x-powered-by") === null,
+  home.headers.get("x-powered-by") ?? "absent",
+);
+record("accueil", home.status === 200, `HTTP ${home.status}`);
+
+const robots = await request("/robots.txt");
+record(
+  "robots.txt",
+  robots.status === 200 && /Disallow:\s*\//.test(robots.text),
+  `HTTP ${robots.status}`,
+);
+
+const pricing = await request("/pricing");
+record(
+  "tarifs",
+  pricing.status === 200 &&
+    pricing.text.includes("Gratuit") &&
+    pricing.text.includes("Pro"),
+  `HTTP ${pricing.status}`,
+);
+
+const billing = await request("/api/billing/status");
+record(
+  "facturation",
+  billing.status === 200 &&
+    (billing.data?.plan === "free" || billing.data?.plan === "pro"),
+  `HTTP ${billing.status}, plan=${billing.data?.plan ?? "inconnu"}`,
+);
+
+if (withChat) {
+  const chat = await request("/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: baseUrl },
+    body: JSON.stringify({
+      messages: [{ role: "user", content: "Réponds uniquement: SMOKE_OK" }],
+    }),
+  });
+  record(
+    "chat",
+    chat.status === 200 &&
+      typeof chat.data?.reply === "string" &&
+      chat.data.reply.trim().length > 0,
+    `HTTP ${chat.status}, réponse=${(chat.data?.reply ?? "").slice(0, 40)}`,
+  );
+}
+
+const failed = results.filter((result) => !result.ok);
+console.log(
+  `\n${results.length - failed.length}/${results.length} contrôles réussis sur ${baseUrl}`,
+);
+if (failed.length) process.exit(1);

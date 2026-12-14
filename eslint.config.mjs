@@ -20,7 +20,7 @@ export default [
     ],
   },
   js.configs.recommended,
-  next.flatConfig.coreWebVitals,
+  next.configs["core-web-vitals"],
   {
     files: ["**/*.{js,mjs,cjs}"],
     languageOptions: {

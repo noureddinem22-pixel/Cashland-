@@ -15,12 +15,13 @@
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 --test-coverage-functions=70 --test-coverage-branches=60",
     "test:e2e": "playwright test",
     "lint": "eslint .",
-    "format": "prettier --write \"lib/agent/**/*.js\" \"lib/ai-core/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/ai-core-*.test.js\" \"tests/e2e/**/*.js\" \"tests/integration/**/*.js\" \"config/ai-core/**/*.json\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"docs/AI_CORE_RUNTIME_SETUP.md\" \"docs/DAHKA_AI_CORE_ARCHITECTURE.md\" \"playwright.config.js\"",
-    "format:check": "prettier --check \"lib/agent/**/*.js\" \"lib/ai-core/**/*.js\" \"scripts/**/*.mjs\" \"tests/agent-*.test.js\" \"tests/ai-core-*.test.js\" \"tests/e2e/**/*.js\" \"tests/integration/**/*.js\" \"config/ai-core/**/*.json\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"docs/AI_CORE_RUNTIME_SETUP.md\" \"docs/DAHKA_AI_CORE_ARCHITECTURE.md\" \"playwright.config.js\"",
+    "format": "prettier --write \"lib/accounts/**/*.js\" \"lib/agent/**/*.js\" \"lib/ai-core/**/*.js\" \"scripts/**/*.mjs\" \"tests/accounts-*.test.js\" \"tests/legal-*.test.js\" \"tests/agent-*.test.js\" \"tests/ai-core-*.test.js\" \"tests/e2e/**/*.js\" \"tests/integration/**/*.js\" \"config/ai-core/**/*.json\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"docs/AI_CORE_RUNTIME_SETUP.md\" \"docs/DAHKA_AI_CORE_ARCHITECTURE.md\" \"playwright.config.js\"",
+    "format:check": "prettier --check \"lib/accounts/**/*.js\" \"lib/agent/**/*.js\" \"lib/ai-core/**/*.js\" \"scripts/**/*.mjs\" \"tests/accounts-*.test.js\" \"tests/legal-*.test.js\" \"tests/agent-*.test.js\" \"tests/ai-core-*.test.js\" \"tests/e2e/**/*.js\" \"tests/integration/**/*.js\" \"config/ai-core/**/*.json\" \"docs/AGENT.md\" \"docs/DEVELOPER-TOOLKIT.md\" \"docs/AI_CORE_RUNTIME_SETUP.md\" \"docs/DAHKA_AI_CORE_ARCHITECTURE.md\" \"playwright.config.js\"",
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "audit:repo": "node scripts/audit-repo.mjs",
     "check:env": "node scripts/check-env.mjs",
     "smoke": "node scripts/smoke.mjs",
+    "verify:prod": "node scripts/verify-production.mjs",
     "agent": "node scripts/agent.mjs",
     "verify": "npm run format:check && npm run lint && npm run scan:secrets && npm run audit:repo && npm run check:env && npm test && npm run build",
     "check": "npm test && npm run build"
@@ -28,20 +29,20 @@
   "dependencies": {
     "next": "16.5.1",
     "pg": "^8.16.3",
-    "react": "19.0.1",
-    "react-dom": "19.0.1"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "overrides": {
     "postcss": "^8.5.35"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@next/eslint-plugin-next": "^15.5.29",
+    "@next/eslint-plugin-next": "16.5.1",
     "@playwright/test": "^1.66.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^5.2.0",
     "globals": "^17.15.0",
-    "prettier": "^3.10.2"
+    "prettier": "3.10.3"
   }
 }

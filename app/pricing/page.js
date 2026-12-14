@@ -3,22 +3,36 @@ import { cookies, headers } from "next/headers";
 import { getBillingConfig } from "../../lib/billing/config.js";
 import { getPlan } from "../../lib/billing/plans.js";
 import {
+  detectCountry,
+  detectLocale,
   listDisplayCurrencies,
   resolvePricingContext,
 } from "../../lib/billing/pricing.js";
-import { pricingDirection, pricingMessages } from "../../lib/billing/messages.js";
-import { LOCALE_COOKIE, normalizeLocale } from "../../lib/i18n/locales.js";
-import LocaleSwitcher from "../locale-switcher.js";
+import {
+  normalizePricingLocale,
+  pricingDirection,
+  pricingMessages,
+} from "../../lib/billing/messages.js";
+import { LOCALE_COOKIE } from "../../lib/i18n/locales.js";
 import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
 import LicensePanel from "./license-panel.js";
+import PricingLocaleSwitcher from "./pricing-locale-switcher.js";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = {
-  title: "Tarifs — DAHKA IA",
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata() {
+  const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
+  const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
+  const locale =
+    normalizePricingLocale(storedLocale) ||
+    detectLocale(requestHeaders, detectCountry(requestHeaders));
+  const messages = pricingMessages(locale);
+  return {
+    title: messages.pageTitle,
+    robots: { index: false, follow: false },
+  };
+}
 
 function formatTemplate(template, values) {
   return Object.entries(values).reduce(
@@ -31,7 +45,7 @@ export default async function PricingPage() {
   const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
   const config = getBillingConfig();
   const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
-  const locale = storedLocale ? normalizeLocale(storedLocale) : undefined;
+  const locale = normalizePricingLocale(storedLocale) || undefined;
   const monthly = resolvePricingContext({
     headers: requestHeaders,
     cookies: requestCookies,
@@ -52,7 +66,9 @@ export default async function PricingPage() {
   });
   const messages = pricingMessages(monthly.locale);
   const dir = pricingDirection(monthly.locale);
-  const chargeCurrency = monthly.chargeCurrency.toUpperCase();
+  const chargeCurrencies = [...new Set([monthly.chargeCurrency, yearly.chargeCurrency])]
+    .map((code) => code.toUpperCase())
+    .join(" / ");
   const freeMessages = formatTemplate(messages.freeMessages, {
     count: config.freeDailyMessages,
   });
@@ -62,10 +78,13 @@ export default async function PricingPage() {
   const yearlyPrice = config.enabled
     ? yearly.formatted || messages.noPrice
     : messages.noPrice;
-  const taxes = formatTemplate(messages.taxes, { currency: chargeCurrency });
-  const fallbackNote = monthly.fallback
-    ? formatTemplate(messages.fallbackNote, { currency: chargeCurrency })
-    : "";
+  const taxes = formatTemplate(messages.taxes, {
+    currency: chargeCurrencies,
+  });
+  const fallbackNote =
+    monthly.fallback || yearly.fallback
+      ? formatTemplate(messages.fallbackNote, { currency: chargeCurrencies })
+      : "";
   const businessSeats = formatTemplate(messages.teamSeats, {
     count: getPlan("business").limits.seats,
   });
@@ -81,7 +100,7 @@ export default async function PricingPage() {
           DAHKA + AI
         </Link>
         <div className="top-actions">
-          <LocaleSwitcher />
+          <PricingLocaleSwitcher locale={monthly.locale} label={messages.localeLabel} />
           <div className="currency-row">
             <span className="muted">{messages.currency}</span>
             <CurrencySelector
@@ -140,13 +159,15 @@ export default async function PricingPage() {
                 interval="monthly"
                 currency={monthly.chargeCurrency}
                 country={monthly.country}
+                messages={messages.checkout}
               >
                 {messages.subscribeMonthly}
               </CheckoutButton>
               <CheckoutButton
                 interval="yearly"
-                currency={monthly.chargeCurrency}
-                country={monthly.country}
+                currency={yearly.chargeCurrency}
+                country={yearly.country}
+                messages={messages.checkout}
                 secondary
               >
                 {messages.subscribeYearly}
@@ -203,6 +224,8 @@ export default async function PricingPage() {
       <LicensePanel
         enabled={config.ready}
         invoicesEnabled={config.provider === "stripe"}
+        messages={messages}
+        locale={monthly.locale}
       />
 
       <footer className="foot">

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { checkoutErrorMessage } from "../../lib/billing/messages.js";
 
 export default function CheckoutButton({
   interval,
@@ -8,9 +9,11 @@ export default function CheckoutButton({
   country,
   children,
   secondary = false,
+  messages,
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const unavailable = checkoutErrorMessage(messages, "");
 
   async function start() {
     setBusy(true);
@@ -27,13 +30,13 @@ export default function CheckoutButton({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.url !== "string") {
-        throw new Error(data.error || "Le paiement est indisponible.");
+        setError(checkoutErrorMessage(messages, data?.code));
+        setBusy(false);
+        return;
       }
       window.location.assign(data.url);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Le paiement est indisponible."
-      );
+    } catch {
+      setError(unavailable);
       setBusy(false);
     }
   }
@@ -46,7 +49,7 @@ export default function CheckoutButton({
         onClick={start}
         disabled={busy}
       >
-        {busy ? "Redirection…" : children}
+        {busy ? messages?.redirecting || "Redirection…" : children}
       </button>
       {error ? (
         <p className="notice" role="alert">

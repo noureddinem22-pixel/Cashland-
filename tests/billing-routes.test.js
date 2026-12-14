@@ -236,7 +236,49 @@ test("status refreshes an active subscription", async (t) => {
   const body = await response.json();
   assert.equal(body.plan, "pro");
   assert.equal(body.status, "active");
+  assert.equal(body.currency, "eur");
+  assert.equal(body.seats, 1);
+  assert.equal(body.features.chat, true);
+  assert.equal(body.limits.dailyMessages, 100);
   assert.match(response.headers.get("set-cookie"), /dahka_entitlement=/);
+});
+
+test("status keeps the currency and country of the entitlement", async (t) => {
+  configure();
+  const token = signEntitlement(
+    {
+      v: 2,
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      plan: "pro",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+      interval: "yearly",
+      currency: "usd",
+      country: "US",
+    },
+    SECRET
+  );
+  globalThis.fetch = async () =>
+    Response.json({
+      id: "sub_1",
+      status: "active",
+      current_period_end: Math.floor(Date.now() / 1000) + 86400,
+    });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await billingStatus(
+    new Request("https://dahka.test/api/billing/status", {
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  const body = await response.json();
+  assert.equal(body.plan, "pro");
+  assert.equal(body.interval, "yearly");
+  assert.equal(body.currency, "usd");
+  assert.equal(body.country, "US");
 });
 
 test("status ignores a tampered entitlement", async () => {
@@ -360,9 +402,32 @@ test("license returns a portable key for an active entitlement", async () => {
   assert.equal(response.status, 200);
   const body = await response.json();
   assert.match(body.license, /^DAHKA-/);
+  assert.equal(body.plan, "pro");
   assert.deepEqual(verifyLicense(body.license, SECRET), {
     subscriptionId: "sub_1",
   });
+});
+
+test("license reports the plan carried by the entitlement", async () => {
+  configure();
+  const token = signEntitlement(
+    {
+      v: 2,
+      subscriptionId: "sub_enterprise",
+      plan: "enterprise",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET
+  );
+  const response = await license(
+    new Request("https://dahka.test/api/billing/license", {
+      headers: { cookie: `dahka_entitlement=${token}` },
+    })
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.plan, "enterprise");
 });
 
 test("portal requires an entitlement", async () => {

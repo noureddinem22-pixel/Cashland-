@@ -67,7 +67,17 @@ test.describe("pricing follows the stored locale", () => {
 
     await page.getByRole("button", { name: "English" }).click();
 
-    await expect(page.getByText("Choose your plan")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^en/i);
+  });
+
+  test("the switcher offers Arabic and renders right-to-left", async ({ page }) => {
+    await page.goto("/pricing");
+
+    await page.getByRole("button", { name: "العربية" }).click();
+
+    await expect(page.getByRole("heading", { name: "اختر خطتك" })).toBeVisible();
+    await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^ar/i);
+    await expect(page.locator("main.pricing")).toHaveAttribute("dir", "rtl");
   });
 });

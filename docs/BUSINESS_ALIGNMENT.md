@@ -103,6 +103,7 @@ déclarée opérationnelle.
 | Liens affiliés validés | `lib/affiliate/links.js` | `tests/affiliate-links.test.js` |
 | Adaptateur catalogue | `lib/catalog/feed.js`, `app/api/catalog/route.js` | `tests/catalog-feed.test.js`, `tests/catalog-route.test.js` |
 | Conventions UTM | `docs/AFFILIATE_UTM.md` | — |
+| Tarifs FR/EN/AR | `lib/billing/messages.js`, `app/pricing/page.js`, `app/pricing/license-panel.js`, `app/pricing/checkout-button.js` | `tests/billing-pricing-messages.test.js`, `tests/billing-routes.test.js` |
 | Vérification production | `scripts/verify-production.mjs` (interface EN, disclosure, catalogue) | — |
 
 Limites assumées : les réponses du modèle ne sont pas en anglais ; aucun produit,

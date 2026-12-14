@@ -2,8 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { formatMoney } from "../../lib/billing/format.js";
+import {
+  invoiceStatusLabel,
+  licenseErrorMessage,
+  PRICING_MESSAGES,
+} from "../../lib/billing/messages.js";
 
-export default function LicensePanel({ enabled, invoicesEnabled = true }) {
+export default function LicensePanel({
+  enabled,
+  invoicesEnabled = true,
+  messages,
+  locale = "fr-FR",
+}) {
+  const copy = messages?.license || PRICING_MESSAGES.fr.license;
   const [state, setState] = useState("loading");
   const [license, setLicense] = useState("");
   const [input, setInput] = useState("");
@@ -38,11 +49,11 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
       const response = await fetch("/api/billing/license", { cache: "no-store" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.license !== "string") {
-        throw new Error(data.error || "Clé indisponible.");
+        throw new Error(licenseErrorMessage(copy, data?.code, "keyUnavailable"));
       }
       setLicense(data.license);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Clé indisponible.");
+      setMessage(error instanceof Error ? error.message : copy.keyUnavailable);
     } finally {
       setBusy(false);
     }
@@ -62,14 +73,14 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || "Activation impossible.");
+        throw new Error(licenseErrorMessage(copy, data?.code));
       }
       setState("pro");
       setInput("");
-      setMessage("Abonnement activé sur cet appareil.");
+      setMessage(copy.activated);
       await loadLicense();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Activation impossible.");
+      setMessage(error instanceof Error ? error.message : copy.activationFailed);
     } finally {
       setBusy(false);
     }
@@ -82,23 +93,25 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
       const response = await fetch("/api/billing/portal", { method: "POST" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.url !== "string") {
-        throw new Error(data.error || "Portail indisponible.");
+        throw new Error(
+          licenseErrorMessage(copy, data?.code, "portalUnavailable")
+        );
       }
       window.location.assign(data.url);
     } catch (error) {
       setMessage(
-        error instanceof Error ? error.message : "Portail indisponible."
+        error instanceof Error ? error.message : copy.portalUnavailable
       );
       setBusy(false);
     }
   }
 
-  async function copy() {
+  async function copyLicense() {
     try {
       await navigator.clipboard.writeText(license);
-      setMessage("Clé copiée.");
+      setMessage(copy.copied);
     } catch {
-      setMessage("Copie impossible. Sélectionnez la clé manuellement.");
+      setMessage(copy.copyFailed);
     }
   }
 
@@ -111,12 +124,14 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || "Factures indisponibles.");
+        throw new Error(
+          licenseErrorMessage(copy, data?.code, "invoicesUnavailable")
+        );
       }
       setInvoices(Array.isArray(data.invoices) ? data.invoices : []);
     } catch (error) {
       setInvoicesMessage(
-        error instanceof Error ? error.message : "Factures indisponibles."
+        error instanceof Error ? error.message : copy.invoicesUnavailable
       );
     } finally {
       setInvoicesBusy(false);
@@ -125,27 +140,24 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
 
   return (
     <section className="license">
-      <h2>{state === "pro" ? "Mon accès Pro" : "J'ai déjà un abonnement"}</h2>
+      <h2>{state === "pro" ? copy.activeTitle : copy.inactiveTitle}</h2>
       {state === "loading" ? (
-        <p className="notice">Vérification de l&apos;abonnement…</p>
+        <p className="notice">{copy.checking}</p>
       ) : null}
       {state === "pro" ? (
         <>
-          <p className="muted">
-            Votre abonnement est actif. Utilisez cette clé pour activer le même
-            accès sur un autre appareil.
-          </p>
+          <p className="muted">{copy.activeIntro}</p>
           {license ? (
             <>
               <textarea
                 readOnly
                 value={license}
                 onFocus={(event) => event.target.select()}
-                aria-label="Clé d'activation"
+                aria-label={copy.keyLabel}
               />
               <div className="license-actions">
-                <button type="button" onClick={copy}>
-                  Copier la clé
+                <button type="button" onClick={copyLicense}>
+                  {copy.copy}
                 </button>
                 <button
                   type="button"
@@ -153,7 +165,7 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
                   onClick={loadLicense}
                   disabled={busy}
                 >
-                  Rafraîchir
+                  {copy.refresh}
                 </button>
                 <button
                   type="button"
@@ -161,7 +173,7 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
                   onClick={manage}
                   disabled={busy}
                 >
-                  Gérer mon abonnement
+                  {copy.manage}
                 </button>
                 {invoicesEnabled ? (
                   <button
@@ -170,7 +182,7 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
                     onClick={loadInvoices}
                     disabled={invoicesBusy}
                   >
-                    {invoicesBusy ? "Chargement…" : "Mes factures"}
+                    {invoicesBusy ? copy.loading : copy.invoices}
                   </button>
                 ) : null}
               </div>
@@ -181,7 +193,7 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
               ) : null}
               {invoices ? (
                 invoices.length === 0 ? (
-                  <p className="notice">Aucune facture disponible.</p>
+                  <p className="notice">{copy.noInvoices}</p>
                 ) : (
                   <ul className="invoices">
                     {invoices.map((invoice) => (
@@ -190,16 +202,17 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
                           {invoice.number || invoice.id} —{" "}
                           {formatMoney(
                             invoice.amountPaid,
-                            invoice.currency || "eur"
+                            invoice.currency || "eur",
+                            locale
                           )}
                         </span>
                         <span className="muted">
                           {invoice.created
                             ? new Date(invoice.created * 1000).toLocaleDateString(
-                                "fr-FR"
+                                locale
                               )
                             : ""}{" "}
-                          · {invoice.status || "inconnu"}
+                          · {invoiceStatusLabel(copy, invoice.status)}
                         </span>
                         {invoice.hostedInvoiceUrl ? (
                           <a
@@ -207,7 +220,7 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
                             target="_blank"
                             rel="noreferrer"
                           >
-                            Voir
+                            {copy.view}
                           </a>
                         ) : null}
                       </li>
@@ -218,7 +231,7 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
             </>
           ) : (
             <button type="button" onClick={loadLicense} disabled={busy}>
-              {busy ? "Chargement…" : "Afficher ma clé d'activation"}
+              {busy ? copy.loading : copy.showKey}
             </button>
           )}
         </>
@@ -228,13 +241,13 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="Collez votre clé d'activation"
-            aria-label="Clé d'activation"
+            placeholder={copy.placeholder}
+            aria-label={copy.keyLabel}
             autoComplete="off"
             spellCheck={false}
           />
           <button type="submit" disabled={busy || !input.trim()}>
-            {busy ? "Activation…" : "Activer"}
+            {busy ? copy.activating : copy.activate}
           </button>
         </form>
       ) : null}

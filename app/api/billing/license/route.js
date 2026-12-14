@@ -35,7 +35,7 @@ export async function GET(request) {
       { subscriptionId: entitlement.subscriptionId },
       config.entitlementSecret
     ),
-    plan: "pro",
+    plan: entitlement.plan,
     currentPeriodEnd: entitlement.currentPeriodEnd,
     requestId,
   });

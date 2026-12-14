@@ -10,6 +10,7 @@ import {
   entitlementCookie,
   getEntitlement,
 } from "../../../../lib/billing/entitlement.js";
+import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonOk } from "../../../../lib/http.js";
 
@@ -82,26 +83,44 @@ export function createBillingStatusHandler({
         typeof entitlement.customerId === "string"
           ? entitlement.customerId
           : null;
-      const response = jsonOk({
+      const customerId =
+        provider.subscriptionCustomerId(subscription) ||
+        fallbackCustomerId ||
+        null;
+      const refreshed = deriveEntitlement({
+        subscription: {
+          ...subscription,
+          customer: customerId || subscription?.customer,
+        },
         plan: entitlement.plan,
-        status: subscription.status,
-        currentPeriodEnd,
+        product: entitlement.product,
+        interval: entitlement.interval,
+        currency: entitlement.currency,
+        country: entitlement.country,
+        periodEnd: currentPeriodEnd,
+        now: Date.now(),
+        graceDays: config.graceDays,
+      });
+      refreshed.subscriptionId ||= entitlement.subscriptionId;
+      const payload = { ...refreshed, customerId };
+
+      const response = jsonOk({
+        plan: payload.plan,
+        status: payload.status,
+        currentPeriodEnd: payload.currentPeriodEnd,
+        trialEnd: payload.trialEnd,
+        graceUntil: payload.graceUntil,
+        cancelAtPeriodEnd: payload.cancelAtPeriodEnd,
+        interval: payload.interval,
+        currency: payload.currency,
+        country: payload.country,
+        seats: payload.seats,
+        features: payload.features,
+        limits: payload.limits,
       });
       response.headers.append(
         "Set-Cookie",
-        entitlementCookie(
-          {
-            customerId:
-              provider.subscriptionCustomerId(subscription) ||
-              fallbackCustomerId ||
-              null,
-            subscriptionId: entitlement.subscriptionId,
-            plan: entitlement.plan,
-            status: subscription.status,
-            currentPeriodEnd,
-          },
-          config.entitlementSecret
-        )
+        entitlementCookie(payload, config.entitlementSecret)
       );
       return response;
     } catch (error) {
@@ -120,6 +139,15 @@ export function createBillingStatusHandler({
           plan: entitlement.plan,
           status: durable.row.status,
           currentPeriodEnd: durable.currentPeriodEnd,
+          trialEnd: entitlement.trialEnd ?? null,
+          graceUntil: entitlement.graceUntil ?? null,
+          cancelAtPeriodEnd: Boolean(entitlement.cancelAtPeriodEnd),
+          interval: entitlement.interval ?? null,
+          currency: entitlement.currency ?? null,
+          country: entitlement.country ?? null,
+          seats: entitlement.seats,
+          features: entitlement.features,
+          limits: entitlement.limits,
           source: "accounts",
         });
         response.headers.append(

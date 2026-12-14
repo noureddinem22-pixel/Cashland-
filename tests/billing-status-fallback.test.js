@@ -64,6 +64,8 @@ test("keeps a paying customer working from the durable row when the provider is 
   assert.equal(body.status, "active");
   assert.equal(body.source, "accounts");
   assert.equal(body.currentPeriodEnd, currentPeriodEnd.getTime());
+  assert.equal(body.currency, "eur");
+  assert.equal(body.limits.dailyMessages, 100);
   assert.match(response.headers.get("set-cookie") || "", /dahka_entitlement=/);
 });
 

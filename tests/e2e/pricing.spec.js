@@ -6,7 +6,9 @@ test.describe("french pricing", () => {
   test("declares the language of its content", async ({ page }) => {
     await page.goto("/pricing");
 
-    await expect(page.getByText("Choisissez votre formule")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Choisissez votre formule" }),
+    ).toBeVisible();
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^fr/i);
   });
 });
@@ -17,7 +19,7 @@ test.describe("english pricing", () => {
   test("declares the language of its content", async ({ page }) => {
     await page.goto("/pricing");
 
-    await expect(page.getByText("Choose your plan")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^en/i);
   });
 });

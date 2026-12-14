@@ -166,7 +166,14 @@ sur `BILLING_DEFAULT_COUNTRY` (FR par défaut).
 
 La langue de la page Tarifs est choisie parmi `fr`, `en`, `ar`. L'arabe active
 `dir="rtl"`. Le sélecteur de devise écrit uniquement un cookie de préférence
-non sensible.
+non sensible. Les cartes de plans, le panneau de licence, les erreurs de
+checkout et les dates de facture suivent la même locale. Les libellés vivent
+dans `lib/billing/messages.js` et doivent rester parallèles entre `fr`, `en` et
+`ar` ; `tests/billing-pricing-messages.test.js` le vérifie.
+
+Chaque intervalle utilise la devise réellement facturable qui lui correspond :
+si un prix annuel local manque, le bouton annuel repasse sur la devise par
+défaut et la note de repli l'indique, sans réutiliser la devise du mensuel.
 
 ## 6. TVA, taxes et factures
 
@@ -400,7 +407,7 @@ taxe et sa politique de remboursement. Ne pas activer une devise sans prix live.
 ## 14. Preuves techniques
 
 ```bash
-npm test          # 329 tests, dont pricing, entitlements v2, lifecycle, webhooks, Polar, factures
+npm test          # suite complète : pricing, entitlements v2, lifecycle, webhooks, Polar, factures, messages FR/EN/AR
 npm run lint
 npm run build
 ```
@@ -417,3 +424,5 @@ Les tests couvrent notamment :
 - `tests/billing-webhook-route.test.js`
 - `tests/billing-checkout-international.test.js`
 - `tests/billing-polar-international.test.js`
+- `tests/billing-pricing-messages.test.js`
+- `tests/billing-status-fallback.test.js`

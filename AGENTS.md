@@ -37,6 +37,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   (enforced by `tests/i18n-messages.test.js`). French is the default locale and the
   model still answers in French/Darija, so English copy must never claim English
   replies.
+- Pricing UI copy (plan cards, license panel, checkout errors, invoice dates) lives
+  in `lib/billing/messages.js` with `fr`, `en` and `ar`; key parity is enforced by
+  `tests/billing-pricing-messages.test.js`. Pass the resolved messages and locale
+  down to client components instead of hardcoding French. Each checkout button uses
+  the charge currency of its own interval, not the monthly one.
+- Pricing has its own FR/EN/AR switcher (`app/pricing/pricing-locale-switcher.js`)
+  because the global app shell stays FR/EN. `normalizePricingLocale` accepts `ar`
+  while `normalizeLocale` does not, so do not reuse the global helper on pricing.
 - `/transparence-affiliation` is public on purpose: a disclosure must stay reachable
   even while `LEGAL_*` keeps the legal pages closed. Do not gate it behind `LEGAL_*`.
 - Affiliate links are built only by `lib/affiliate/links.js`, only for `https` URLs

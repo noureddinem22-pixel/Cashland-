@@ -120,6 +120,13 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Projection to `customers` / `subscriptions` / `license_keys` and access recovery are
   not implemented yet; do not claim they exist.
 
+## Legal pages
+
+- `app/(legal)/` returns 404 and the footer hides its links until all six
+  `LEGAL_*` values are set. `npm run check:env` rejects a partial configuration.
+- The text is standard French boilerplate; have a lawyer review it before selling.
+- Never commit real identity data to `.env.example` or any tracked file.
+
 ## Billing
 
 - Billing is off unless `BILLING_ENABLED=true` and the selected provider is fully

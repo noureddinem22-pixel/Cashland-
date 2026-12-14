@@ -107,6 +107,19 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Do not claim the AI Core is running until real provider inference, persistent tasks,
   audit writes and approval enforcement each have passing tests and evidence.
 
+## Accounts (billing state)
+
+- `db/migrations/0002_billing_accounts.sql` adds the `dahka_billing` schema. It is
+  additive and idempotent; its test runs inside a rolled-back transaction.
+- Persistence is closed by default: `ACCOUNTS_ENABLED=true` **and** `DATABASE_URL`.
+  Without both, the Polar webhook stays an audit trail and returns 202.
+- The webhook stores the raw event keyed by `webhook-id`. A duplicate delivery returns
+  202 with `duplicate: true`; a store failure returns 503 so the provider retries.
+- No RLS policies are defined on purpose: only the server role (schema owner) reads
+  these tables. Never expose them through the Supabase anon key.
+- Projection to `customers` / `subscriptions` / `license_keys` and access recovery are
+  not implemented yet; do not claim they exist.
+
 ## Legal pages
 
 - `app/(legal)/` returns 404 and the footer hides its links until all six

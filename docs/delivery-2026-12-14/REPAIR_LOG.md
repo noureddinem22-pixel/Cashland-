@@ -46,18 +46,37 @@ Validation : YAML parsé sans erreur (`yaml.safe_load`). `npm run audit:repo` re
 16/16. Le workflow n'est actif qu'après push sur GitHub (Actions planifiées).
 Statut : **PRÉPARÉ**.
 
-## Non-modifications volontaires
+## Non-modifications volontaires (lot initial)
 
 - Aucune modification de `package.json`, `package-lock.json`, du code applicatif,
-  des migrations SQL ou des secrets.
-- Aucune fusion/fermeture de PR.
-- Aucun push, aucun changement DNS, aucun paiement.
+  des migrations SQL ou des secrets dans le lot initial.
+- Aucun changement DNS, aucun paiement, aucune commande fournisseur.
+
+## M4 — Tests RLS exécutés sur PostgreSQL 17 local (CONFIRMÉ)
+
+Installation d'un PostgreSQL 17 local éphémère (apt), base `dahka_test`, jamais la
+production. Résultats :
+- `npm run test:rls` → **PASS** (isolation inter-tenant).
+- `tests/integration/accounts-migration.test.js` → **PASS** (idempotence + RLS).
+- `npm test` complet → **349 pass, 0 fail, 0 skipped**.
+Statut : **CONFIRMÉ**.
+
+## M5 — PR #48 et PR #41 livrées (CONFIRMÉ)
+
+- **#48** fusionnée (squash `4cb4673`), CI verte, production redéployée.
+- **#41** vérifiée indépendamment (349/349, lint/build/format/audit, CodeQL/e2e/
+  Vercel verts), puis fusionnée (squash `a4cd229`). Un correctif de fiabilité a été
+  testé puis reverté : le test `billing-webhook-store.test.js` documente le fail-open
+  volontaire (200 en cas de panne DB).
+- Production sur `a4cd229` : `/api/health` 200, `/api/billing/status` `free/disabled`,
+  `/pricing` 200. Uptime monitor `49347129550` → **success**.
+Statut : **CONFIRMÉ**.
 
 ## Vérifications après modifications
 
 | Gate | Résultat | Statut |
 | --- | --- | --- |
-| `npm test` | 248 tests, 246 pass, 0 fail, 2 skipped | **TESTÉ** |
+| `npm test` (avec PostgreSQL 17) | 349 tests, 349 pass, 0 fail, 0 skipped | **TESTÉ** |
 | `npm run build` | succès | **TESTÉ** |
 | `npm run lint` | succès | **TESTÉ** |
 | `npm run format:check` | succès | **TESTÉ** |

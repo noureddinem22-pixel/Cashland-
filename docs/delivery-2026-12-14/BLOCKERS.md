@@ -84,15 +84,18 @@ export SUPABASE_ACCESS_TOKEN=<jeton>
 
 Aucun projet Supabase n'a donc été inspecté.
 
-## B7 — Base de données absente (tests RLS/migrations sautés) — **BLOQUÉ**
+## B7 — Tests RLS/migrations — **CONFIRMÉ** (PostgreSQL 17 local)
 
-`npm test` saute 2 tests : `AI Core migration applies and RLS isolates tenants`
-et `billing accounts migration is idempotent` faute de `DATABASE_URL`/`PG*`.
+Les 2 tests conditionnés à une base ont été exécutés sur un PostgreSQL 17 local
+éphémère (`dahka_test`), jamais sur la production :
+- `AI Core migration applies and RLS isolates tenants on PostgreSQL` → **PASS**
+- `billing accounts migration is idempotent and enables RLS` → **PASS**
+- `npm test` complet : **349 pass, 0 fail, 0 skipped**.
 
-**Action propriétaire** (base **isolée** uniquement, jamais la production) :
+La base de **production** n'a pas été ciblée (règle : aucune donnée écrasée).
+Pour rejouer sur votre propre base isolée :
 
 ```bash
-# Renseigner les variables PG* (voir .env.example), base isolée uniquement
 export PGHOST=... PGPORT=5432 PGUSER=... PGDATABASE=dahka_test
 export PGPASSWORD=...   # ne jamais committer cette valeur
 npm run test:rls

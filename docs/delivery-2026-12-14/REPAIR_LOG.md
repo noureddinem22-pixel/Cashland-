@@ -104,6 +104,15 @@ Statut : **CONFIRMÉ** (local) ; production vérifiée après déploiement.
 - Aucune PR ni issue ouverte ; tous les workflows récents sont verts.
 Statut : **CONFIRMÉ**.
 
+## M9 — Sauvegarde et rapport automatiques (PRÉPARÉ)
+
+- `db-backup.yml` : `pg_dump -Fc` quotidien vers artefact 14 j ; s'active dès que
+  `DATABASE_URL` existe, sinon succès avec notice (pas d'échec bruyant).
+- `daily-report.yml` : collecte health/billing/pricing quotidien, résumé de job +
+  artefact ; échoue si health non OK ou pricing ≠ 200.
+- `uptime-monitor.yml` : alerte webhook optionnelle sur échec (`ALERT_WEBHOOK_URL`).
+Statut : **PRÉPARÉ** (validation par déclenchement manuel après merge).
+
 ## Vérifications après modifications
 
 | Gate | Résultat | Statut |

@@ -40,3 +40,17 @@ jobs:
             --data '{"messages":[{"role":"user","content":"Réponds uniquement par DAHKA_UPTIME_OK"}]}' \
             "$BASE_URL/api/chat" -o chat.json
           node -e 'const r=require("./chat.json"); if(typeof r.reply!=="string" || !r.reply.trim()) { console.error(r); process.exit(1); } console.log("Chat OK; reply chars:", r.reply.length);'
+
+      - name: Notify on failure
+        if: failure()
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          if [ -z "$ALERT_WEBHOOK_URL" ]; then
+            echo "::notice::ALERT_WEBHOOK_URL is not set; no external alert sent."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 20 \
+            -X POST -H "Content-Type: application/json" \
+            -d "{\"text\":\"DAHKA uptime check failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            "$ALERT_WEBHOOK_URL"

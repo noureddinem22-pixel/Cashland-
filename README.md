@@ -81,10 +81,11 @@ Preview deployments use that live Worker unless `DAHKA_PREVIEW_WORKER_URL` is se
 production. The Pro cap is enforced server-side through Upstash; without the two
 Upstash variables it degrades open and the Worker rate limiter remains the hard limit.
 Copy `.env.example` to `.env.local` to override values locally. Displayed amounts are
-local price points, not live FX conversions: the amount actually charged is the Stripe
-price object, so keep both in sync. Stripe requires a merchant account in a supported
-country (Algeria is not currently supported by Stripe). The full international
-monetization plan, tax checklist and go-live matrix are in
+local price points, not live FX conversions: the amount actually charged is the
+selected provider's price object (Stripe price or Polar product), so keep both in
+sync. Stripe requires a merchant account in a supported country (Algeria is not
+currently supported by Stripe); Polar is the merchant-of-record option. The full
+international monetization plan, tax checklist and go-live matrix are in
 [`docs/MONETIZATION_INTERNATIONAL.md`](docs/MONETIZATION_INTERNATIONAL.md).
 
 ## Scripts
@@ -178,7 +179,7 @@ its own environment variables.
 - The chat API rejects cross-origin browser requests and non-JSON bodies.
 - JSON request bodies are capped (32 KB chat, 16 KB billing) and malformed cookies are
   treated as absent instead of raising a 500.
-- Entitlements and quotas are HMAC-signed HttpOnly cookies. Stripe remains the source
-  of truth; `GET /api/billing/status` re-checks the subscription.
+- Entitlements and quotas are HMAC-signed HttpOnly cookies. The selected provider
+  remains the source of truth; `GET /api/billing/status` re-checks the subscription.
 - The free quota is per-browser and can be reset by clearing cookies. Keep the
   Cloudflare Worker rate limiter as the hard limit.

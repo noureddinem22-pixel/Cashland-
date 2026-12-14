@@ -83,6 +83,16 @@ Statut : **CONFIRMÉ**.
 - RTL : helper `locale→rtl` présent, non câblé au layout — **PARTIEL**.
 - Ajout `.github/workflows/security-audit.yml` (hebdomadaire + manuel) — **PRÉPARÉ**.
 
+## M7 — PWA installable (CONFIRMÉ en local)
+
+- `app/manifest.js` (nom, `display: standalone`, thème `#08111f`), icônes
+  `icon-192/512`, `maskable-512`, `apple-touch-icon` générées (Pillow).
+- Service worker `public/sw.js` passthrough (aucun cache → pas de contenu obsolète),
+  enregistré en production via `app/pwa-register.js`.
+- Vérifié en build local : `manifest.webmanifest` 200, `sw.js` 200
+  (`application/javascript`), icônes 200, liens injectés dans `<head>`.
+Statut : **CONFIRMÉ** (local) ; production vérifiée après déploiement.
+
 ## Vérifications après modifications
 
 | Gate | Résultat | Statut |

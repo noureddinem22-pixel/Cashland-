@@ -124,10 +124,10 @@ Preuves supplémentaires exécutées :
 | Sauvegarde/restauration PostgreSQL 17 | dump 29 Ko, `pg_restore` OK, 8/8 tables | **CONFIRMÉ** |
 | En-têtes de sécurité (live prod) | CSP, HSTS preload, COOP/CORP, Permissions-Policy, nosniff, frame DENY | **CONFIRMÉ** |
 | Performance read-only | `/api/health` p95 292 ms (n=20) ; `/pricing` p95 84 ms (n=10) ; 0 échec | **CONFIRMÉ** |
-| PWA | manifeste 404, pas de service worker, pas d'icônes | **ABSENT** |
+| PWA | manifeste 200, service worker `/sw.js` 200, icônes 192/512/maskable | **CONFIRMÉ** (local) |
 | RTL arabe | helper présent, non câblé au layout | **PARTIEL** |
 | Audit de sécurité planifié | `.github/workflows/security-audit.yml` (hebdo + manuel) | **PRÉPARÉ** |
 
-Ces écarts (PWA, RTL) sont documentés dans `TEST_REPORT.md` §8. Les livrer exige des
-ressources de marque (icônes) et une décision produit sur la locale ; ils ne sont pas
-inventés ici.
+Le socle PWA est livré (manifeste, icônes, service worker). Seul le RTL reste
+**PARTIEL** : il exige une décision produit sur la locale et un câblage `dir` dans
+le layout. Rien n'est inventé.

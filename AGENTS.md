@@ -60,6 +60,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - The Pro fair-use cap uses Upstash Redis REST (`UPSTASH_REDIS_REST_URL`,
   `UPSTASH_REDIS_REST_TOKEN`). Without it the cap degrades open; keep the Worker
   limiter as the hard limit and alert on the degraded path.
+- PWA: `app/manifest.js` + `public/sw.js` (network passthrough, no caching). Do not
+  add caching to the service worker without cache versioning and a rollback plan.
+- `next start` spawns a `next-server` child. Killing the npm process leaves it
+  holding the port and serving a stale build; kill the `next-server` PID before
+  re-testing, or curl results lie.
+- DB integration tests drop role `dahka_rls_app` at teardown. Drop any temporary
+  restore database that owns objects granted to that role, or the suite fails with
+  `role ... cannot be dropped because some objects depend on it`.
 
 ## Deployment
 

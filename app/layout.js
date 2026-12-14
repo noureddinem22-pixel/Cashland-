@@ -1,9 +1,9 @@
 import "./globals.css";
+import PwaRegister from "./pwa-register";
 
 export const metadata = {
   title: "DAHKA Chatbot",
-  description:
-    "Assistant conversationnel DAHKA en français et en darija algérienne.",
+  description: "Assistant conversationnel DAHKA en français et en darija algérienne.",
   robots: { index: false, follow: false },
 };
 
@@ -17,7 +17,10 @@ export const viewport = {
 export default function RootLayout({ children }) {
   return (
     <html lang="fr">
-      <body>{children}</body>
+      <body>
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   );
 }

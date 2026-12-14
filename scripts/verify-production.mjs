@@ -121,13 +121,22 @@ record(
   `HTTP ${robots.status}`,
 );
 
-const pricing = await request("/pricing");
+// Pricing follows the geo/locale detection, so pin the language with the cookie
+// instead of assuming the verifier's IP geolocates to France.
+const pricing = await request("/pricing", { headers: { cookie: "dahka_locale=fr" } });
 record(
-  "tarifs",
+  "tarifs FR",
   pricing.status === 200 &&
     pricing.text.includes("Gratuit") &&
-    pricing.text.includes("Pro"),
+    pricing.text.includes("Choisissez votre formule"),
   `HTTP ${pricing.status}`,
+);
+
+const pricingEn = await request("/pricing", { headers: { cookie: "dahka_locale=en" } });
+record(
+  "tarifs EN",
+  pricingEn.status === 200 && pricingEn.text.includes("Choose your plan"),
+  `HTTP ${pricingEn.status}`,
 );
 
 const billing = await request("/api/billing/status");

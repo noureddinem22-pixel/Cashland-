@@ -1,5 +1,13 @@
 # Repository notes
 
+## Business context
+
+DAHKA is an affiliate marketing and e-commerce business (primary market France,
+languages French and English, channels Clic Dino and TikTok). This repository is the
+DAHKA chatbot subscription product, not the Clic Dino store. Read
+`docs/BUSINESS_ALIGNMENT.md` before changing language, market or monetization
+assumptions; it records what is implemented versus what is still a product decision.
+
 ## What this is
 
 Next.js 15 App Router chatbot (French + Algerian Darija) that proxies chat to a

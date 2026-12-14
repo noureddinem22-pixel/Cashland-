@@ -44,7 +44,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Stripe calls default to an 8s timeout. Keep route `maxDuration` at 20s so a checkout
   return (two sequential Stripe calls) still redirects gracefully.
 - `postcss` is overridden to 8.5.x in `package.json` to clear a high-severity advisory
-  nested under Next 15.5.29. Keep `npm audit --audit-level=high` green.
+  nested under Next 16.5.1. Keep `npm audit --audit-level=high` green.
 - `formatAmount` handles 0-, 2- and 3-decimal currencies (BHD/JOD/KWD/OMR/TND).
 - Vercel already sends HSTS in production. Do not add a second HSTS header in
   `next.config.mjs`; a duplicate can drop the platform's `preload` directive.

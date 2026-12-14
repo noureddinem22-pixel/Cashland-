@@ -1,0 +1,42 @@
+name: Uptime monitor
+
+on:
+  schedule:
+    # Every 30 minutes. GitHub may delay scheduled runs under load.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: https://dahka-chatbot-repaired.vercel.app
+    steps:
+      - name: Health endpoint is ready
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 \
+            "$BASE_URL/api/health" -o health.json
+          node -e 'const h=require("./health.json"); if(h.status!=="ok" || h.ready!==true) { console.error(h); process.exit(1); } console.log("Health OK; commit:", h.commit, "version:", h.version);'
+
+      - name: Billing status responds with a known plan
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 \
+            "$BASE_URL/api/billing/status" -o billing.json
+          node -e 'const b=require("./billing.json"); if(!b || !["free","pro","business","enterprise"].includes(b.plan)) { console.error(b); process.exit(1); } console.log("Billing status OK:", b.plan);'
+
+      - name: Chat round-trip
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 5 --retry-all-errors --max-time 60 \
+            -H "Content-Type: application/json" \
+            --data '{"messages":[{"role":"user","content":"Réponds uniquement par DAHKA_UPTIME_OK"}]}' \
+            "$BASE_URL/api/chat" -o chat.json
+          node -e 'const r=require("./chat.json"); if(typeof r.reply!=="string" || !r.reply.trim()) { console.error(r); process.exit(1); } console.log("Chat OK; reply chars:", r.reply.length);'

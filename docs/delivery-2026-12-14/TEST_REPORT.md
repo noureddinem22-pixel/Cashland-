@@ -93,13 +93,14 @@ Statut : **CONFIRMÉ** (échantillon léger, endpoints read-only, aucun chat sol
 | --- | --- | --- |
 | Viewport responsive | `<meta name="viewport" content="width=device-width, initial-scale=1">` | **CONFIRMÉ** |
 | theme-color / color-scheme | `#08111f`, `dark` | **CONFIRMÉ** |
-| Manifeste PWA | `/manifest.webmanifest` → **200** (`application/manifest+json`) | **CONFIRMÉ** (local) |
-| Service worker | `/sw.js` → **200** (`application/javascript`), passthrough sans cache | **CONFIRMÉ** (local) |
-| Icônes d'application | `icon-192`, `icon-512`, `maskable-512`, `apple-touch-icon` | **CONFIRMÉ** (local) |
+| Manifeste PWA | `/manifest.webmanifest` → **200** (`application/manifest+json`) | **CONFIRMÉ** (local + prod) |
+| Service worker | `/sw.js` → **200** (`application/javascript`), passthrough sans cache | **CONFIRMÉ** (local + prod) |
+| Icônes d'application | `icon-192`, `icon-512`, `maskable-512`, `apple-touch-icon` | **CONFIRMÉ** (local + prod) |
 | RTL arabe | helper `locale→rtl` dans `lib/billing/messages.js`, non câblé au layout (`<html lang="fr">`, pas de `dir`) | **PARTIEL** |
 
 Le socle PWA est en place (manifeste, icônes, service worker passthrough, liens
-`manifest`/`apple-touch-icon` injectés). L'invite d'installation dépend du
+`manifest`/`apple-touch-icon` injectés). Vérifié en production le 2026-12-14 :
+manifeste **200**, `sw.js` **200**, icônes **200**. L'invite d'installation dépend du
 navigateur et de HTTPS (production). RTL reste à câbler selon la locale.
 
 ## 9. Verdict

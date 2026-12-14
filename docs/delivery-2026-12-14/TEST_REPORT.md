@@ -9,7 +9,7 @@ Règle : aucun test n'est déclaré réussi sans sortie réelle.
 
 | Suite | Commande | Résultat | Statut |
 | --- | --- | --- | --- |
-| Unitaires + intégration (Node) | `npm test` | **248 tests — 246 pass, 0 fail, 2 skipped** | **TESTÉ** |
+| Unitaires + intégration (Node) | `npm test` (avec PostgreSQL 17 local) | **349 tests — 349 pass, 0 fail, 0 skipped** | **TESTÉ** |
 | Couverture + seuils | `npm run test:coverage` | lignes **94,92 %**, branches **86,38 %**, fonctions **92,59 %** (seuils 70/60/70) | **TESTÉ** |
 | Build production | `npm run build` | succès (21 routes générées) | **TESTÉ** |
 | Lint | `npm run lint` | aucune erreur | **TESTÉ** |
@@ -19,11 +19,13 @@ Règle : aucun test n'est déclaré réussi sans sortie réelle.
 | Validation env | `npm run check:env` | OK | **TESTÉ** |
 | Audit dépendances | `npm audit --audit-level=high` | 0 vulnérabilité | **TESTÉ** |
 
-Les 2 tests sautés sont volontairement conditionnés à une base PostgreSQL :
-- `AI Core migration applies and RLS isolates tenants on PostgreSQL`
-- `billing accounts migration is idempotent and enables RLS`
+Les 2 tests conditionnés à une base PostgreSQL ont été exécutés sur un PostgreSQL 17
+local éphémère (`dahka_test`), jamais sur la production :
+- `AI Core migration applies and RLS isolates tenants on PostgreSQL` → **PASS** (isolation inter-tenant vérifiée)
+- `billing accounts migration is idempotent and enables RLS` → **PASS**
 
-Motif affiché : `DATABASE_URL or PG* variables are not set`. Statut : **BLOQUÉ** (B7).
+Résultat : **349 pass, 0 fail, 0 skipped**. Statut : **CONFIRMÉ** (base locale ; la
+base de production n'a pas été ciblée).
 
 ## 2. Tests exécutés en CI (preuve GitHub Actions)
 
@@ -80,5 +82,6 @@ npm run build
 
 - **GO technique** : toutes les gates exécutables passent, couverture au-dessus
   des seuils, 0 vulnérabilité.
-- **BLOQUÉ** : RLS/migrations (base absente), Android/Termux et performance
-  (non outillés dans cet environnement), staging (accès absent).
+- **CONFIRMÉ** : RLS/migrations exécutés sur PostgreSQL 17 local.
+- **BLOQUÉ** : Android/Termux et performance (non outillés dans cet
+  environnement), staging (accès absent).

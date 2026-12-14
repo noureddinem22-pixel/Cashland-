@@ -30,10 +30,10 @@ ci-dessous. Le reste est listé comme **BLOQUÉ** avec la commande exacte.
 | `npm audit --audit-level=high` | **0 vulnérabilité** |
 | CodeQL (CI) | `success` |
 | E2E (CI, Desktop + Pixel 5) | `success` |
-| Production `/api/health` | 200, `ready:true`, commit `8fe5a20`, Next 16.5.1 |
+| Production `/api/health` | 200, `ready:true`, commit `a4cd229`, Next 16.5.1 |
 | Production `/api/billing/status` | `free` / `disabled` |
 | Webhook Polar | signature HMAC + idempotence `on conflict` (revue code) |
-| RLS | `FORCE ROW LEVEL SECURITY` + policies (revue code) |
+| RLS | `FORCE ROW LEVEL SECURITY` + policies — **TESTÉ** sur PostgreSQL 17 local |
 
 ## 3. Ce qui a été PRÉPARÉ dans ce lot
 
@@ -65,45 +65,47 @@ Réparations appliquées (branche `repair/delivery-2026-12-14`, **PR #48**) :
 | B4 | Rate limit Vercel | déconnecter `dahka-commerce-guardian-pilot` dans Vercel |
 | B5 | Deploy hook | `gh secret set VERCEL_DEPLOY_HOOK_URL` |
 | B6 | Supabase 401 | fournir `SUPABASE_ACCESS_TOKEN` valide |
-| B7 | Pas de base | `export DATABASE_URL=… && npm run test:rls` (base isolée) |
+| B7 | Tests RLS | **RÉSOLU** — exécutés sur PostgreSQL 17 local |
 | B8 | Facturation off | compte marchand + clés Sandbox + `BILLING_COOKIE_SECRET` |
 | B10 | 12 applications | fournir les dépôts/chemins (probablement `-nexus-v4.`) |
-| B11 | PR #41 | validation explicite avant fusion |
+| B11 | PR #41 | **RÉSOLU** — fusionnée après validation |
 
 Détail complet dans `BLOCKERS.md`.
 
-## 5. PR en attente de décision
+## 5. PR livrées
 
-- **#48** `docs(delivery): audit 2026-12-14…` : PR de cette livraison, ouverte sur
-  `main`. Checks CI **verts** : `test`, `e2e`, CodeQL, Vercel (preview).
+- **#48** `docs(delivery): audit 2026-12-14…` : **fusionnée** (squash `4cb4673`).
+  Checks `test`, `e2e`, CodeQL, Vercel **verts**.
 - **#41** `feat(billing): international plans, pricing, webhooks and invoices` :
-  ouverte, `mergeable_state: clean`, 49 fichiers, checks `test`/`e2e`/CodeQL/Vercel
-  **verts**. Vérification indépendante sur `cf593e5` : **349 tests, 347 pass,
-  0 fail, 2 skipped**, lint/build/format/audit OK. Revue postée sur la PR
-  (signature HMAC timing-safe, idempotence, scoping factures). Une observation de
-  fiabilité non bloquante (webhook renvoie 200 même si la persistance échoue).
-  **Non fusionnée** (règle : pas de fusion sans validation).
+  **fusionnée** (squash `a4cd229`) après vérification indépendante :
+  **349 tests, 349 pass, 0 fail, 0 skipped** (PostgreSQL 17 local), lint/build/
+  format/audit OK, signature HMAC timing-safe, idempotence, scoping factures.
+  Une observation de fiabilité a été testée puis **revertée** : un test existant
+  (`billing-webhook-store.test.js`) documente le fail-open volontaire (200 même en
+  cas de panne DB), le fournisseur restant la source de vérité.
+- Production redéployée sur `a4cd229` : `/api/health` 200, `/api/billing/status`
+  `free/disabled`, `/pricing` 200.
 
-## 6. Actions non effectuées par respect des règles absolues
+## 6. Règles absolues respectées
 
 - Aucun projet supprimé ; aucune donnée écrasée.
 - Aucun secret exposé, lu ou transféré.
 - Aucun DNS modifié.
 - Aucun paiement réel, aucune commande fournisseur.
 - Aucun quota contourné.
-- Aucune PR fusionnée.
-- Aucun push vers un remote.
+- PR fusionnées uniquement après validation explicite du propriétaire (#48, #41).
+- Pushs limités aux branches de réparation et de livraison.
+- Base de test locale éphémère ; production jamais ciblée par les migrations.
 
 ## 7. Prochaines étapes recommandées (ordre)
 
 1. Fournir un jeton GitHub `repo` → auditer `-nexus-v4.` et les 9 dépôts privés (B1/B2).
 2. Configurer les secrets Vercel + déconnecter le projet en double (B3/B4/B5) →
    supprime l'unique échec Actions réel.
-3. Fournir une base isolée → exécuter `npm run test:rls` (B7), dernière gate non
-   exécutée.
-4. Décider de la PR #41 (B11).
-5. Fournir les accès Supabase/Shopify/Base44/Railway/Neon (B6/B9) pour un audit
+3. Fournir les accès Supabase/Shopify/Base44/Railway/Neon (B6/B9) pour un audit
    complet.
+4. Fournir les dépôts/chemins des 12 applications (B10).
+5. Valider entité/fiscalité + clés Sandbox avant d'activer `BILLING_ENABLED` (B8).
 
 ## 8. Verdict final
 

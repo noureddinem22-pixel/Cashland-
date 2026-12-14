@@ -5,6 +5,7 @@ import {
   detectCountry,
   detectLocale,
   getConfiguredPriceId,
+  getConfiguredProductId,
   listDisplayCurrencies,
   normalizeCurrency,
   readCurrencyPreference,
@@ -77,6 +78,33 @@ test("price ids resolve per currency with an EUR fallback", () => {
     "price_usd_monthly"
   );
   assert.equal(getConfiguredPriceId(EUR_ENV, "pro", "monthly", "gbp"), "");
+});
+
+test("Polar product ids resolve per currency with a default fallback", () => {
+  const env = {
+    POLAR_PRODUCT_PRO_MONTHLY: "prod_default_monthly",
+    POLAR_PRODUCT_PRO_YEARLY: "prod_default_yearly",
+    POLAR_PRODUCT_PRO_MONTHLY_USD: "prod_usd_monthly",
+    POLAR_PRODUCT_PRO_YEARLY_USD: "prod_usd_yearly",
+  };
+  assert.equal(
+    getConfiguredProductId(env, "pro", "monthly", "usd"),
+    "prod_usd_monthly"
+  );
+  assert.equal(
+    getConfiguredProductId(env, "pro", "monthly", "gbp"),
+    ""
+  );
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "US" }),
+    env,
+    provider: "polar",
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.priceId, "prod_usd_monthly");
+  assert.equal(pricing.chargeCurrency, "usd");
+  assert.equal(pricing.checkoutAvailable, true);
 });
 
 test("a US visitor falls back to EUR when no USD price exists", () => {

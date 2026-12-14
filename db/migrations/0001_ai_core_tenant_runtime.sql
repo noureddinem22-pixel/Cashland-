@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS dahka.tasks (
   updated_at timestamptz NOT NULL DEFAULT now(),
   completed_at timestamptz,
   FOREIGN KEY (tenant_id,project_id) REFERENCES dahka.projects(tenant_id,id),
+  UNIQUE (tenant_id,id),
   UNIQUE (tenant_id,idempotency_key)
 );
 

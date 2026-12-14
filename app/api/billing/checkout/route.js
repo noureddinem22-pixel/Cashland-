@@ -1,10 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
+import { PolarError } from "../../../../lib/billing/polar.js";
 import { resolvePricingContext } from "../../../../lib/billing/pricing.js";
-import {
-  createCheckoutSession,
-  StripeError,
-} from "../../../../lib/billing/stripe.js";
+import { StripeError } from "../../../../lib/billing/stripe.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
@@ -73,12 +72,14 @@ export async function POST(request) {
     headers: request.headers,
     cookies: request.headers.get("cookie"),
     env: process.env,
+    provider: config.provider,
     plan,
     interval,
     requestedCurrency: body?.currency,
     country: body?.country,
   });
-  if (!pricing.priceId) {
+  const priceId = pricing.priceId || config.prices[interval];
+  if (!priceId) {
     return jsonError(
       "Aucun tarif n'est configuré pour cette devise.",
       503,
@@ -92,19 +93,22 @@ export async function POST(request) {
   }
 
   try {
-    const session = await createCheckoutSession({
-      secretKey: config.secretKey,
-      priceId: pricing.priceId,
+    const provider = getBillingProvider(config);
+    const session = await provider.createCheckoutSession({
+      priceId,
       interval,
       siteUrl: config.siteUrl,
-      automaticTax: config.automaticTax,
-      plan,
-      currency: pricing.chargeCurrency,
-      country: pricing.country,
-      product: "dahka-chat",
-      trialDays: config.trialDays,
-      taxIdCollection: config.taxIdCollection,
-      billingAddressCollection: config.billingAddressCollection,
+      ...(config.provider === "stripe"
+        ? {
+            plan,
+            currency: pricing.chargeCurrency,
+            country: pricing.country,
+            product: "dahka-chat",
+            trialDays: config.trialDays,
+            taxIdCollection: config.taxIdCollection,
+            billingAddressCollection: config.billingAddressCollection,
+          }
+        : {}),
     });
     if (typeof session?.url !== "string") {
       throw new Error("Missing checkout URL");
@@ -112,14 +116,17 @@ export async function POST(request) {
     return jsonOk({
       url: session.url,
       requestId,
+      provider: config.provider,
       currency: pricing.chargeCurrency,
       country: pricing.country,
       fallback: pricing.fallback,
     });
   } catch (error) {
+    const known = error instanceof StripeError || error instanceof PolarError;
     console.error("billing checkout failed", requestId, {
-      type: error instanceof StripeError ? error.type : undefined,
-      status: error instanceof StripeError ? error.status : undefined,
+      provider: config.provider,
+      type: known ? error.type : undefined,
+      status: known ? error.status : undefined,
     });
     return jsonError(
       "Impossible de créer la session de paiement.",

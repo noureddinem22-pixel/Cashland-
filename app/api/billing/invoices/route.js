@@ -57,6 +57,14 @@ export async function GET(request) {
       "NO_ENTITLEMENT"
     );
   }
+  if (config.provider !== "stripe") {
+    return jsonError(
+      "Les factures sont disponibles dans le portail du fournisseur.",
+      400,
+      requestId,
+      "INVOICES_PROVIDER_UNSUPPORTED"
+    );
+  }
   if (!entitlement.customerId) {
     return jsonError(
       "Aucun client Stripe n'est associé à cet abonnement.",

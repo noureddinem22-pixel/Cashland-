@@ -14,15 +14,19 @@ ce point. Trois modèles sont possibles :
 |---|---|---|---|
 | Entité France / UE + Stripe | Cible Europe, MENA et internationaux avec une société européenne | Stripe Billing, Tax, Portal, factures, TVA UE, cartes | Création de société, compte bancaire, TVA, comptabilité |
 | Entité dans un autre pays supporté | Le pays de l'entité est déjà supporté par Stripe | Accès complet à Stripe | Obligations locales, transferts de fonds, KYC |
-| Merchant of Record (Paddle, Lemon Squeezy, etc.) | Vendre vite dans de nombreux pays sans entité Stripe | Le MoR gère la TVA et les litiges | Frais plus élevés, moins de contrôle, checkout à adapter |
+| Polar (MoR) | Vendre en Algérie et dans de nombreux pays sans entité Stripe | Le MoR gère la TVA et les litiges, payout Algérie via Stripe Connect Express | Frais 5 % + 0,50 $, KYC, produit par devise à configurer |
+| Paddle (MoR) | Alternative MoR | Le MoR gère la TVA et les litiges | Frais plus élevés, moins de contrôle |
 
-Recommandation : choisir d'abord l'entité qui facture, puis créer le compte
-Stripe dans ce pays. Ne jamais activer `BILLING_ENABLED` en production avec un
+Recommandation : choisir d'abord l'entité qui facture ou le MoR, puis créer le
+compte dans ce pays. Ne jamais activer `BILLING_ENABLED` en production avec un
 compte personnel ou un pays incohérent avec l'entité.
 
-Le code actuel est centré sur Stripe. Un adaptateur MoR peut être ajouté plus
-tard derrière la même interface de checkout ; il ne faut pas mélanger les deux
-fournisseurs dans une même session.
+Le code supporte **Stripe** et **Polar** derrière `lib/billing/provider.js`.
+`BILLING_PROVIDER=stripe` est le défaut ; `BILLING_PROVIDER=polar` active le
+merchant of record. Les deux chemins partagent les plans, les entitlements, le
+cycle de vie et l'interface Tarifs, mais gardent leurs propres IDs de prix et
+leurs propres webhooks. Ne jamais mélanger les deux fournisseurs dans une même
+session.
 
 ## 2. Architecture livrée
 
@@ -32,21 +36,27 @@ Navigateur
        ├─ détecte pays/devise/langue
        ├─ lit le catalogue de prix locaux
        └─ POST /api/billing/checkout
-            ├─ résout le prix Stripe de la devise
+            ├─ résout le prix Stripe ou le produit Polar de la devise
             ├─ crée une session Checkout (taxes, TVA, essai)
-            └─ redirige vers Stripe
+            └─ redirige vers Stripe ou Polar
 
 Stripe
   ├─ GET /api/billing/return  → entitlement signé v2
   ├─ POST /api/billing/webhooks → vérification HMAC + idempotence
   └─ GET /api/billing/invoices → factures et liens PDF
 
+Polar
+  ├─ GET /api/billing/return  → entitlement signé v2
+  └─ POST /api/billing/webhook → vérification Standard Webhooks
+
 Serveur
   ├─ lib/billing/plans.js       → Free / Pro / Business / Enterprise
   ├─ lib/billing/pricing.js     → prix locaux, pays, devises, fallback
   ├─ lib/billing/lifecycle.js   → essai, grâce, annulation, remboursement
   ├─ lib/billing/entitlement.js → cookie HMAC v1/v2
-  ├─ lib/billing/webhooks.js    → signature et mapping d'événements
+  ├─ lib/billing/provider.js    → dispatch Stripe / Polar
+  ├─ lib/billing/webhooks.js    → signature et mapping d'événements Stripe
+  ├─ lib/billing/polar.js       → API Polar et signature webhook
   └─ lib/billing/event-store.js → idempotence Upstash (dégrade ouvert)
 ```
 
@@ -54,7 +64,7 @@ Serveur
 
 | Plan | Prix | Messages / jour | Sièges | API | Équipe | SSO | Support |
 |---|---|---:|---:|---|---|---|---|
-| Free | 0 | 20 | 1 | Non | Non | Non | Standard |
+| Free | 0 | 5 | 1 | Non | Non | Non | Standard |
 | Pro | payant | 100 | 1 | Non | Non | Non | Standard |
 | Business | sur devis | 500 | 5 | Oui | Oui | Non | Prioritaire |
 | Enterprise | sur devis | juste usage | illimité | Oui | Oui | Oui | Prioritaire |
@@ -77,7 +87,8 @@ change tous les jours, pas un prix commercial.
 
 Règles :
 
-1. Un prix affiché n'est facturé que si un `STRIPE_PRICE_*` existe pour cette
+1. Un prix affiché n'est facturé que si un `STRIPE_PRICE_*` (Stripe) ou un
+   `POLAR_PRODUCT_*` (Polar) existe pour cette
    devise et cet intervalle.
 2. Sans prix local, la page affiche le prix de la devise par défaut et indique
    que la facturation reste dans cette devise.
@@ -117,6 +128,22 @@ Pour une devise autre que la devise par défaut, seule la clé suffixée est
 utilisée. C'est volontaire : on ne facture pas un client en USD avec un prix
 EUR.
 
+### Correspondance des produits Polar
+
+```text
+POLAR_PRODUCT_PRO_MONTHLY          # produit par défaut
+POLAR_PRODUCT_PRO_YEARLY
+POLAR_PRODUCT_PRO_MONTHLY_USD
+POLAR_PRODUCT_PRO_YEARLY_USD
+POLAR_PRODUCT_PRO_MONTHLY_GBP
+...
+```
+
+Polar facture le prix configuré sur le produit. Le catalogue local reste un
+prix commercial indicatif : aligner chaque produit Polar sur le prix affiché
+pour la devise correspondante. Sans produit suffixé, le produit par défaut est
+utilisé et la page indique la devise de facturation.
+
 ## 5. Détection pays, devise et langue
 
 Ordre de résolution :
@@ -143,12 +170,16 @@ non sensible.
 
 ## 6. TVA, taxes et factures
 
-Le checkout active, quand la configuration le permet :
+Le checkout Stripe active, quand la configuration le permet :
 
 - `automatic_tax` (Stripe Tax) ;
 - la collecte d'adresse de facturation ;
 - la collecte du numéro de TVA / tax ID ;
 - les factures Stripe et leurs liens PDF.
+
+Avec Polar, le merchant of record gère la TVA et les factures. Le code transmet
+le produit et la devise ; les obligations fiscales restent celles de Polar et
+doivent être vérifiées dans le dashboard Polar.
 
 Obligations à valider avant lancement :
 
@@ -185,8 +216,10 @@ lister pour le client authentifié par son entitlement.
 Les webhooks Stripe sont vérifiés par HMAC SHA-256 avec tolérance de 5 minutes.
 L'idempotence utilise Upstash (`SET NX EX`). Sans Upstash, le webhook reste
 traité mais le mode est signalé `degraded` : une panne de store ne doit pas
-provoquer une boucle de retry Stripe infinie. Le webhook ne remplace pas Stripe
-comme source de vérité : `/api/billing/status` revérifie l'abonnement.
+provoquer une boucle de retry Stripe infinie. Les webhooks Polar utilisent les
+en-têtes Standard Webhooks (`webhook-id`, `webhook-timestamp`,
+`webhook-signature`). Aucun webhook ne remplace le fournisseur comme source de
+vérité : `/api/billing/status` revérifie l'abonnement.
 
 Événements mappés :
 
@@ -210,13 +243,14 @@ comme source de vérité : `/api/billing/status` revérifie l'abonnement.
 - `country` : optionnel, code ISO à deux lettres.
 - `plan` : `pro` uniquement en paiement en ligne aujourd'hui.
 
-Réponses : `200 { url, currency, country, fallback }`, `400` pour une entrée
-invalide, `503 PRICE_NOT_CONFIGURED` si aucun prix Stripe n'existe.
+Réponses : `200 { url, provider, currency, country, fallback }`, `400` pour une
+entrée invalide, `503 PRICE_NOT_CONFIGURED` si aucun prix fournisseur n'existe.
 
 ### `GET /api/billing/status`
 
 Retourne le plan, le statut, la période, l'essai, la grâce, l'annulation, la
-devise, le pays, les fonctionnalités et les limites. Revérifie Stripe.
+devise, le pays, les fonctionnalités et les limites. Revérifie le fournisseur
+actif (Stripe ou Polar).
 
 ### `GET /api/billing/invoices`
 
@@ -229,13 +263,21 @@ Endpoint serveur à serveur pour Stripe. Exige `STRIPE_WEBHOOK_SECRET`.
 Répond `200` pour un événement valide ou dupliqué, `400` pour une signature
 invalide, `503` si le webhook n'est pas configuré.
 
+### `POST /api/billing/webhook`
+
+Endpoint serveur à serveur pour Polar. Exige `POLAR_WEBHOOK_SECRET` et vérifie
+les en-têtes Standard Webhooks. Répond `202` pour un événement valide, `401`
+pour une signature invalide, `503` si le webhook n'est pas configuré.
+
 ### `POST /api/billing/activate`
 
-Active une clé `DAHKA-...` sur un autre appareil après revérification Stripe.
+Active une clé `DAHKA-...` sur un autre appareil après revérification du
+fournisseur.
 
 ### `POST /api/billing/portal`
 
-Ouvre le portail Stripe pour gérer ou annuler l'abonnement.
+Ouvre le portail du fournisseur (Stripe Billing Portal ou Polar customer
+session) pour gérer ou annuler l'abonnement.
 
 ## 9. Variables d'environnement
 
@@ -265,7 +307,21 @@ UPSTASH_REDIS_REST_URL=https://<staging>.upstash.io
 UPSTASH_REDIS_REST_TOKEN=<token>
 ```
 
-Ne jamais committer ces valeurs. Le dépôt ne doit contenir aucune clé Stripe.
+Variante Polar :
+
+```text
+BILLING_PROVIDER=polar
+POLAR_ACCESS_TOKEN=polar_oat_...
+POLAR_PRODUCT_PRO_MONTHLY=<uuid>
+POLAR_PRODUCT_PRO_YEARLY=<uuid>
+POLAR_PRODUCT_PRO_MONTHLY_USD=<uuid>
+POLAR_PRODUCT_PRO_YEARLY_USD=<uuid>
+POLAR_API_BASE=https://sandbox-api.polar.sh
+POLAR_WEBHOOK_SECRET=whsec_...
+```
+
+Ne jamais committer ces valeurs. Le dépôt ne doit contenir aucune clé de
+paiement.
 
 ## 10. Matrice de test Sandbox
 
@@ -277,25 +333,28 @@ Ne jamais committer ces valeurs. Le dépôt ne doit contenir aucune clé Stripe.
 | Devise sans prix local | Fallback affiché, facturation en devise par défaut |
 | Adresse hors UE | Taxe calculée par Stripe Tax |
 | Numéro de TVA UE | Collecte et application selon Stripe Tax |
-| Webhook signé | `200`, action mappée |
-| Webhook rejoué | `200 duplicate:true` |
-| Webhook mal signé | `400 INVALID_SIGNATURE` |
+| Checkout Polar sandbox | Redirection Polar, entitlement Pro |
+| Webhook Stripe signé | `200`, action mappée |
+| Webhook Stripe rejoué | `200 duplicate:true` |
+| Webhook Stripe mal signé | `400 INVALID_SIGNATURE` |
+| Webhook Polar signé | `202`, audit |
+| Webhook Polar mal signé | `401 INVALID_SIGNATURE` |
 | `invoice.payment_failed` | `past_due` + grâce |
 | Annulation portail | `cancelAtPeriodEnd` puis Free à la fin |
 | Remboursement total | Révocation |
-| Factures | Liste et PDF accessibles |
+| Factures Stripe | Liste et PDF accessibles |
 
 ## 11. Go-live
 
-- [ ] Entité et pays de facturation validés.
-- [ ] Compte Stripe live, KYC terminé.
-- [ ] TVA / Stripe Tax configurés et testés.
+- [ ] Entité et pays de facturation validés, ou MoR Polar choisi.
+- [ ] Compte Stripe ou Polar live, KYC terminé.
+- [ ] TVA / Stripe Tax ou TVA MoR configurés et testés.
 - [ ] Prix live créés pour chaque devise vendue.
-- [ ] Montants affichés alignés sur les prix Stripe.
+- [ ] Montants affichés alignés sur les prix fournisseur.
 - [ ] `BILLING_COOKIE_SECRET` ≥ 32 caractères, hors dépôt.
-- [ ] `STRIPE_WEBHOOK_SECRET` configuré et endpoint enregistré.
+- [ ] Webhook du fournisseur configuré et endpoint enregistré.
 - [ ] Upstash configuré et testé.
-- [ ] Portail client activé dans Stripe.
+- [ ] Portail client activé dans le dashboard du fournisseur.
 - [ ] Factures et mentions légales validées.
 - [ ] Test Sandbox complet.
 - [ ] Rollback : `BILLING_ENABLED=false` remet le service en gratuit.
@@ -306,31 +365,34 @@ Ne jamais committer ces valeurs. Le dépôt ne doit contenir aucune clé Stripe.
 1. **France / UE** : entité UE, Stripe Tax, TVA, factures, portail. Marché de
    référence pour la conformité.
 2. **Golfe** : prix AED/SAR/QAR/KWD, collecte de tax ID, factures bilingues.
-3. **Afrique du Nord** : prix TND/MAD/DZD, checkout en devise supportée si
-   Stripe ne couvre pas la devise locale ; entité ou MoR à valider.
+3. **Afrique du Nord** : prix TND/MAD/DZD, Polar ou entité/MoR ; ne pas activer
+   un paiement DZD sans prestataire qui l'encaisse réellement.
 4. **Afrique subsaharienne** : prix ZAR/NGN/KES/XOF, contrôle du risque et des
    moyens de paiement.
 5. **Amérique du Nord / Océanie** : USD/CAD/AUD/NZD, sales tax/GST, Stripe Tax.
 6. **Asie du Sud** : INR/PKR, GST/OIDAR, facturation locale.
 
-Chaque marché doit être activé avec ses propres prix Stripe, ses tests de taxe
-et sa politique de remboursement. Ne pas activer une devise sans prix live.
+Chaque marché doit être activé avec ses propres prix fournisseur, ses tests de
+taxe et sa politique de remboursement. Ne pas activer une devise sans prix live.
 
 ## 13. Limites et blocages actuels
 
 - Pas d'entité de facturation confirmée : **NO-GO commercial**.
 - Stripe n'opère pas en Algérie : **BLOCKED** tant que l'entité ou le MoR n'est
   pas choisi.
+- Polar est intégré côté code, mais le compte, le KYC et les produits live ne
+  sont pas configurés : **BLOQUÉ**.
 - Les prix locaux sont des recommandations commerciales, pas des montants
   validés fiscalement.
-- Le webhook est prêt mais ne remplace pas un stockage d'abonnements durable ;
-  Stripe reste la source de vérité.
-- Aucun paiement réel, aucun abonnement live, aucune clé Stripe dans le dépôt.
+- Les webhooks sont prêts mais ne remplacent pas un stockage d'abonnements
+  durable ; le fournisseur reste la source de vérité.
+- Aucun paiement réel, aucun abonnement live, aucune clé de paiement dans le
+  dépôt.
 
 ## 14. Preuves techniques
 
 ```bash
-npm test          # 264 tests, dont pricing, entitlements v2, lifecycle, webhooks, factures
+npm test          # 297 tests, dont pricing, entitlements v2, lifecycle, webhooks, Polar, factures
 npm run lint
 npm run build
 ```
@@ -346,3 +408,4 @@ Les tests couvrent notamment :
 - `tests/billing-invoices-route.test.js`
 - `tests/billing-webhook-route.test.js`
 - `tests/billing-checkout-international.test.js`
+- `tests/billing-polar-international.test.js`

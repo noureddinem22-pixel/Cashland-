@@ -6,43 +6,55 @@
 ## 1. État actuel
 
 - Plan gratuit actif, sans paiement.
-- Stripe désactivé (`BILLING_ENABLED` absent).
+- Paiement désactivé (`BILLING_ENABLED` absent).
 - `/pricing` affiche Free / Pro / Business / Enterprise et un sélecteur de
-  devise. Le checkout renvoie `BILLING_NOT_CONFIGURED` tant que Stripe n'est
-  pas configuré.
-- Aucun paiement réel, aucun abonnement actif, aucune clé Stripe dans le dépôt.
+  devise. Le checkout renvoie `BILLING_NOT_CONFIGURED` tant que le fournisseur
+  n'est pas configuré.
+- Deux fournisseurs sont supportés : **Stripe** (défaut) et **Polar**
+  (merchant of record). Aucun paiement réel, aucun abonnement actif, aucune clé
+  de paiement dans le dépôt.
 
 ## 2. Ce qui est livré dans le code
 
 | Domaine | Fichier | Fonction |
 |---|---|---|
 | Plans | `lib/billing/plans.js` | Free / Pro / Business / Enterprise, features et limites |
-| Prix locaux | `lib/billing/pricing.js` | Catalogue multi-devises, pays, locales, fallback |
+| Prix locaux | `lib/billing/pricing.js` | Catalogue multi-devises, pays, locales, fallback, IDs Stripe et Polar |
 | Entitlements | `lib/billing/entitlement.js` | Cookie HMAC v1/v2, features, limites, grâce, essai |
 | Cycle de vie | `lib/billing/lifecycle.js` | Actif, essai, `past_due`, annulation, remboursement |
-| Webhooks | `lib/billing/webhooks.js` | Vérification HMAC Stripe et mapping d'événements |
+| Fournisseurs | `lib/billing/provider.js` | Dispatch Stripe / Polar pour checkout, retour, statut, activation, portail |
+| Webhooks Stripe | `lib/billing/webhooks.js` | Vérification HMAC Stripe et mapping d'événements |
 | Idempotence | `lib/billing/event-store.js` | `SET NX EX` Upstash, dégradation ouverte |
+| Webhooks Polar | `lib/billing/polar.js` | Vérification Standard Webhooks |
 | Factures | `app/api/billing/invoices/route.js` | Liste des factures Stripe du client |
 | UI | `app/pricing/*` | Prix local, sélecteur de devise, FR/EN/AR, factures |
 
 Les anciens cookies d'entitlement v1 restent valides. Les nouveaux cookies v2
 transportent le plan, la devise, le pays, l'intervalle, l'essai, la grâce et les
-limites.
+limites. Le provider reste la source de vérité : `/api/billing/status` revérifie
+l'abonnement et ne fait jamais confiance à un plan fourni par le client.
 
 ## 3. Blocage principal : pays marchand Stripe
 
 Stripe n'accepte pas un marchand établi en Algérie. Le code ne peut pas corriger
-ce point. Trois options réalistes :
+ce point. Les options réalistes :
 
 | Option | Avantages | Contraintes |
 |---|---|---|
+| **Polar** (recommandé pour l'Algérie) | Merchant of Record, TVA gérée, licence keys, payout Algérie via Stripe Connect Express | Compte à créer, KYC, frais 5 % + 0,50 $ |
 | Entité en France / UE + Stripe France | Stripe Billing, Tax, Portal et cartes disponibles | Création de société, compte bancaire, TVA, comptabilité |
 | Entité dans un autre pays supporté | Accès Stripe complet | Même obligations locales, transferts de fonds |
-| Merchant of Record (Paddle, Lemon Squeezy) | Vend dans plus de pays sans entité Stripe | Frais plus élevés, moins de contrôle, migration du checkout |
+| Paddle | Merchant of Record, payout virement/Payoneer | Frais 5 % + 0,50 $, moins de contrôle |
+| Chargily (clients algériens) | CIB/EDAHABIA, prix en DZD | Cartes internationales annoncées « bientôt » |
+
+Lemon Squeezy est en cours d'arrêt : ne pas l'utiliser pour un nouveau lancement.
+Stripe Managed Payments, son successeur, exige un compte Stripe éligible, donc pas
+l'Algérie sans entité.
 
 Recommandation : ne pas activer `BILLING_ENABLED` avec un compte personnel ou un
-pays incohérent avec l'entité qui facture. Choisir d'abord l'entité, puis créer le
-compte Stripe dans ce pays.
+pays incohérent avec l'entité qui facture. Choisir d'abord le fournisseur (Polar
+pour l'Algérie, Stripe seulement avec une entité dans un pays supporté), puis créer
+le compte et les produits dans ce pays.
 
 ## 4. Prix internationaux
 
@@ -50,20 +62,31 @@ Le catalogue contient des prix locaux explicites (EUR, USD, GBP, CHF, CAD, AUD,
 NZD, AED, SAR, QAR, KWD, BHD, OMR, JOD, TND, MAD, DZD, EGP, INR, PKR, BRL, MXN,
 ZAR, NGN, KES, XOF, TRY, PLN, SEK, DKK, NOK, CZK, HUF, RON).
 
-Un prix n'est facturé que si le prix Stripe correspondant existe :
+Un prix n'est facturé que si l'identifiant fournisseur correspondant existe :
 
 ```text
+# Stripe
 STRIPE_PRICE_PRO_MONTHLY          # devise par défaut
 STRIPE_PRICE_PRO_YEARLY
 STRIPE_PRICE_PRO_MONTHLY_USD
 STRIPE_PRICE_PRO_YEARLY_USD
 STRIPE_PRICE_PRO_MONTHLY_GBP
 ...
+
+# Polar
+POLAR_PRODUCT_PRO_MONTHLY         # produit par défaut
+POLAR_PRODUCT_PRO_YEARLY
+POLAR_PRODUCT_PRO_MONTHLY_USD
+POLAR_PRODUCT_PRO_YEARLY_USD
+POLAR_PRODUCT_PRO_MONTHLY_GBP
+...
 ```
 
 Sans prix local, la page affiche le prix de la devise par défaut et indique que
 la facturation reste dans cette devise. Aucun taux de change n'est inventé et
-aucun montant local n'est débité sans prix Stripe.
+aucun montant local n'est débité sans prix fournisseur. Pour Polar, le prix
+réellement débité est celui configuré sur le produit Polar ; le prix affiché dans
+le catalogue local est indicatif et doit être aligné manuellement.
 
 ## 5. Plafond Pro et marge
 
@@ -96,6 +119,7 @@ rester plafonné et le Worker doit rester la limite dure anti-abus.
 
 ```text
 BILLING_ENABLED=true
+BILLING_PROVIDER=stripe
 BILLING_ENFORCEMENT=true
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_PRICE_PRO_MONTHLY=price_...
@@ -138,22 +162,52 @@ curl --fail --silent --show-error \
    - un webhook signé répond `200`, un webhook rejoué répond `duplicate:true` ;
    - l'annulation Stripe repasse le plan à `free` à la fin de période.
 
-## 7. Checklist avant production
+## 7. Préparer Polar (recommandé pour l'Algérie)
+
+1. Créer une organisation Polar et terminer le KYC (payout Stripe Connect Express).
+2. Créer deux produits récurrents (mensuel et annuel) et récupérer leurs IDs.
+   Pour vendre en plusieurs devises, créer un produit par devise et renseigner
+   les clés suffixées (`POLAR_PRODUCT_PRO_MONTHLY_USD`, etc.).
+3. Créer un token d'accès organisation (`POLAR_ACCESS_TOKEN`).
+4. Configurer le webhook vers `/api/billing/webhook` et copier le secret `whsec_...`.
+5. Renseigner l'environnement :
+
+```text
+BILLING_ENABLED=true
+BILLING_PROVIDER=polar
+BILLING_ENFORCEMENT=true
+POLAR_ACCESS_TOKEN=polar_oat_...
+POLAR_PRODUCT_PRO_MONTHLY=<uuid>
+POLAR_PRODUCT_PRO_YEARLY=<uuid>
+POLAR_API_BASE=https://sandbox-api.polar.sh
+POLAR_WEBHOOK_SECRET=whsec_...
+BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
+BILLING_SITE_URL=https://<staging>
+PRO_DAILY_MESSAGES=100
+```
+
+6. Tester avec le sandbox Polar, puis passer `POLAR_API_BASE` à
+   `https://api.polar.sh` et les IDs de production.
+7. Vérifier le retour checkout (`checkout_id`), `/api/billing/status`, le portail
+   client et l'activation par clé `DAHKA-...`.
+
+## 8. Checklist avant production
 
 - [ ] Entité et pays de facturation validés.
-- [ ] Compte Stripe en mode live, KYC terminé.
-- [ ] TVA / Stripe Tax configurés.
+- [ ] Compte du fournisseur (Polar ou Stripe) en mode live, KYC terminé.
+- [ ] TVA gérée par le merchant of record ou Stripe Tax configurés.
+- [ ] Webhook Polar signé (si `BILLING_PROVIDER=polar`).
+- [ ] Webhook Stripe signé et idempotent (si `BILLING_PROVIDER=stripe`).
 - [ ] Prix live créés et montants affichés alignés pour chaque devise vendue.
 - [ ] `BILLING_COOKIE_SECRET` ≥ 32 caractères, stocké hors du dépôt.
-- [ ] `STRIPE_WEBHOOK_SECRET` configuré et endpoint enregistré.
 - [ ] Upstash configuré et testé.
-- [ ] Portail client activé dans le dashboard Stripe.
+- [ ] Portail client activé dans le dashboard du fournisseur.
 - [ ] Factures, mentions légales et droit de rétractation validés.
 - [ ] Test Sandbox complet avec carte test.
 - [ ] Rollback : désactiver `BILLING_ENABLED` remet le service en gratuit.
 - [ ] Aucun paiement réel avant validation explicite.
 
-## 8. Décision actuelle
+## 9. Décision actuelle
 
 **NO-GO commercial** tant que l'entité, la fiscalité, le Sandbox et le plafond Pro
 ne sont pas validés. Le code est prêt ; le blocage est juridique et opérationnel.

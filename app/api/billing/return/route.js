@@ -1,18 +1,15 @@
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
 import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
-import {
-  retrieveCheckoutSession,
-  retrieveSubscription,
-} from "../../../../lib/billing/stripe.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
-function redirect(request, path, cookie) {
+function redirect(baseUrl, path, cookie) {
   const headers = {
-    location: new URL(path, request.url).toString(),
+    location: new URL(path, baseUrl).toString(),
     "Cache-Control": "no-store",
   };
   if (cookie) headers["Set-Cookie"] = cookie;
@@ -21,31 +18,33 @@ function redirect(request, path, cookie) {
 
 export async function GET(request) {
   const config = getBillingConfig();
-  if (!config.ready) return redirect(request, "/pricing?checkout=unavailable");
+  if (!config.ready) {
+    return redirect(config.siteUrl, "/pricing?checkout=unavailable");
+  }
 
-  const sessionId = new URL(request.url).searchParams.get("session_id");
-  if (!sessionId) return redirect(request, "/pricing?checkout=invalid");
+  const provider = getBillingProvider(config);
+  const checkoutId = provider.checkoutIdFromRequest(new URL(request.url));
+  if (!checkoutId) {
+    return redirect(config.siteUrl, "/pricing?checkout=invalid");
+  }
 
   try {
-    const session = await retrieveCheckoutSession({
-      secretKey: config.secretKey,
-      sessionId,
+    const session = await provider.retrieveCheckoutSession({
+      sessionId: checkoutId,
     });
-    const paid =
-      session?.status === "complete" &&
-      ["paid", "no_payment_required"].includes(session?.payment_status);
-    if (!paid) return redirect(request, "/pricing?checkout=incomplete");
+    if (!provider.isCheckoutPaid(session)) {
+      return redirect(config.siteUrl, "/pricing?checkout=incomplete");
+    }
 
-    const subscriptionId =
-      typeof session.subscription === "string"
-        ? session.subscription
-        : session.subscription?.id;
-    if (!subscriptionId) return redirect(request, "/pricing?checkout=invalid");
+    const subscriptionId = provider.checkoutSubscriptionId(session);
+    if (!subscriptionId) {
+      return redirect(config.siteUrl, "/pricing?checkout=invalid");
+    }
 
-    const subscription = await retrieveSubscription({
-      secretKey: config.secretKey,
-      subscriptionId,
-    });
+    const subscription = await provider.retrieveSubscription({ subscriptionId });
+    const customerId =
+      provider.checkoutCustomerId(session) ||
+      provider.subscriptionCustomerId(subscription);
     const metadata = {
       ...(subscription?.metadata || {}),
       ...(session?.metadata || {}),
@@ -53,34 +52,30 @@ export async function GET(request) {
     const entitlement = deriveEntitlement({
       subscription: {
         ...subscription,
-        customer:
-          subscription?.customer ||
-          (typeof session.customer === "string"
-            ? session.customer
-            : session.customer?.id),
+        customer: customerId || subscription?.customer || subscription?.customer_id,
       },
       plan: metadata.plan || "pro",
       product: metadata.product || "dahka-chat",
       interval: metadata.interval,
       currency: metadata.currency || subscription?.currency,
       country: metadata.country,
+      periodEnd: provider.subscriptionPeriodEnd(subscription),
       now: Date.now(),
       graceDays: config.graceDays,
     });
     if (entitlement.plan === "free" || !entitlement.subscriptionId) {
-      return redirect(request, "/pricing?checkout=inactive");
+      return redirect(config.siteUrl, "/pricing?checkout=inactive");
     }
 
     const cookie = entitlementCookie(entitlement, config.entitlementSecret);
-
-    const response = redirect(request, "/pricing?billing=success", cookie);
-    return response;
+    return redirect(config.siteUrl, "/pricing?billing=success", cookie);
   } catch (error) {
     console.error(
       "billing return failed",
+      config.provider,
       error?.name || "Error",
       error?.message || ""
     );
-    return redirect(request, "/pricing?checkout=error");
+    return redirect(config.siteUrl, "/pricing?checkout=error");
   }
 }

@@ -3,7 +3,7 @@ import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
 import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
 import { verifyLicense } from "../../../../lib/billing/license.js";
-import { retrieveSubscription } from "../../../../lib/billing/stripe.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
@@ -69,8 +69,8 @@ export async function POST(request) {
   }
 
   try {
-    const subscription = await retrieveSubscription({
-      secretKey: config.secretKey,
+    const provider = getBillingProvider(config);
+    const subscription = await provider.retrieveSubscription({
       subscriptionId: decoded.subscriptionId,
     });
     const metadata = subscription?.metadata || {};
@@ -81,6 +81,7 @@ export async function POST(request) {
       interval: metadata.interval,
       currency: metadata.currency || subscription?.currency,
       country: metadata.country,
+      periodEnd: provider.subscriptionPeriodEnd(subscription),
       now: Date.now(),
       graceDays: config.graceDays,
     });
@@ -94,6 +95,10 @@ export async function POST(request) {
       );
     }
 
+    const customerId =
+      provider.subscriptionCustomerId(subscription) ||
+      entitlement.customerId ||
+      null;
     const response = jsonOk({
       plan: entitlement.plan,
       status: entitlement.status,
@@ -110,7 +115,10 @@ export async function POST(request) {
     });
     response.headers.append(
       "Set-Cookie",
-      entitlementCookie(entitlement, config.entitlementSecret)
+      entitlementCookie(
+        { ...entitlement, customerId },
+        config.entitlementSecret
+      )
     );
     return response;
   } catch (error) {

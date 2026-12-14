@@ -9,6 +9,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 
 - `npm ci` — install from the committed lockfile.
 - `npm test` — Node's built-in runner discovers `tests/*.test.js`.
+- `npm run test:rls` — applies the AI Core migration to PostgreSQL and verifies tenant isolation (needs `DATABASE_URL` or `PG*` variables).
 - `npm run test:coverage` — tests plus line/function/branch thresholds.
 - `npm run test:e2e` — Playwright browser tests on desktop and mobile with mocked API routes.
 - `npm run lint` — ESLint with React hooks rules.
@@ -96,44 +97,56 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `pg` is a direct dependency and is listed in `serverExternalPackages`. Regenerate
   `package-lock.json` with `npm install`, never hand-edit it.
 - The migration `db/migrations/0001_ai_core_tenant_runtime.sql` targets an isolated
-  Preview database branch only. Do not apply it to the production database.
+  Preview or CI database only. Do not apply it to the production database.
+- `dahka.tasks` needs `UNIQUE (tenant_id,id)` for the composite foreign keys in
+  `approvals` and `agent_runs`; without it the migration fails on PostgreSQL.
 - Do not claim the AI Core is running until real provider inference, persistent tasks,
   audit writes and approval enforcement each have passing tests and evidence.
 
 ## Billing
 
-- Billing is off unless `BILLING_ENABLED=true` and Stripe price IDs plus a 32+ char
-  `BILLING_COOKIE_SECRET` are configured. `/pricing` explains the state; checkout
-  returns `BILLING_NOT_CONFIGURED` until then.
+- Billing is off unless `BILLING_ENABLED=true` and the selected provider is fully
+  configured plus a 32+ char `BILLING_COOKIE_SECRET`. `/pricing` explains the state;
+  checkout returns `BILLING_NOT_CONFIGURED` until then.
+- `BILLING_PROVIDER` selects `stripe` (default) or `polar`. Polar is the merchant of
+  record for Algerian payouts; it uses `POLAR_ACCESS_TOKEN`, the two
+  `POLAR_PRODUCT_PRO_*` IDs and `POLAR_API_BASE`. `lib/billing/provider.js` dispatches
+  checkout, return, status, activate and portal without changing the routes.
+- Polar checkout redirects with `checkout_id`; Stripe uses `session_id`. Polar
+  subscriptions return an ISO `current_period_end`; Stripe returns epoch seconds.
+  Do not mix the two parsers.
+- `/api/billing/webhook` verifies Polar Standard Webhooks signatures
+  (`webhook-id`, `webhook-timestamp`, `webhook-signature`) and needs
+  `POLAR_WEBHOOK_SECRET`. It is an audit trail until accounts and a database exist.
 - `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota and a server-side
   Pro cap (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing
   cookies resets only the free quota; keep the Worker rate limiter as the hard limit.
-- Entitlements are signed HttpOnly cookies (v1 and v2); Stripe stays the source of
-  truth through `/api/billing/status`. Never trust a client-provided plan.
+- Entitlements are signed HttpOnly cookies (v1 and v2); the provider stays the
+  source of truth through `/api/billing/status`. Never trust a client-provided plan.
 - Plan features and limits live in `lib/billing/plans.js`. Entitlements carry them
   for convenience, but verification always re-derives them from the plan catalogue.
 - Displayed prices are local price points in `lib/billing/pricing.js`, not live FX
-  conversions. The charged amount comes from Stripe price IDs; add
-  `STRIPE_PRICE_PRO_<INTERVAL>_<CUR>` for each currency actually sold. Never invent a
-  conversion or charge a local amount without a matching Stripe price.
-- `BILLING_TRIAL_DAYS` adds a Stripe trial. `BILLING_GRACE_DAYS` keeps `past_due`
+  conversions. The charged amount comes from Stripe price IDs or Polar product IDs;
+  add `STRIPE_PRICE_PRO_<INTERVAL>_<CUR>` or `POLAR_PRODUCT_PRO_<INTERVAL>_<CUR>` for
+  each currency actually sold. Never invent a conversion or charge a local amount
+  without a matching provider price.
+- `BILLING_TRIAL_DAYS` adds a provider trial. `BILLING_GRACE_DAYS` keeps `past_due`
   access alive after a failed payment; after the grace window the entitlement is free.
 - `/api/billing/webhooks` verifies the Stripe HMAC signature and uses Upstash
-  `SET NX EX` for idempotence. Without Upstash the route stays degraded-open and
-  Stripe retries must not loop forever. It does not replace `/status` as source of
-  truth.
+  `SET NX EX` for idempotence. `/api/billing/webhook` verifies Polar Standard
+  Webhooks signatures. Without Upstash the Stripe route stays degraded-open and
+  retries must not loop forever. Neither route replaces `/status` as source of truth.
 - `/api/billing/invoices` lists the customer's Stripe invoices and requires an active
   entitlement with a `customerId`.
-- Pro access travels as a signed license key (`DAHKA-...`) tied to the Stripe
-  subscription. Users paste it on another device; `/api/billing/activate` re-checks
-  Stripe before granting access. Treat the key as a bearer token and never post it
-  publicly.
-- Pro users manage or cancel through Stripe Billing Portal (`/api/billing/portal`),
-  which needs `customerId` in the entitlement. Enable the portal in the Stripe
+- Pro access travels as a signed license key (`DAHKA-...`) tied to the subscription.
+  Users paste it on another device; `/api/billing/activate` re-checks the provider
+  before granting access. Treat the key as a bearer token and never post it publicly.
+- Pro users manage or cancel through the provider portal (`/api/billing/portal`),
+  which needs `customerId` in the entitlement. Enable the portal in the provider
   dashboard before launch.
 - Stripe requires the merchant entity to be in a supported country; Algeria is not in
   Stripe's country list. Do not enable `BILLING_ENABLED` for production until the
-  Stripe account country and tax settings are confirmed.
+  provider account country and tax settings are confirmed.
 - The Pro daily cap (`PRO_DAILY_MESSAGES`) depends on Upstash; without it the Worker
   remains the hard limit. Do not market "unlimited" without a configured cap.
 - International rollout, tax and MoR decisions are documented in

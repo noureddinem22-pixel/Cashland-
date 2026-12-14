@@ -38,6 +38,7 @@ export default async function PricingPage() {
     headers: requestHeaders,
     cookies: requestCookies,
     env: process.env,
+    provider: config.provider,
     plan: "pro",
     interval: "monthly",
   });
@@ -45,6 +46,7 @@ export default async function PricingPage() {
     headers: requestHeaders,
     cookies: requestCookies,
     env: process.env,
+    provider: config.provider,
     plan: "pro",
     interval: "yearly",
   });
@@ -66,6 +68,11 @@ export default async function PricingPage() {
     : "";
   const businessSeats = formatTemplate(messages.teamSeats, {
     count: getPlan("business").limits.seats,
+  });
+  const checkoutAvailable =
+    monthly.checkoutAvailable && yearly.checkoutAvailable;
+  const securePayment = formatTemplate(messages.securePayment, {
+    provider: config.provider === "polar" ? "Polar" : "Stripe",
   });
 
   return (
@@ -123,9 +130,9 @@ export default async function PricingPage() {
             <li>{messages.proMessages}</li>
             <li>{messages.languages}</li>
             <li>{messages.activationKey}</li>
-            <li>{messages.securePayment}</li>
+            <li>{securePayment}</li>
           </ul>
-          {config.ready && monthly.checkoutAvailable ? (
+          {config.ready && checkoutAvailable ? (
             <div className="plan-actions">
               <CheckoutButton
                 interval="monthly"
@@ -191,7 +198,10 @@ export default async function PricingPage() {
         </article>
       </section>
 
-      <LicensePanel enabled={config.ready} />
+      <LicensePanel
+        enabled={config.ready}
+        invoicesEnabled={config.provider === "stripe"}
+      />
 
       <footer className="foot">
         {taxes}

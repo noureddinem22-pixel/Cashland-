@@ -5,7 +5,7 @@ import {
   getEntitlement,
 } from "../../../../lib/billing/entitlement.js";
 import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
-import { retrieveSubscription } from "../../../../lib/billing/stripe.js";
+import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonOk } from "../../../../lib/http.js";
 
 export const runtime = "nodejs";
@@ -19,9 +19,10 @@ export async function GET(request) {
   const entitlement = getEntitlement(request, config.entitlementSecret);
   if (!entitlement) return jsonOk({ plan: "free" });
 
+  const provider = getBillingProvider(config);
+
   try {
-    const subscription = await retrieveSubscription({
-      secretKey: config.secretKey,
+    const subscription = await provider.retrieveSubscription({
       subscriptionId: entitlement.subscriptionId,
     });
     const refreshed = deriveEntitlement({
@@ -31,6 +32,7 @@ export async function GET(request) {
       interval: entitlement.v === 2 ? entitlement.interval : undefined,
       currency: entitlement.v === 2 ? entitlement.currency : undefined,
       country: entitlement.v === 2 ? entitlement.country : undefined,
+      periodEnd: provider.subscriptionPeriodEnd(subscription),
       now: Date.now(),
       graceDays: config.graceDays,
     });
@@ -44,6 +46,15 @@ export async function GET(request) {
       return response;
     }
 
+    const fallbackCustomerId =
+      typeof entitlement.customerId === "string"
+        ? entitlement.customerId
+        : null;
+    const customerId =
+      provider.subscriptionCustomerId(subscription) ||
+      refreshed.customerId ||
+      fallbackCustomerId ||
+      null;
     const response = jsonOk({
       plan: refreshed.plan,
       status: refreshed.status,
@@ -59,11 +70,11 @@ export async function GET(request) {
     });
     response.headers.append(
       "Set-Cookie",
-      entitlementCookie(refreshed, config.entitlementSecret)
+      entitlementCookie({ ...refreshed, customerId }, config.entitlementSecret)
     );
     return response;
   } catch (error) {
-    // Stripe is the source of truth: never grant Pro from a stale cookie
+    // The provider is the source of truth: never grant Pro from a stale cookie
     // when the subscription cannot be verified. Keep the cookie so a later
     // successful check can restore access without forcing another checkout.
     console.error(

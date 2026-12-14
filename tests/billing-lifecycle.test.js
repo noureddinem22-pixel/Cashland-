@@ -90,7 +90,31 @@ test("a canceled subscription is free even before the period end", () => {
     now: NOW,
   });
   assert.equal(entitlement.plan, "free");
-  assert.equal(entitlement.limits.dailyMessages, 20);
+  assert.equal(entitlement.limits.dailyMessages, 5);
+});
+
+test("Polar ISO period ends and customer ids derive a Pro entitlement", () => {
+  const periodEnd = NOW + DAY;
+  const entitlement = deriveEntitlement({
+    subscription: {
+      id: "sub_polar",
+      status: "active",
+      current_period_end: new Date(periodEnd).toISOString(),
+      customer_id: "cus_polar",
+      metadata: {
+        plan: "pro",
+        interval: "yearly",
+        currency: "usd",
+        country: "US",
+      },
+    },
+    periodEnd,
+    now: NOW,
+  });
+  assert.equal(entitlement.plan, "pro");
+  assert.equal(entitlement.customerId, "cus_polar");
+  assert.equal(entitlement.currentPeriodEnd, periodEnd);
+  assert.equal(entitlement.interval, "yearly");
 });
 
 test("dunning stages are explicit", () => {

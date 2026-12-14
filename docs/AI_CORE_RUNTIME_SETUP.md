@@ -43,6 +43,11 @@ Do not reuse a Shopify, GitHub, Cloudflare, or payment credential.
 - Every read/write checks an active tenant and active membership in
   `dahka.tenant_memberships`, in the same transaction, after setting the
   transaction-local tenant context.
+- Task reads also filter by `tenant_id` in SQL. RLS is the primary control; the
+  explicit predicate keeps the query safe if RLS is ever bypassed or not applied.
+- The database role used by the app must not be a superuser and must not have
+  `BYPASSRLS`. `FORCE ROW LEVEL SECURITY` is enabled, so the table owner is also
+  subject to the policies.
 - Creation requires `owner`, `admin`, or `operator`. Reads allow any active member.
 - Idempotency keys are tenant-scoped. Reusing a key with a different task type or
   payload returns `409 IDEMPOTENCY_KEY_CONFLICT`.

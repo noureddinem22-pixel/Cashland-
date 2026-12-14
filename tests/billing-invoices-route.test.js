@@ -7,10 +7,14 @@ const SECRET = "i".repeat(40);
 const originalFetch = globalThis.fetch;
 const ENV_KEYS = [
   "BILLING_ENABLED",
+  "BILLING_PROVIDER",
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PRO_MONTHLY",
   "STRIPE_PRICE_PRO_YEARLY",
   "BILLING_COOKIE_SECRET",
+  "POLAR_ACCESS_TOKEN",
+  "POLAR_PRODUCT_PRO_MONTHLY",
+  "POLAR_PRODUCT_PRO_YEARLY",
 ];
 
 function configure() {
@@ -18,6 +22,15 @@ function configure() {
   process.env.STRIPE_SECRET_KEY = "sk_test_123";
   process.env.STRIPE_PRICE_PRO_MONTHLY = "price_monthly";
   process.env.STRIPE_PRICE_PRO_YEARLY = "price_yearly";
+  process.env.BILLING_COOKIE_SECRET = SECRET;
+}
+
+function configurePolar() {
+  process.env.BILLING_ENABLED = "true";
+  process.env.BILLING_PROVIDER = "polar";
+  process.env.POLAR_ACCESS_TOKEN = "polar_oat_test";
+  process.env.POLAR_PRODUCT_PRO_MONTHLY = "prod_monthly";
+  process.env.POLAR_PRODUCT_PRO_YEARLY = "prod_yearly";
   process.env.BILLING_COOKIE_SECRET = SECRET;
 }
 
@@ -71,6 +84,20 @@ test("invoices reject cross-origin requests", async () => {
   );
   assert.equal(response.status, 403);
   assert.equal((await response.json()).code, "CROSS_ORIGIN_FORBIDDEN");
+});
+
+test("invoices send Polar customers to the provider portal", async () => {
+  configurePolar();
+  const response = await invoices(
+    new Request("https://dahka.test/api/billing/invoices", {
+      headers: { cookie: `dahka_entitlement=${cookie()}` },
+    })
+  );
+  assert.equal(response.status, 400);
+  assert.equal(
+    (await response.json()).code,
+    "INVOICES_PROVIDER_UNSUPPORTED"
+  );
 });
 
 test("invoices return sanitized Stripe invoices", async (t) => {

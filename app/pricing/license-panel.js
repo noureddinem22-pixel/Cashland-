@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { formatMoney } from "../../lib/billing/format.js";
 
-export default function LicensePanel({ enabled }) {
+export default function LicensePanel({ enabled, invoicesEnabled = true }) {
   const [state, setState] = useState("loading");
   const [license, setLicense] = useState("");
   const [input, setInput] = useState("");
@@ -163,14 +163,16 @@ export default function LicensePanel({ enabled }) {
                 >
                   Gérer mon abonnement
                 </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={loadInvoices}
-                  disabled={invoicesBusy}
-                >
-                  {invoicesBusy ? "Chargement…" : "Mes factures"}
-                </button>
+                {invoicesEnabled ? (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={loadInvoices}
+                    disabled={invoicesBusy}
+                  >
+                    {invoicesBusy ? "Chargement…" : "Mes factures"}
+                  </button>
+                ) : null}
               </div>
               {invoicesMessage ? (
                 <p className="notice" role="status">

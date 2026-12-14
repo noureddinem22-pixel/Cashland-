@@ -109,6 +109,29 @@ if (env.AI_CORE_DATABASE_ENABLED === "true") {
   }
 }
 
+const LEGAL_REQUIRED = [
+  "LEGAL_ENTITY_NAME",
+  "LEGAL_ENTITY_ADDRESS",
+  "LEGAL_CONTACT_EMAIL",
+  "LEGAL_PUBLICATION_DIRECTOR",
+  "LEGAL_HOST_NAME",
+  "LEGAL_HOST_ADDRESS",
+];
+const legalPresent = LEGAL_REQUIRED.filter((key) => env[key] && env[key].trim());
+if (legalPresent.length > 0 && legalPresent.length < LEGAL_REQUIRED.length) {
+  const missing = LEGAL_REQUIRED.filter((key) => !legalPresent.includes(key));
+  errors.push(`LEGAL_* configuration is incomplete: missing ${missing.join(", ")}`);
+}
+if (legalPresent.length === 0) {
+  notes.push("LEGAL_* is not set; legal pages return 404 and footer links stay hidden.");
+}
+if (
+  env.LEGAL_CONTACT_EMAIL &&
+  !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.LEGAL_CONTACT_EMAIL)
+) {
+  errors.push("LEGAL_CONTACT_EMAIL is not a valid email address");
+}
+
 if (errors.length > 0) {
   console.error("Environment check failed:");
   for (const error of errors) console.error(`- ${error}`);

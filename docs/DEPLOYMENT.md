@@ -65,15 +65,18 @@ npm run smoke -- --base-url https://dahka-chatbot-repaired.vercel.app --chat
 Expected: HTTP 200, `status:"ok"`, `ready:true`, non-empty chat reply, and
 `/api/billing/status` returns a valid plan.
 
-## Current release state (2026-12-13)
+## Current release state (2026-12-14)
 
-- `main`: `c3d4877` (docs-only after Next 16).
+- `main`: `df2dc33` (docs-only commit on top of `8fe5a20`).
 - Application code on `main`: Next.js `16.5.1`, merge `674d9a2`.
-- Production: `c3619af` (Next.js `15.5.29`).
-- Next 16 is verified locally and in CI, but Vercel rate-limited the production
-  build. Deploy it with Option A when the limit clears, or Option B immediately
-  if the three Vercel secrets are configured.
-- Rollback target: promote `c3619af`.
+- Production: `8fe5a20` (Next.js `16.5.1`), confirmed by `/api/health` `commit`
+  on 2026-12-14. Next 16 is therefore live in production.
+- The Vercel commit status on `df2dc33` is `failure` with
+  `Deployment rate limited — retry in 24 hours`; only the docs commit is pending,
+  the code is already deployed.
+- Rollback target: re-promote the last known-good production deployment
+  (`8fe5a20`) from the Vercel dashboard, or `git revert` the offending commit on
+  `main` and let Vercel rebuild.
 
 ## Disconnect the unused Vercel project
 

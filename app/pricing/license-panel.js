@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatMoney } from "../../lib/billing/format.js";
 
 export default function LicensePanel({ enabled }) {
   const [state, setState] = useState("loading");
@@ -8,6 +9,9 @@ export default function LicensePanel({ enabled }) {
   const [input, setInput] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [invoices, setInvoices] = useState(null);
+  const [invoicesBusy, setInvoicesBusy] = useState(false);
+  const [invoicesMessage, setInvoicesMessage] = useState("");
 
   useEffect(() => {
     if (!enabled) return;
@@ -98,6 +102,27 @@ export default function LicensePanel({ enabled }) {
     }
   }
 
+  async function loadInvoices() {
+    setInvoicesBusy(true);
+    setInvoicesMessage("");
+    try {
+      const response = await fetch("/api/billing/invoices", {
+        cache: "no-store",
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || "Factures indisponibles.");
+      }
+      setInvoices(Array.isArray(data.invoices) ? data.invoices : []);
+    } catch (error) {
+      setInvoicesMessage(
+        error instanceof Error ? error.message : "Factures indisponibles."
+      );
+    } finally {
+      setInvoicesBusy(false);
+    }
+  }
+
   return (
     <section className="license">
       <h2>{state === "pro" ? "Mon accès Pro" : "J'ai déjà un abonnement"}</h2>
@@ -138,7 +163,56 @@ export default function LicensePanel({ enabled }) {
                 >
                   Gérer mon abonnement
                 </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={loadInvoices}
+                  disabled={invoicesBusy}
+                >
+                  {invoicesBusy ? "Chargement…" : "Mes factures"}
+                </button>
               </div>
+              {invoicesMessage ? (
+                <p className="notice" role="status">
+                  {invoicesMessage}
+                </p>
+              ) : null}
+              {invoices ? (
+                invoices.length === 0 ? (
+                  <p className="notice">Aucune facture disponible.</p>
+                ) : (
+                  <ul className="invoices">
+                    {invoices.map((invoice) => (
+                      <li key={invoice.id}>
+                        <span>
+                          {invoice.number || invoice.id} —{" "}
+                          {formatMoney(
+                            invoice.amountPaid,
+                            invoice.currency || "eur"
+                          )}
+                        </span>
+                        <span className="muted">
+                          {invoice.created
+                            ? new Date(invoice.created * 1000).toLocaleDateString(
+                                "fr-FR"
+                              )
+                            : ""}{" "}
+                          · {invoice.status || "inconnu"}
+                        </span>
+                        {invoice.hostedInvoiceUrl ? (
+                          <a
+                            href={invoice.hostedInvoiceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Voir
+                          </a>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : null}
             </>
           ) : (
             <button type="button" onClick={loadLicense} disabled={busy}>

@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 
-export default function CheckoutButton({ interval, children, secondary = false }) {
+export default function CheckoutButton({
+  interval,
+  currency,
+  country,
+  children,
+  secondary = false,
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -13,7 +19,11 @@ export default function CheckoutButton({ interval, children, secondary = false }
       const response = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ interval }),
+        body: JSON.stringify({
+          interval,
+          ...(currency ? { currency } : {}),
+          ...(country ? { country } : {}),
+        }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.url !== "string") {

@@ -1,12 +1,9 @@
-import {
-  ACTIVE_SUBSCRIPTION_STATUSES,
-  getBillingConfig,
-} from "../../../../lib/billing/config.js";
+import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
+import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
 import {
   retrieveCheckoutSession,
   retrieveSubscription,
-  subscriptionPeriodEnd,
 } from "../../../../lib/billing/stripe.js";
 
 export const runtime = "nodejs";
@@ -49,29 +46,32 @@ export async function GET(request) {
       secretKey: config.secretKey,
       subscriptionId,
     });
-    const currentPeriodEnd = subscriptionPeriodEnd(subscription);
-    if (
-      !ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) ||
-      !currentPeriodEnd ||
-      currentPeriodEnd <= Date.now()
-    ) {
+    const metadata = {
+      ...(subscription?.metadata || {}),
+      ...(session?.metadata || {}),
+    };
+    const entitlement = deriveEntitlement({
+      subscription: {
+        ...subscription,
+        customer:
+          subscription?.customer ||
+          (typeof session.customer === "string"
+            ? session.customer
+            : session.customer?.id),
+      },
+      plan: metadata.plan || "pro",
+      product: metadata.product || "dahka-chat",
+      interval: metadata.interval,
+      currency: metadata.currency || subscription?.currency,
+      country: metadata.country,
+      now: Date.now(),
+      graceDays: config.graceDays,
+    });
+    if (entitlement.plan === "free" || !entitlement.subscriptionId) {
       return redirect(request, "/pricing?checkout=inactive");
     }
 
-    const customerId =
-      typeof session.customer === "string"
-        ? session.customer
-        : session.customer?.id || "";
-    const cookie = entitlementCookie(
-      {
-        customerId,
-        subscriptionId,
-        plan: "pro",
-        status: subscription.status,
-        currentPeriodEnd,
-      },
-      config.entitlementSecret
-    );
+    const cookie = entitlementCookie(entitlement, config.entitlementSecret);
 
     const response = redirect(request, "/pricing?billing=success", cookie);
     return response;

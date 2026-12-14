@@ -1,0 +1,162 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { formatMoney } from "../lib/billing/format.js";
+import {
+  detectCountry,
+  detectLocale,
+  getConfiguredPriceId,
+  listDisplayCurrencies,
+  normalizeCurrency,
+  readCurrencyPreference,
+  resolvePricingContext,
+  validatePriceBook,
+} from "../lib/billing/pricing.js";
+
+const EUR_ENV = {
+  STRIPE_PRICE_PRO_MONTHLY: "price_eur_monthly",
+  STRIPE_PRICE_PRO_YEARLY: "price_eur_yearly",
+};
+
+const USD_ENV = {
+  ...EUR_ENV,
+  STRIPE_PRICE_PRO_MONTHLY_USD: "price_usd_monthly",
+  STRIPE_PRICE_PRO_YEARLY_USD: "price_usd_yearly",
+};
+
+test("the price book is internally consistent", () => {
+  const result = validatePriceBook();
+  assert.equal(result.ok, true, result.errors.join("; "));
+});
+
+test("country detection uses platform headers before accept-language", () => {
+  assert.equal(
+    detectCountry(new Headers({ "cf-ipcountry": "DZ" })),
+    "DZ"
+  );
+  assert.equal(
+    detectCountry(new Headers({ "x-vercel-ip-country": "US" })),
+    "US"
+  );
+  assert.equal(
+    detectCountry(new Headers({ "accept-language": "fr-DZ,fr;q=0.9" })),
+    "DZ"
+  );
+  assert.equal(detectCountry(new Headers(), "FR"), "FR");
+});
+
+test("locale detection supports French, English and Arabic", () => {
+  assert.equal(
+    detectLocale(new Headers({ "accept-language": "ar-AE" }), "AE"),
+    "ar-AE"
+  );
+  assert.equal(
+    detectLocale(new Headers({ "accept-language": "en-US" }), "FR"),
+    "en"
+  );
+  assert.equal(
+    detectLocale(new Headers({ "accept-language": "fr-DZ" }), "DZ"),
+    "fr-DZ"
+  );
+});
+
+test("currency preferences are validated", () => {
+  assert.equal(readCurrencyPreference("dahka_currency=usd"), "usd");
+  assert.equal(readCurrencyPreference({ dahka_currency: "gbp" }), "gbp");
+  assert.equal(readCurrencyPreference("dahka_currency=jpy"), null);
+  assert.equal(normalizeCurrency("jpy"), null);
+  assert.equal(normalizeCurrency("EUR"), "eur");
+});
+
+test("price ids resolve per currency with an EUR fallback", () => {
+  assert.equal(
+    getConfiguredPriceId(EUR_ENV, "pro", "monthly", "eur"),
+    "price_eur_monthly"
+  );
+  assert.equal(
+    getConfiguredPriceId(USD_ENV, "pro", "monthly", "usd"),
+    "price_usd_monthly"
+  );
+  assert.equal(getConfiguredPriceId(EUR_ENV, "pro", "monthly", "gbp"), "");
+});
+
+test("a US visitor falls back to EUR when no USD price exists", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "US" }),
+    env: EUR_ENV,
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.currency, "usd");
+  assert.equal(pricing.chargeCurrency, "eur");
+  assert.equal(pricing.fallback, true);
+  assert.equal(pricing.amount, 999);
+  assert.equal(pricing.checkoutAvailable, true);
+  assert.match(pricing.formatted, /€|EUR/);
+});
+
+test("a configured local price is charged in the local currency", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "US" }),
+    env: USD_ENV,
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.currency, "usd");
+  assert.equal(pricing.chargeCurrency, "usd");
+  assert.equal(pricing.fallback, false);
+  assert.equal(pricing.amount, 1099);
+  assert.equal(pricing.checkoutAvailable, true);
+});
+
+test("the unsuffixed price keys follow BILLING_CURRENCY", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "US" }),
+    env: {
+      BILLING_CURRENCY: "usd",
+      STRIPE_PRICE_PRO_MONTHLY: "price_usd_monthly",
+      STRIPE_PRICE_PRO_YEARLY: "price_usd_yearly",
+    },
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.chargeCurrency, "usd");
+  assert.equal(pricing.priceId, "price_usd_monthly");
+  assert.equal(pricing.fallback, false);
+});
+
+test("a cookie preference overrides the detected country", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "FR" }),
+    cookies: "dahka_currency=gbp",
+    env: EUR_ENV,
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.currency, "gbp");
+  assert.equal(pricing.chargeCurrency, "eur");
+  assert.equal(pricing.fallback, true);
+});
+
+test("an unsupported requested currency is ignored", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "FR" }),
+    env: {},
+    plan: "pro",
+    interval: "monthly",
+    requestedCurrency: "jpy",
+  });
+  assert.equal(pricing.currency, "eur");
+  assert.equal(pricing.checkoutAvailable, false);
+});
+
+test("formatting respects zero, two and three decimal currencies", () => {
+  assert.match(formatMoney(1099, "usd", "en-US"), /\$10\.99/);
+  assert.match(formatMoney(1234, "kwd", "fr-FR"), /1,234/);
+  assert.match(formatMoney(6500, "xof", "fr-FR"), /6\s?500/);
+});
+
+test("the display currency list starts with EUR", () => {
+  assert.equal(listDisplayCurrencies()[0], "eur");
+  assert.ok(listDisplayCurrencies().includes("dzd"));
+  assert.ok(listDisplayCurrencies().includes("xof"));
+});

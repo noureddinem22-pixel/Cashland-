@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
+import { resolvePricingContext } from "../../../../lib/billing/pricing.js";
 import {
   createCheckoutSession,
   StripeError,
@@ -58,18 +59,63 @@ export async function POST(request) {
     );
   }
 
+  const plan = typeof body?.plan === "string" ? body.plan : "pro";
+  if (plan !== "pro") {
+    return jsonError(
+      "Cette formule n'est pas disponible au paiement en ligne.",
+      400,
+      requestId,
+      "PLAN_NOT_AVAILABLE"
+    );
+  }
+
+  const pricing = resolvePricingContext({
+    headers: request.headers,
+    cookies: request.headers.get("cookie"),
+    env: process.env,
+    plan,
+    interval,
+    requestedCurrency: body?.currency,
+    country: body?.country,
+  });
+  if (!pricing.priceId) {
+    return jsonError(
+      "Aucun tarif n'est configuré pour cette devise.",
+      503,
+      requestId,
+      "PRICE_NOT_CONFIGURED",
+      {
+        currency: pricing.currency,
+        chargeCurrency: pricing.chargeCurrency,
+      }
+    );
+  }
+
   try {
     const session = await createCheckoutSession({
       secretKey: config.secretKey,
-      priceId: config.prices[interval],
+      priceId: pricing.priceId,
       interval,
       siteUrl: config.siteUrl,
       automaticTax: config.automaticTax,
+      plan,
+      currency: pricing.chargeCurrency,
+      country: pricing.country,
+      product: "dahka-chat",
+      trialDays: config.trialDays,
+      taxIdCollection: config.taxIdCollection,
+      billingAddressCollection: config.billingAddressCollection,
     });
     if (typeof session?.url !== "string") {
       throw new Error("Missing checkout URL");
     }
-    return jsonOk({ url: session.url, requestId });
+    return jsonOk({
+      url: session.url,
+      requestId,
+      currency: pricing.chargeCurrency,
+      country: pricing.country,
+      fallback: pricing.fallback,
+    });
   } catch (error) {
     console.error("billing checkout failed", requestId, {
       type: error instanceof StripeError ? error.type : undefined,

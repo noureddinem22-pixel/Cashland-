@@ -1,0 +1,87 @@
+import { getBillingConfig } from "../../../../lib/billing/config.js";
+import { claimWebhookEvent } from "../../../../lib/billing/event-store.js";
+import { verifyAndMapWebhook } from "../../../../lib/billing/webhooks.js";
+import { jsonError, jsonOk } from "../../../../lib/http.js";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 20;
+
+const MAX_WEBHOOK_BYTES = 64 * 1024;
+
+async function readRawBody(request) {
+  const declared = request.headers.get("content-length");
+  if (declared && /^\d+$/.test(declared) && Number(declared) > MAX_WEBHOOK_BYTES) {
+    return { error: "REQUEST_TOO_LARGE" };
+  }
+  const text = await request.text();
+  if (Buffer.byteLength(text, "utf8") > MAX_WEBHOOK_BYTES) {
+    return { error: "REQUEST_TOO_LARGE" };
+  }
+  return { text };
+}
+
+export async function POST(request) {
+  const config = getBillingConfig();
+  if (!config.webhookReady) {
+    return jsonError(
+      "Le webhook Stripe n'est pas configuré.",
+      503,
+      null,
+      "WEBHOOK_NOT_CONFIGURED"
+    );
+  }
+
+  const body = await readRawBody(request);
+  if (body.error) {
+    return jsonError(
+      "Corps de webhook trop volumineux.",
+      413,
+      null,
+      body.error
+    );
+  }
+
+  const verified = verifyAndMapWebhook({
+    payload: body.text,
+    signatureHeader: request.headers.get("stripe-signature") || "",
+    secret: config.webhookSecret,
+    graceDays: config.graceDays,
+  });
+  if (!verified.ok) {
+    return jsonError(
+      "Signature de webhook invalide.",
+      400,
+      null,
+      verified.code,
+      verified.reason ? { reason: verified.reason } : {}
+    );
+  }
+
+  const claim = await claimWebhookEvent({
+    eventId: verified.event.id,
+    env: process.env,
+  });
+  if (claim.duplicate) {
+    return jsonOk({ received: true, duplicate: true });
+  }
+  if (claim.degraded) {
+    console.warn("billing webhook store degraded", {
+      eventId: verified.event.id,
+      type: verified.event.type,
+    });
+  }
+
+  console.info("billing webhook received", {
+    eventId: verified.event.id,
+    type: verified.event.type,
+    action: verified.result.action,
+  });
+
+  return jsonOk({
+    received: true,
+    duplicate: false,
+    action: verified.result.action,
+    store: claim.configured ? (claim.degraded ? "degraded" : "ok") : "unconfigured",
+  });
+}

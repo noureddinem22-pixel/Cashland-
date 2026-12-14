@@ -1,0 +1,348 @@
+# Monétisation internationale — architecture, fiscalité et mise en service
+
+> Ce document est un guide d'ingénierie et de préparation commerciale. Il ne
+> remplace pas un avis juridique ou fiscal. Les seuils, taux et obligations
+> doivent être confirmés par un comptable ou un conseil fiscal dans le pays de
+> l'entité qui facture.
+
+## 1. Décision structurante : qui encaisse ?
+
+Stripe n'accepte pas un marchand établi en Algérie. Le code ne peut pas corriger
+ce point. Trois modèles sont possibles :
+
+| Modèle | Quand le choisir | Avantages | Contraintes |
+|---|---|---|---|
+| Entité France / UE + Stripe | Cible Europe, MENA et internationaux avec une société européenne | Stripe Billing, Tax, Portal, factures, TVA UE, cartes | Création de société, compte bancaire, TVA, comptabilité |
+| Entité dans un autre pays supporté | Le pays de l'entité est déjà supporté par Stripe | Accès complet à Stripe | Obligations locales, transferts de fonds, KYC |
+| Merchant of Record (Paddle, Lemon Squeezy, etc.) | Vendre vite dans de nombreux pays sans entité Stripe | Le MoR gère la TVA et les litiges | Frais plus élevés, moins de contrôle, checkout à adapter |
+
+Recommandation : choisir d'abord l'entité qui facture, puis créer le compte
+Stripe dans ce pays. Ne jamais activer `BILLING_ENABLED` en production avec un
+compte personnel ou un pays incohérent avec l'entité.
+
+Le code actuel est centré sur Stripe. Un adaptateur MoR peut être ajouté plus
+tard derrière la même interface de checkout ; il ne faut pas mélanger les deux
+fournisseurs dans une même session.
+
+## 2. Architecture livrée
+
+```text
+Navigateur
+  └─ /pricing (serveur)
+       ├─ détecte pays/devise/langue
+       ├─ lit le catalogue de prix locaux
+       └─ POST /api/billing/checkout
+            ├─ résout le prix Stripe de la devise
+            ├─ crée une session Checkout (taxes, TVA, essai)
+            └─ redirige vers Stripe
+
+Stripe
+  ├─ GET /api/billing/return  → entitlement signé v2
+  ├─ POST /api/billing/webhooks → vérification HMAC + idempotence
+  └─ GET /api/billing/invoices → factures et liens PDF
+
+Serveur
+  ├─ lib/billing/plans.js       → Free / Pro / Business / Enterprise
+  ├─ lib/billing/pricing.js     → prix locaux, pays, devises, fallback
+  ├─ lib/billing/lifecycle.js   → essai, grâce, annulation, remboursement
+  ├─ lib/billing/entitlement.js → cookie HMAC v1/v2
+  ├─ lib/billing/webhooks.js    → signature et mapping d'événements
+  └─ lib/billing/event-store.js → idempotence Upstash (dégrade ouvert)
+```
+
+## 3. Catalogue de plans
+
+| Plan | Prix | Messages / jour | Sièges | API | Équipe | SSO | Support |
+|---|---|---:|---:|---|---|---|---|
+| Free | 0 | 20 | 1 | Non | Non | Non | Standard |
+| Pro | payant | 100 | 1 | Non | Non | Non | Standard |
+| Business | sur devis | 500 | 5 | Oui | Oui | Non | Prioritaire |
+| Enterprise | sur devis | juste usage | illimité | Oui | Oui | Oui | Prioritaire |
+
+Le plan gratuit reste plafonné. Le plan Pro garde un plafond quotidien
+(`PRO_DAILY_MESSAGES`, défaut 100) pour préserver la marge. Le Worker reste la
+limite dure anti-abus ; Upstash est le compteur applicatif.
+
+Les entitlements sont signés en HMAC. La version 2 transporte le plan, les
+fonctionnalités, les limites, la devise, le pays, l'intervalle, l'essai, la
+grâce et l'annulation. Les anciens cookies v1 restent valides : ils sont
+interprétés comme Pro.
+
+## 4. Prix internationaux : prix locaux, pas conversion FX
+
+Le catalogue `lib/billing/pricing.js` contient des **points de prix locaux**
+explicites (par exemple 9,99 EUR, 10,99 USD, 8,99 GBP, 39,99 AED, 1 499 DZD,
+6 500 XOF). Ce ne sont pas des conversions automatiques : un taux de change
+change tous les jours, pas un prix commercial.
+
+Règles :
+
+1. Un prix affiché n'est facturé que si un `STRIPE_PRICE_*` existe pour cette
+   devise et cet intervalle.
+2. Sans prix local, la page affiche le prix de la devise par défaut et indique
+   que la facturation reste dans cette devise.
+3. On ne fabrique jamais un stock, un EAN, un prix ou une disponibilité.
+4. Les prix locaux sont revus périodiquement avec le marché et la fiscalité.
+
+Exemples de points de prix Pro (extrait) :
+
+| Devise | Mensuel | Annuel |
+|---|---:|---:|
+| EUR | 9,99 | 99,00 |
+| USD | 10,99 | 109,00 |
+| GBP | 8,99 | 89,00 |
+| AED | 39,99 | 399,00 |
+| KWD | 3,500 | 35,000 |
+| TND | 29,999 | 299,990 |
+| DZD | 1 499 | 14 990 |
+| XOF | 6 500 | 65 000 |
+
+Le montant affiché est un prix commercial recommandé. Le montant réellement
+débité vient du prix Stripe. Les deux doivent rester alignés.
+
+### Correspondance des prix Stripe
+
+```text
+STRIPE_PRICE_PRO_MONTHLY          # devise par défaut (EUR par défaut)
+STRIPE_PRICE_PRO_YEARLY
+STRIPE_PRICE_PRO_MONTHLY_EUR      # variante explicite EUR
+STRIPE_PRICE_PRO_YEARLY_EUR
+STRIPE_PRICE_PRO_MONTHLY_USD
+STRIPE_PRICE_PRO_YEARLY_USD
+STRIPE_PRICE_PRO_MONTHLY_GBP
+...
+```
+
+Pour une devise autre que la devise par défaut, seule la clé suffixée est
+utilisée. C'est volontaire : on ne facture pas un client en USD avec un prix
+EUR.
+
+## 5. Détection pays, devise et langue
+
+Ordre de résolution :
+
+1. Devise choisie dans le cookie `dahka_currency` (préférence utilisateur).
+2. Devise demandée explicitement dans le corps du checkout.
+3. Devise du pays détecté.
+4. Devise par défaut (`BILLING_CURRENCY`, EUR par défaut).
+
+Le pays est lu dans les en-têtes de plateforme, jamais dans un en-tête client
+arbitraire :
+
+- `cf-ipcountry` (Cloudflare)
+- `x-vercel-ip-country` (Vercel)
+- `x-country-code`
+- à défaut, la région de `Accept-Language`
+
+`x-forwarded-for` n'est pas utilisé pour choisir un pays. Un pays inconnu tombe
+sur `BILLING_DEFAULT_COUNTRY` (FR par défaut).
+
+La langue de la page Tarifs est choisie parmi `fr`, `en`, `ar`. L'arabe active
+`dir="rtl"`. Le sélecteur de devise écrit uniquement un cookie de préférence
+non sensible.
+
+## 6. TVA, taxes et factures
+
+Le checkout active, quand la configuration le permet :
+
+- `automatic_tax` (Stripe Tax) ;
+- la collecte d'adresse de facturation ;
+- la collecte du numéro de TVA / tax ID ;
+- les factures Stripe et leurs liens PDF.
+
+Obligations à valider avant lancement :
+
+| Zone | Points à confirmer |
+|---|---|
+| UE | TVA par pays, OSS/IOSS, autoliquidation B2B, droit de rétractation 14 jours pour les services numériques et renonciation expresse |
+| Royaume-Uni | TVA, seuil d'inscription, factures conformes |
+| Norvège | VOEC pour les ventes à distance |
+| Suisse | TVA, seuil d'inscription, représentation fiscale si nécessaire |
+| Canada | GST/HST, seuils par province, inscriptions |
+| Australie | GST, services importés de faible valeur |
+| Inde | GST, régime OIDAR, facturation locale |
+| Golfe | TVA UAE/Arabie saoudite, tax ID, factures arabes/anglaises |
+| Algérie | Stripe indisponible ; entité/MoR ou prestataire local à choisir ; ne pas inventer un paiement DZD |
+| États-Unis | nexus économique par État, sales tax, Stripe Tax |
+
+La devise de facturation, la langue de la facture, la conservation des factures
+et les mentions légales doivent être validées pays par pays. Les factures
+Stripe restent la source de vérité ; `/api/billing/invoices` ne fait que les
+lister pour le client authentifié par son entitlement.
+
+## 7. Cycle de vie de l'abonnement
+
+| Situation | Comportement code |
+|---|---|
+| `active` | Accès au plan jusqu'à `currentPeriodEnd` |
+| `trialing` | Accès jusqu'à `trialEnd` |
+| `past_due` | Accès pendant `BILLING_GRACE_DAYS` (défaut 3), puis retour Free |
+| `canceled` / `unpaid` | Retour Free ; le cookie est nettoyé au prochain statut |
+| Annulation en fin de période | `cancelAtPeriodEnd` exposé, accès maintenu jusqu'à la fin |
+| Remboursement total | Révocation ; remboursement partiel = crédit sans révocation automatique |
+| Essai | `BILLING_TRIAL_DAYS`, exposé dans l'entitlement |
+
+Les webhooks Stripe sont vérifiés par HMAC SHA-256 avec tolérance de 5 minutes.
+L'idempotence utilise Upstash (`SET NX EX`). Sans Upstash, le webhook reste
+traité mais le mode est signalé `degraded` : une panne de store ne doit pas
+provoquer une boucle de retry Stripe infinie. Le webhook ne remplace pas Stripe
+comme source de vérité : `/api/billing/status` revérifie l'abonnement.
+
+Événements mappés :
+
+- `checkout.session.completed`
+- `customer.subscription.created/updated/deleted/paused`
+- `invoice.paid`
+- `invoice.payment_failed`
+- `charge.refunded`
+- `customer.subscription.trial_will_end`
+
+## 8. API
+
+### `POST /api/billing/checkout`
+
+```json
+{ "interval": "monthly", "currency": "usd", "country": "US", "plan": "pro" }
+```
+
+- `interval` : `monthly` ou `yearly`.
+- `currency` : optionnelle, doit exister dans le catalogue.
+- `country` : optionnel, code ISO à deux lettres.
+- `plan` : `pro` uniquement en paiement en ligne aujourd'hui.
+
+Réponses : `200 { url, currency, country, fallback }`, `400` pour une entrée
+invalide, `503 PRICE_NOT_CONFIGURED` si aucun prix Stripe n'existe.
+
+### `GET /api/billing/status`
+
+Retourne le plan, le statut, la période, l'essai, la grâce, l'annulation, la
+devise, le pays, les fonctionnalités et les limites. Revérifie Stripe.
+
+### `GET /api/billing/invoices`
+
+Retourne les 12 dernières factures du client : numéro, statut, devise,
+montants, dates, lien hébergé et PDF. Exige un entitlement actif.
+
+### `POST /api/billing/webhooks`
+
+Endpoint serveur à serveur pour Stripe. Exige `STRIPE_WEBHOOK_SECRET`.
+Répond `200` pour un événement valide ou dupliqué, `400` pour une signature
+invalide, `503` si le webhook n'est pas configuré.
+
+### `POST /api/billing/activate`
+
+Active une clé `DAHKA-...` sur un autre appareil après revérification Stripe.
+
+### `POST /api/billing/portal`
+
+Ouvre le portail Stripe pour gérer ou annuler l'abonnement.
+
+## 9. Variables d'environnement
+
+```text
+BILLING_ENABLED=true
+BILLING_ENFORCEMENT=true
+BILLING_PROVIDER=stripe
+BILLING_CURRENCY=eur
+BILLING_DEFAULT_COUNTRY=FR
+BILLING_DEFAULT_LOCALE=fr-FR
+BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
+BILLING_SITE_URL=https://<staging>
+BILLING_TRIAL_DAYS=0
+BILLING_GRACE_DAYS=3
+BILLING_SALES_EMAIL=<adresse commerciale>
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_PRICE_PRO_MONTHLY=price_...
+STRIPE_PRICE_PRO_YEARLY=price_...
+STRIPE_PRICE_PRO_MONTHLY_USD=price_...
+STRIPE_PRICE_PRO_YEARLY_USD=price_...
+STRIPE_AUTOMATIC_TAX=true
+STRIPE_TAX_ID_COLLECTION=true
+STRIPE_BILLING_ADDRESS_COLLECTION=required
+PRO_DAILY_MESSAGES=100
+UPSTASH_REDIS_REST_URL=https://<staging>.upstash.io
+UPSTASH_REDIS_REST_TOKEN=<token>
+```
+
+Ne jamais committer ces valeurs. Le dépôt ne doit contenir aucune clé Stripe.
+
+## 10. Matrice de test Sandbox
+
+| Test | Attendu |
+|---|---|
+| Carte `4242 4242 4242 4242` | Checkout réussi, entitlement Pro |
+| Carte de refus Stripe | Message d'erreur, pas d'entitlement |
+| Prix EUR / USD / GBP | Devise correcte, montant correct |
+| Devise sans prix local | Fallback affiché, facturation en devise par défaut |
+| Adresse hors UE | Taxe calculée par Stripe Tax |
+| Numéro de TVA UE | Collecte et application selon Stripe Tax |
+| Webhook signé | `200`, action mappée |
+| Webhook rejoué | `200 duplicate:true` |
+| Webhook mal signé | `400 INVALID_SIGNATURE` |
+| `invoice.payment_failed` | `past_due` + grâce |
+| Annulation portail | `cancelAtPeriodEnd` puis Free à la fin |
+| Remboursement total | Révocation |
+| Factures | Liste et PDF accessibles |
+
+## 11. Go-live
+
+- [ ] Entité et pays de facturation validés.
+- [ ] Compte Stripe live, KYC terminé.
+- [ ] TVA / Stripe Tax configurés et testés.
+- [ ] Prix live créés pour chaque devise vendue.
+- [ ] Montants affichés alignés sur les prix Stripe.
+- [ ] `BILLING_COOKIE_SECRET` ≥ 32 caractères, hors dépôt.
+- [ ] `STRIPE_WEBHOOK_SECRET` configuré et endpoint enregistré.
+- [ ] Upstash configuré et testé.
+- [ ] Portail client activé dans Stripe.
+- [ ] Factures et mentions légales validées.
+- [ ] Test Sandbox complet.
+- [ ] Rollback : `BILLING_ENABLED=false` remet le service en gratuit.
+- [ ] Aucun paiement réel avant validation explicite.
+
+## 12. Déploiement par marché
+
+1. **France / UE** : entité UE, Stripe Tax, TVA, factures, portail. Marché de
+   référence pour la conformité.
+2. **Golfe** : prix AED/SAR/QAR/KWD, collecte de tax ID, factures bilingues.
+3. **Afrique du Nord** : prix TND/MAD/DZD, checkout en devise supportée si
+   Stripe ne couvre pas la devise locale ; entité ou MoR à valider.
+4. **Afrique subsaharienne** : prix ZAR/NGN/KES/XOF, contrôle du risque et des
+   moyens de paiement.
+5. **Amérique du Nord / Océanie** : USD/CAD/AUD/NZD, sales tax/GST, Stripe Tax.
+6. **Asie du Sud** : INR/PKR, GST/OIDAR, facturation locale.
+
+Chaque marché doit être activé avec ses propres prix Stripe, ses tests de taxe
+et sa politique de remboursement. Ne pas activer une devise sans prix live.
+
+## 13. Limites et blocages actuels
+
+- Pas d'entité de facturation confirmée : **NO-GO commercial**.
+- Stripe n'opère pas en Algérie : **BLOCKED** tant que l'entité ou le MoR n'est
+  pas choisi.
+- Les prix locaux sont des recommandations commerciales, pas des montants
+  validés fiscalement.
+- Le webhook est prêt mais ne remplace pas un stockage d'abonnements durable ;
+  Stripe reste la source de vérité.
+- Aucun paiement réel, aucun abonnement live, aucune clé Stripe dans le dépôt.
+
+## 14. Preuves techniques
+
+```bash
+npm test          # 264 tests, dont pricing, entitlements v2, lifecycle, webhooks, factures
+npm run lint
+npm run build
+```
+
+Les tests couvrent notamment :
+
+- `tests/billing-pricing.test.js`
+- `tests/billing-plans.test.js`
+- `tests/billing-entitlement-v2.test.js`
+- `tests/billing-lifecycle.test.js`
+- `tests/billing-webhooks.test.js`
+- `tests/billing-event-store.test.js`
+- `tests/billing-invoices-route.test.js`
+- `tests/billing-webhook-route.test.js`
+- `tests/billing-checkout-international.test.js`

@@ -108,10 +108,22 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota and a server-side
   Pro cap (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing
   cookies resets only the free quota; keep the Worker rate limiter as the hard limit.
-- Entitlements are signed HttpOnly cookies; Stripe stays the source of truth through
-  `/api/billing/status`. Never trust a client-provided plan.
-- Displayed prices are env values; the charged amount comes from the Stripe price
-  IDs, so keep both in sync.
+- Entitlements are signed HttpOnly cookies (v1 and v2); Stripe stays the source of
+  truth through `/api/billing/status`. Never trust a client-provided plan.
+- Plan features and limits live in `lib/billing/plans.js`. Entitlements carry them
+  for convenience, but verification always re-derives them from the plan catalogue.
+- Displayed prices are local price points in `lib/billing/pricing.js`, not live FX
+  conversions. The charged amount comes from Stripe price IDs; add
+  `STRIPE_PRICE_PRO_<INTERVAL>_<CUR>` for each currency actually sold. Never invent a
+  conversion or charge a local amount without a matching Stripe price.
+- `BILLING_TRIAL_DAYS` adds a Stripe trial. `BILLING_GRACE_DAYS` keeps `past_due`
+  access alive after a failed payment; after the grace window the entitlement is free.
+- `/api/billing/webhooks` verifies the Stripe HMAC signature and uses Upstash
+  `SET NX EX` for idempotence. Without Upstash the route stays degraded-open and
+  Stripe retries must not loop forever. It does not replace `/status` as source of
+  truth.
+- `/api/billing/invoices` lists the customer's Stripe invoices and requires an active
+  entitlement with a `customerId`.
 - Pro access travels as a signed license key (`DAHKA-...`) tied to the Stripe
   subscription. Users paste it on another device; `/api/billing/activate` re-checks
   Stripe before granting access. Treat the key as a bearer token and never post it
@@ -122,8 +134,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Stripe requires the merchant entity to be in a supported country; Algeria is not in
   Stripe's country list. Do not enable `BILLING_ENABLED` for production until the
   Stripe account country and tax settings are confirmed.
-- There is no hard Pro fair-use cap yet. A heavy Pro user can exceed the subscription
-  margin; define a server-side cap before marketing "unlimited".
+- The Pro daily cap (`PRO_DAILY_MESSAGES`) depends on Upstash; without it the Worker
+  remains the hard limit. Do not market "unlimited" without a configured cap.
+- International rollout, tax and MoR decisions are documented in
+  `docs/MONETIZATION_INTERNATIONAL.md`; keep that file aligned with code changes.
 
 ## Testing
 

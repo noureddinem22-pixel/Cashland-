@@ -30,6 +30,8 @@ body { background: radial-gradient(ellipse at 20% 0%, #203a5d 0, transparent 42%
 .foot-link { color: #9bd0ff; text-decoration: none; }
 .foot-link:hover { text-decoration: underline; }
 .pricing .hero { padding-bottom: 8px; }
+.currency-row { display: flex; align-items: center; gap: 8px; }
+.currency-select { border: 1px solid #293d58; border-radius: 8px; padding: 6px 8px; background: #111f32; color: #e6f0fb; font: inherit; }
 .plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin: 18px 0; }
 .plan { display: flex; flex-direction: column; gap: 10px; border: 1px solid #293d58; border-radius: 16px; padding: 20px; background: #111f32; }
 .plan.featured { border-color: #3e6e8d; background: #16283e; }
@@ -52,6 +54,9 @@ body { background: radial-gradient(ellipse at 20% 0%, #203a5d 0, transparent 42%
 .license button.secondary { border: 1px solid #3e6e8d; background: transparent; color: #cfe6fa; }
 .license button:disabled { opacity: .5; cursor: not-allowed; }
 .license-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.invoices { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.invoices li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; border-top: 1px solid #293d58; padding-top: 8px; }
+.invoices a { color: #9bd0ff; }
 
 .org { max-width: 1180px; }
 .org .hero { padding-bottom: 4px; }

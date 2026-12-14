@@ -13,7 +13,7 @@ aucune capacité qui n'existe pas.
 
 ## 1. Ce que ce dépôt est
 
-`Cashland-` (package `dahka-chatbot@1.2.0`) est un **chatbot Next.js par abonnement** :
+`Cashland-` (package `dahka-chatbot@1.3.0`) est un **chatbot Next.js par abonnement** :
 
 - chat FR + darija algérienne via un Worker Cloudflare ;
 - offres Free / Pro / Business / Enterprise, paiement Stripe ou Polar ;
@@ -21,8 +21,10 @@ aucune capacité qui n'existe pas.
 - pages légales françaises, désactivées tant que les six `LEGAL_*` ne sont pas posés ;
 - `noindex` assumé (produit privé, pas un site marchand).
 
-Ce n'est **pas** la boutique Clic Dino et il n'existe aucun code d'affiliation,
-de catalogue produit, de feed fournisseur ni d'intégration TikTok.
+Ce n'est **pas** la boutique Clic Dino. Depuis le 2026-12-14, le dépôt contient
+une interface FR/EN, une page de transparence affiliation et un adaptateur de feed
+produit **inactif par défaut** ; il n'existe toujours aucun programme d'affiliation
+signé, aucun feed fourni ni aucune intégration API TikTok.
 
 ## 2. Matrice d'alignement
 
@@ -30,12 +32,12 @@ de catalogue produit, de feed fournisseur ni d'intégration TikTok.
 | ------------------ | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
 | Marché France      | **CONFIRMÉ** | `lib/billing/pricing.js` : `DEFAULT_COUNTRY = "FR"`, `DEFAULT_CURRENCY = "eur"`                                                                                      | Aucun                            |
 | Langue française   | **CONFIRMÉ** | UI, pages légales, emails                                                                                                                                            | Aucun                            |
-| Langue anglaise    | **PARTIEL**  | `lib/billing/messages.js` contient `en` ; mais `<html lang="fr">`, UI de chat en français, réponses FR/darija, et la copie EN annonce « French and Algerian Darija » | UI EN, réponses EN, `lang`/`dir` |
-| Affiliation        | **ABSENT**   | Aucun code `affiliat*`, lien tracké ou disclosure                                                                                                                    | Tout                             |
-| Boutique Clic Dino | **ABSENT**   | Aucun dépôt/API/feed dans ce workspace                                                                                                                               | Tout                             |
-| Canal TikTok       | **ABSENT**   | Aucune intégration, aucun UTM                                                                                                                                        | Tout                             |
-| Transparence       | **PARTIEL**  | Facturation et statut d'abonnement transparents ; pas de mention d'affiliation                                                                                       | Disclosure affiliation           |
-| International      | **PARTIEL**  | Multi-devises et locales de pricing ; chat non multilingue                                                                                                           | Chat EN                          |
+| Langue anglaise    | **UI EN**    | `lib/i18n/locales.js` + `lib/i18n/messages.js` + sélecteur (cookie `dahka_locale`) ; `<html lang>` et `dir` suivent la locale ; les réponses du modèle restent FR/darija et la copie EN l'annonce explicitement | Réponses EN (D2) |
+| Affiliation        | **PARTIEL**  | `lib/affiliate/links.js` (URL https validées, liste d'hôtes, UTM) et page publique `/transparence-affiliation` FR/EN ; aucun lien affilié actif | Programme partenaire, feed réel |
+| Boutique Clic Dino | **SQUELETTE** | `lib/catalog/feed.js` + `/api/catalog` valident un feed https, borné en taille, avec produits normalisés ; aucun feed fourni | `CLIC_DINO_FEED_URL`, `AFFILIATE_ALLOWED_HOSTS` |
+| Canal TikTok       | **CONVENTIONS** | `docs/AFFILIATE_UTM.md` : sources/supports UTM, liens construits par `buildUtmUrl` ; aucune intégration API | Identifiants TikTok (D4) |
+| Transparence       | **LIENS OK** | `/transparence-affiliation` publique FR/EN, liée depuis le pied de page et les pages légales ; facturation déjà transparente | Mettre à jour quand un lien réel est actif |
+| International      | **PARTIEL**  | Multi-devises, locales de pricing, UI FR/EN ; chat non multilingue | Chat EN (D2) |
 | Pages légales      | **PRÉPARÉ**  | Gating `LEGAL_*` ; production en 404 aujourd'hui                                                                                                                     | Identité légale (owner)          |
 
 ## 3. Conflit de positionnement (bloquant produit)
@@ -55,6 +57,11 @@ risque d'être fausse. Trois options :
 
 Recommandation : **A** si Clic Dino est le canal de vente et le chatbot un produit
 distinct ; **B** si le chatbot doit devenir l'assistant d'achat de la boutique.
+
+État au 2026-12-14 : l'option C est partiellement en place (interface bilingue,
+réponses inchangées). Elle reste incohérente tant que **D2** n'est pas tranchée :
+soit on traduit aussi le prompt du Worker, soit on assume publiquement une interface
+anglaise avec des réponses FR/darija (c'est ce que la copie EN annonce aujourd'hui).
 
 ## 4. Décisions requises (propriétaire)
 
@@ -86,3 +93,26 @@ déclarée opérationnelle.
 - Aucune capacité anglaise annoncée tant que le chat ne répond pas en anglais.
 - Aucun lien affilié fictif, aucun produit Clic Dino inventé.
 - Aucune intégration TikTok déclarée sans identifiants et test réel.
+
+## 7. Implémenté le 2026-12-14
+
+| Livrable | Fichiers | Tests |
+| --- | --- | --- |
+| Interface FR/EN | `lib/i18n/locales.js`, `lib/i18n/messages.js`, `app/locale-provider.js`, `app/locale-switcher.js`, `app/layout.js`, `app/chat-client.js` | `tests/i18n-messages.test.js`, `tests/e2e/locale.spec.js` |
+| Disclosure affiliation publique | `app/transparence-affiliation/page.js`, liens dans `app/(legal)/layout.js` et le pied de page | `tests/i18n-messages.test.js`, `tests/e2e/locale.spec.js` |
+| Liens affiliés validés | `lib/affiliate/links.js` | `tests/affiliate-links.test.js` |
+| Adaptateur catalogue | `lib/catalog/feed.js`, `app/api/catalog/route.js` | `tests/catalog-feed.test.js`, `tests/catalog-route.test.js` |
+| Conventions UTM | `docs/AFFILIATE_UTM.md` | — |
+| Vérification production | `scripts/verify-production.mjs` (interface EN, disclosure, catalogue) | — |
+
+Limites assumées : les réponses du modèle ne sont pas en anglais ; aucun produit,
+prix ou partenaire n'est inventé ; le catalogue reste vide tant que
+`CLIC_DINO_FEED_URL` n'est pas fourni.
+
+## 8. Ce qui reste à faire (propriétaire)
+
+- **D1** : rôle du chatbot (assistant généraliste ou assistant d'achat Clic Dino).
+- **D2** : langue des réponses (prompt Worker) si l'anglais doit être complet.
+- **D3** : feed ou API produit Clic Dino + programme d'affiliation réel.
+- **D4** : identifiants TikTok si une intégration API est souhaitée.
+- **D5** : six valeurs `LEGAL_*` pour ouvrir les pages légales.

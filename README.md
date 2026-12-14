@@ -8,6 +8,9 @@ existing Cloudflare Worker that owns the AI model and rate limiting.
 - Next.js App Router source: `app/`
 - Chat API: `app/api/chat/route.js`
 - Health endpoint: `app/api/health/route.js`
+- Catalog API: `app/api/catalog/route.js` (inactive until `CLIC_DINO_FEED_URL` is set)
+- Affiliate disclosure: `/transparence-affiliation` (public, FR/EN)
+- Bilingual UI: `lib/i18n/` (`fr` default, `en` via the `dahka_locale` cookie)
 - Shared upstream configuration: `lib/config.js`
 - Tests: `tests/` (Node's built-in test runner)
 
@@ -74,6 +77,8 @@ The app runs on http://localhost:3000.
 | `STRIPE_AUTOMATIC_TAX`     | No              | Set to `true` to enable Stripe Tax on checkout.                 |
 | `STRIPE_TAX_ID_COLLECTION` | No              | Collect VAT / tax IDs on checkout (default `true`).             |
 | `STRIPE_BILLING_ADDRESS_COLLECTION` | No     | `required` by default; needed for tax calculation.              |
+| `CLIC_DINO_FEED_URL`       | No              | Server-side https product feed; the catalog stays empty when unset. |
+| `AFFILIATE_ALLOWED_HOSTS`  | With a feed     | Comma-separated hosts allowed for tracked links (subdomains included). |
 
 When `DAHKA_WORKER_URL` is unset, the production worker URL in `lib/config.js` is used.
 Preview deployments use that live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set;
@@ -87,6 +92,23 @@ sync. Stripe requires a merchant account in a supported country (Algeria is not
 currently supported by Stripe); Polar is the merchant-of-record option. The full
 international monetization plan, tax checklist and go-live matrix are in
 [`docs/MONETIZATION_INTERNATIONAL.md`](docs/MONETIZATION_INTERNATIONAL.md).
+
+## Languages and affiliate tracking
+
+The interface is bilingual. French is the default; the `dahka_locale` cookie switches
+to English, and `<html lang>`/`dir` follow the cookie. The model still answers in
+French and Algerian Darija, and the English copy says so. Adding English model
+replies requires a Worker prompt change and is an open product decision.
+
+`/transparence-affiliation` is a public disclosure page, deliberately not gated by
+`LEGAL_*`. `lib/affiliate/links.js` builds UTM links only for `https` URLs whose host
+is listed in `AFFILIATE_ALLOWED_HOSTS`; anything else returns `null`. The conventions
+are in `docs/AFFILIATE_UTM.md`.
+
+`/api/catalog` validates the Clic Dino feed (https, 512 KiB max, 200 products, strict
+field checks) and always answers `Cache-Control: no-store`. Without
+`CLIC_DINO_FEED_URL` it returns `{"configured":false,"products":[]}` and performs no
+network call. No tracked link is emitted until the destination host is allowlisted.
 
 ## Scripts
 
@@ -143,6 +165,12 @@ npm run agent -- --goal "Explain the billing flow and propose a missing test"
 
 - Probes the worker and reports `ready` (chat can work) and `status`
   (`ok`, `degraded`, `unavailable`).
+
+`GET /api/catalog`
+
+- Returns `{ configured, products, skipped }` with `Cache-Control: no-store`.
+- Stays `configured: false` with no network call until `CLIC_DINO_FEED_URL` is set.
+- Maps failures to `CATALOG_*` codes with HTTP 502; never leaks upstream details.
 
 ## Tests and CI
 

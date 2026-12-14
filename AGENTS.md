@@ -33,6 +33,15 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - API routes stay thin: validate, map upstream errors to stable `code` values, and
   return `Cache-Control: no-store`.
 - UI copy is French with proper accents. Keep the `noindex`/`robots.txt` posture.
+- UI strings live in `lib/i18n/messages.js`; both locales must expose the same keys
+  (enforced by `tests/i18n-messages.test.js`). French is the default locale and the
+  model still answers in French/Darija, so English copy must never claim English
+  replies.
+- `/transparence-affiliation` is public on purpose: a disclosure must stay reachable
+  even while `LEGAL_*` keeps the legal pages closed. Do not gate it behind `LEGAL_*`.
+- Affiliate links are built only by `lib/affiliate/links.js`, only for `https` URLs
+  whose host is in `AFFILIATE_ALLOWED_HOSTS`. Never hand-write a tracked link in a
+  template.
 - Never commit secrets; the worker URL is the only external dependency.
 
 ## Gotchas
@@ -54,6 +63,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `postcss` is overridden to 8.5.x in `package.json` to clear a high-severity advisory
   nested under Next 16.5.1. Keep `npm audit --audit-level=high` green.
 - `formatAmount` handles 0-, 2- and 3-decimal currencies (BHD/JOD/KWD/OMR/TND).
+- `/api/catalog` is fail-closed: without `CLIC_DINO_FEED_URL` it returns
+  `{configured:false}` and performs no network call. Feed and product URLs must be
+  `https`; the feed is capped at 512 KiB and 200 products. `affiliateUrl` stays
+  `null` unless the host is allowlisted.
+- The locale cookie is `dahka_locale`. `cookies()` in `app/layout.js` makes every
+  page dynamic; that is intentional so `<html lang>` matches the UI.
 - Vercel already sends HSTS in production. Do not add a second HSTS header in
   `next.config.mjs`; a duplicate can drop the platform's `preload` directive.
 - CI runs live worker smoke tests only on push/`workflow_dispatch`, never on PRs.

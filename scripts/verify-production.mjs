@@ -87,6 +87,33 @@ record(
 );
 record("accueil", home.status === 200, `HTTP ${home.status}`);
 
+const homeEn = await request("/", { headers: { cookie: "dahka_locale=en" } });
+record(
+  "interface EN",
+  homeEn.status === 200 &&
+    homeEn.text.includes('lang="en"') &&
+    homeEn.text.includes("Your DAHKA AI workspace"),
+  `HTTP ${homeEn.status}, lang=${homeEn.text.includes('lang="en"') ? "en" : "autre"}`,
+);
+
+const disclosure = await request("/transparence-affiliation");
+record(
+  "transparence affiliation",
+  disclosure.status === 200 &&
+    disclosure.text.includes("Transparence affiliation") &&
+    disclosure.text.includes("aucun lien affilié n’est actif"),
+  `HTTP ${disclosure.status}`,
+);
+
+const catalog = await request("/api/catalog");
+record(
+  "catalogue",
+  catalog.status === 200 &&
+    typeof catalog.data?.configured === "boolean" &&
+    catalog.headers.get("cache-control") === "no-store",
+  `HTTP ${catalog.status}, configured=${catalog.data?.configured ?? "inconnu"}`,
+);
+
 const robots = await request("/robots.txt");
 record(
   "robots.txt",

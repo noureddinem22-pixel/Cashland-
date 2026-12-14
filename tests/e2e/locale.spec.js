@@ -1,0 +1,73 @@
+import { expect, test } from "@playwright/test";
+
+async function mockBackend(page) {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { status: "ok", ready: true } }),
+  );
+  await page.route("**/api/billing/status", (route) =>
+    route.fulfill({ json: { plan: "free", billingEnabled: false } }),
+  );
+}
+
+test("the locale switcher translates the UI and persists the choice", async ({
+  page,
+}) => {
+  await mockBackend(page);
+  await page.goto("/");
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(
+    page.getByRole("heading", { name: "Votre espace DAHKA IA" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "English" }).click();
+
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(
+    page.getByRole("heading", { name: "Your DAHKA AI workspace" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Your message")).toBeVisible();
+  await expect(
+    page.getByText("Replies are generated in French and Algerian Darija"),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  await page.getByRole("button", { name: "Français" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await expect(
+    page.getByRole("heading", { name: "Votre espace DAHKA IA" }),
+  ).toBeVisible();
+});
+
+test("the affiliate disclosure is public and bilingual", async ({ page }) => {
+  await page.goto("/transparence-affiliation");
+
+  await expect(
+    page.getByRole("heading", { name: "Transparence affiliation", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("aucun lien affilié n’est actif")).toBeVisible();
+
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Affiliate disclosure", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByText("no affiliate link is active")).toBeVisible();
+});
+
+test.describe("pricing follows the stored locale", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("the switcher translates pricing and overrides the browser language", async ({
+    page,
+  }) => {
+    await page.goto("/pricing");
+    await expect(page.getByText("Choisissez votre formule")).toBeVisible();
+
+    await page.getByRole("button", { name: "English" }).click();
+
+    await expect(page.getByText("Choose your plan")).toBeVisible();
+    await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^en/i);
+  });
+});

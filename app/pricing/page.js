@@ -7,6 +7,8 @@ import {
   resolvePricingContext,
 } from "../../lib/billing/pricing.js";
 import { pricingDirection, pricingMessages } from "../../lib/billing/messages.js";
+import { LOCALE_COOKIE, normalizeLocale } from "../../lib/i18n/locales.js";
+import LocaleSwitcher from "../locale-switcher.js";
 import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
 import LicensePanel from "./license-panel.js";
@@ -28,6 +30,8 @@ function formatTemplate(template, values) {
 export default async function PricingPage() {
   const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
   const config = getBillingConfig();
+  const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
+  const locale = storedLocale ? normalizeLocale(storedLocale) : undefined;
   const monthly = resolvePricingContext({
     headers: requestHeaders,
     cookies: requestCookies,
@@ -35,6 +39,7 @@ export default async function PricingPage() {
     provider: config.provider,
     plan: "pro",
     interval: "monthly",
+    locale,
   });
   const yearly = resolvePricingContext({
     headers: requestHeaders,
@@ -43,6 +48,7 @@ export default async function PricingPage() {
     provider: config.provider,
     plan: "pro",
     interval: "yearly",
+    locale,
   });
   const messages = pricingMessages(monthly.locale);
   const dir = pricingDirection(monthly.locale);
@@ -74,13 +80,16 @@ export default async function PricingPage() {
         <Link className="brand" href="/">
           DAHKA + AI
         </Link>
-        <div className="currency-row">
-          <span className="muted">{messages.currency}</span>
-          <CurrencySelector
-            currency={monthly.currency}
-            currencies={listDisplayCurrencies()}
-            label={messages.currency}
-          />
+        <div className="top-actions">
+          <LocaleSwitcher />
+          <div className="currency-row">
+            <span className="muted">{messages.currency}</span>
+            <CurrencySelector
+              currency={monthly.currency}
+              currencies={listDisplayCurrencies()}
+              label={messages.currency}
+            />
+          </div>
         </div>
       </header>
 

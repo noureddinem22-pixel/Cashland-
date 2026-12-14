@@ -1,0 +1,64 @@
+import Link from "next/link";
+import { cookies } from "next/headers";
+import LocaleSwitcher from "../locale-switcher.js";
+import { LOCALE_COOKIE, normalizeLocale } from "../../lib/i18n/locales.js";
+import { getMessages } from "../../lib/i18n/messages.js";
+import { getLegalConfig } from "../../lib/legal/config.js";
+
+export const dynamic = "force-dynamic";
+
+async function currentLocale() {
+  const store = await cookies();
+  return normalizeLocale(store.get(LOCALE_COOKIE)?.value);
+}
+
+export async function generateMetadata() {
+  const messages = getMessages(await currentLocale());
+  return {
+    title: `${messages.affiliate.title} — DAHKA IA`,
+    description: messages.affiliate.intro,
+    robots: { index: false, follow: false },
+  };
+}
+
+export default async function AffiliateDisclosurePage() {
+  const messages = getMessages(await currentLocale());
+  const affiliate = messages.affiliate;
+  const legal = getLegalConfig();
+
+  return (
+    <main className="shell legal">
+      <header className="top">
+        <Link className="brand" href="/">
+          {messages.brand}
+        </Link>
+        <div className="top-actions">
+          <LocaleSwitcher />
+          <span className="pill">{affiliate.eyebrow}</span>
+        </div>
+      </header>
+
+      <article className="legal-body">
+        <h1>{affiliate.title}</h1>
+        <p className="updated">{affiliate.updatedAt}</p>
+        <p>{affiliate.intro}</p>
+        {affiliate.sections.map((section) => (
+          <section key={section.heading}>
+            <h2>{section.heading}</h2>
+            <p>{section.body}</p>
+            {section.heading.endsWith("Contact") || section.heading.endsWith("5. Contact")
+              ? legal.configured && (
+                  <p>
+                    <a href={`mailto:${legal.email}`}>{legal.email}</a>
+                  </p>
+                )
+              : null}
+          </section>
+        ))}
+        <p>
+          <Link href="/">{affiliate.back}</Link>
+        </p>
+      </article>
+    </main>
+  );
+}

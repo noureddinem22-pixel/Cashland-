@@ -95,6 +95,13 @@ if (!billingEnabled) {
 
 optionalHttps("DAHKA_WORKER_URL");
 optionalHttps("DAHKA_PREVIEW_WORKER_URL");
+optionalHttps("CLIC_DINO_FEED_URL");
+
+if (env.CLIC_DINO_FEED_URL && !env.AFFILIATE_ALLOWED_HOSTS) {
+  notes.push(
+    "AFFILIATE_ALLOWED_HOSTS is not set; products are listed but no tracked link is emitted.",
+  );
+}
 
 if (Boolean(env.UPSTASH_REDIS_REST_URL) !== Boolean(env.UPSTASH_REDIS_REST_TOKEN)) {
   errors.push("UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set together");

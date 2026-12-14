@@ -1,11 +1,24 @@
 import "./globals.css";
+import { cookies } from "next/headers";
 import PwaRegister from "./pwa-register";
+import LocaleProvider from "./locale-provider.js";
+import { LOCALE_COOKIE, normalizeLocale } from "../lib/i18n/locales.js";
+import { getMessages } from "../lib/i18n/messages.js";
 
-export const metadata = {
-  title: "DAHKA Chatbot",
-  description: "Assistant conversationnel DAHKA en français et en darija algérienne.",
-  robots: { index: false, follow: false },
-};
+async function currentLocale() {
+  const store = await cookies();
+  return normalizeLocale(store.get(LOCALE_COOKIE)?.value);
+}
+
+export async function generateMetadata() {
+  const locale = await currentLocale();
+  const messages = getMessages(locale);
+  return {
+    title: messages.meta.title,
+    description: messages.meta.description,
+    robots: { index: false, follow: false },
+  };
+}
 
 export const viewport = {
   width: "device-width",
@@ -14,12 +27,17 @@ export const viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }) {
+export default async function RootLayout({ children }) {
+  const locale = await currentLocale();
+  const messages = getMessages(locale);
+
   return (
-    <html lang="fr">
+    <html lang={locale} dir="ltr">
       <body>
-        <PwaRegister />
-        {children}
+        <LocaleProvider locale={locale} messages={messages}>
+          <PwaRegister />
+          {children}
+        </LocaleProvider>
       </body>
     </html>
   );

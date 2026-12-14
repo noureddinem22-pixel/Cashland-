@@ -22,6 +22,7 @@ export default function LegalLayout({ children }) {
         <Link href="/cgv">CGV</Link>
         <Link href="/confidentialite">Confidentialité</Link>
         <Link href="/contact">Contact</Link>
+        <Link href="/transparence-affiliation">Transparence affiliation</Link>
       </nav>
 
       {children}

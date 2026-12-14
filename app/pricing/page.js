@@ -6,10 +6,7 @@ import {
   listDisplayCurrencies,
   resolvePricingContext,
 } from "../../lib/billing/pricing.js";
-import {
-  pricingDirection,
-  pricingMessages,
-} from "../../lib/billing/messages.js";
+import { pricingDirection, pricingMessages } from "../../lib/billing/messages.js";
 import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
 import LicensePanel from "./license-panel.js";
@@ -24,15 +21,12 @@ export const metadata = {
 function formatTemplate(template, values) {
   return Object.entries(values).reduce(
     (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
-    template
+    template,
   );
 }
 
 export default async function PricingPage() {
-  const [requestHeaders, requestCookies] = await Promise.all([
-    headers(),
-    cookies(),
-  ]);
+  const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
   const config = getBillingConfig();
   const monthly = resolvePricingContext({
     headers: requestHeaders,
@@ -69,14 +63,13 @@ export default async function PricingPage() {
   const businessSeats = formatTemplate(messages.teamSeats, {
     count: getPlan("business").limits.seats,
   });
-  const checkoutAvailable =
-    monthly.checkoutAvailable && yearly.checkoutAvailable;
+  const checkoutAvailable = monthly.checkoutAvailable && yearly.checkoutAvailable;
   const securePayment = formatTemplate(messages.securePayment, {
     provider: config.provider === "polar" ? "Polar" : "Stripe",
   });
 
   return (
-    <main className="shell pricing" dir={dir}>
+    <main className="shell pricing" dir={dir} lang={monthly.locale}>
       <header className="top">
         <Link className="brand" href="/">
           DAHKA + AI

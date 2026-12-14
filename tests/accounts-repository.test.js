@@ -1,0 +1,173 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createAccountsRepository } from "../lib/accounts/repository.js";
+
+function makePool(responses = []) {
+  const calls = [];
+  let index = 0;
+  return {
+    calls,
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      const next = responses[index++];
+      if (next instanceof Error) throw next;
+      return next ?? { rows: [], rowCount: 0 };
+    },
+  };
+}
+
+test("createAccountsRepository requires a pool factory", () => {
+  assert.throws(() => createAccountsRepository({}), TypeError);
+});
+
+test("recordWebhookEvent inserts once and reports duplicates", async () => {
+  const pool = makePool([
+    { rowCount: 1, rows: [] },
+    { rowCount: 0, rows: [] },
+  ]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+  const payload = { type: "subscription.created", data: { id: "sub_1" } };
+
+  assert.equal(
+    await repository.recordWebhookEvent({
+      id: "msg_1",
+      type: "subscription.created",
+      payload,
+    }),
+    true,
+  );
+  assert.equal(
+    await repository.recordWebhookEvent({
+      id: "msg_1",
+      type: "subscription.created",
+      payload,
+    }),
+    false,
+  );
+
+  assert.match(pool.calls[0].sql, /insert into dahka_billing\.webhook_events/);
+  assert.match(pool.calls[0].sql, /on conflict \(id\) do nothing/);
+  assert.deepEqual(pool.calls[0].params.slice(0, 2), ["msg_1", "subscription.created"]);
+  assert.deepEqual(JSON.parse(pool.calls[0].params[2]), payload);
+});
+
+test("upsertCustomer returns the persisted row", async () => {
+  const row = {
+    id: "cus_1",
+    email: "user@example.com",
+    provider: "polar",
+    provider_customer_id: "polar_cus_1",
+  };
+  const pool = makePool([{ rows: [row], rowCount: 1 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const result = await repository.upsertCustomer({
+    email: "user@example.com",
+    provider: "polar",
+    providerCustomerId: "polar_cus_1",
+  });
+
+  assert.deepEqual(result, row);
+  assert.match(pool.calls[0].sql, /on conflict \(provider, provider_customer_id\)/);
+  assert.deepEqual(pool.calls[0].params, ["user@example.com", "polar", "polar_cus_1"]);
+});
+
+test("upsertSubscription defaults optional fields to null", async () => {
+  const pool = makePool([{ rows: [{ id: "sub_row" }], rowCount: 1 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const result = await repository.upsertSubscription({
+    customerId: "cus_1",
+    provider: "polar",
+    providerSubscriptionId: "sub_1",
+    status: "active",
+  });
+
+  assert.deepEqual(result, { id: "sub_row" });
+  assert.deepEqual(pool.calls[0].params, [
+    "cus_1",
+    "polar",
+    "sub_1",
+    "active",
+    null,
+    null,
+  ]);
+});
+
+test("upsertLicenseKey defaults to a granted key", async () => {
+  const pool = makePool([{ rows: [{ id: "key_row" }], rowCount: 1 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  await repository.upsertLicenseKey({
+    customerId: "cus_1",
+    provider: "polar",
+    providerKeyId: "key_1",
+  });
+
+  assert.deepEqual(pool.calls[0].params, [
+    "cus_1",
+    "polar",
+    "key_1",
+    null,
+    "granted",
+    null,
+  ]);
+});
+
+test("getAccessByProviderCustomerId returns null without a customer", async () => {
+  const pool = makePool([{ rows: [], rowCount: 0 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  assert.equal(
+    await repository.getAccessByProviderCustomerId({
+      provider: "polar",
+      providerCustomerId: "missing",
+    }),
+    null,
+  );
+  assert.equal(pool.calls.length, 1);
+});
+
+test("getAccessByProviderCustomerId joins subscriptions and license keys", async () => {
+  const customer = {
+    id: "cus_1",
+    email: "user@example.com",
+    provider: "polar",
+    provider_customer_id: "polar_cus_1",
+  };
+  const pool = makePool([
+    { rows: [customer], rowCount: 1 },
+    { rows: [{ provider_subscription_id: "sub_1", status: "active" }] },
+    { rows: [{ provider_key_id: "key_1", status: "granted" }] },
+  ]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const access = await repository.getAccessByProviderCustomerId({
+    provider: "polar",
+    providerCustomerId: "polar_cus_1",
+  });
+
+  assert.deepEqual(access, {
+    customer,
+    subscriptions: [{ provider_subscription_id: "sub_1", status: "active" }],
+    licenseKeys: [{ provider_key_id: "key_1", status: "granted" }],
+  });
+  assert.equal(pool.calls.length, 3);
+  assert.match(pool.calls[1].sql, /from dahka_billing\.subscriptions/);
+  assert.match(pool.calls[2].sql, /from dahka_billing\.license_keys/);
+});
+
+test("repository surfaces database errors to the caller", async () => {
+  const pool = makePool([new Error("db down")]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  await assert.rejects(
+    () =>
+      repository.recordWebhookEvent({
+        id: "msg_1",
+        type: "unknown",
+        payload: {},
+      }),
+    /db down/,
+  );
+});

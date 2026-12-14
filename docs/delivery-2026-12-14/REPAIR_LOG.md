@@ -2,7 +2,8 @@
 
 Date : 2026-12-14T16:41Z
 Base : `main` = `df2dc339cf3138fd60646e73fe7de851bce07cda`
-Toutes les modifications sont **locales**, non poussées, non fusionnées.
+Branche : `repair/delivery-2026-12-14`, poussée sur `origin`, **PR #48** ouverte.
+Aucune fusion effectuée.
 
 ---
 

@@ -50,7 +50,7 @@ ci-dessous. Le reste est listé comme **BLOQUÉ** avec la commande exacte.
 | Rapport de sauvegarde | `docs/delivery-2026-12-14/BACKUP_REPORT.md` | **PRÉPARÉ** |
 | Livraison finale | `docs/delivery-2026-12-14/FINAL_DELIVERY.md` | **PRÉPARÉ** |
 
-Réparations appliquées (locales, non poussées) :
+Réparations appliquées (branche `repair/delivery-2026-12-14`, **PR #48**) :
 - `AGENTS.md` : version Next corrigée (16.5.1).
 - `docs/DEPLOYMENT.md` : état de release réactualisé.
 - `.github/workflows/uptime-monitor.yml` : surveillance de disponibilité ajoutée
@@ -74,9 +74,15 @@ Détail complet dans `BLOCKERS.md`.
 
 ## 5. PR en attente de décision
 
+- **#48** `docs(delivery): audit 2026-12-14…` : PR de cette livraison, ouverte sur
+  `main`. Checks CI **verts** : `test`, `e2e`, CodeQL, Vercel (preview).
 - **#41** `feat(billing): international plans, pricing, webhooks and invoices` :
   ouverte, `mergeable_state: clean`, 49 fichiers, checks `test`/`e2e`/CodeQL/Vercel
-  **verts**. **Non fusionnée** (règle : pas de fusion sans validation).
+  **verts**. Vérification indépendante sur `cf593e5` : **349 tests, 347 pass,
+  0 fail, 2 skipped**, lint/build/format/audit OK. Revue postée sur la PR
+  (signature HMAC timing-safe, idempotence, scoping factures). Une observation de
+  fiabilité non bloquante (webhook renvoie 200 même si la persistance échoue).
+  **Non fusionnée** (règle : pas de fusion sans validation).
 
 ## 6. Actions non effectuées par respect des règles absolues
 

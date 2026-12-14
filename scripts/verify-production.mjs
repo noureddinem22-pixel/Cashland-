@@ -139,6 +139,16 @@ record(
   `HTTP ${pricingEn.status}`,
 );
 
+const pricingAr = await request("/pricing", { headers: { cookie: "dahka_locale=ar" } });
+record(
+  "tarifs AR",
+  pricingAr.status === 200 &&
+    pricingAr.text.includes('lang="ar"') &&
+    pricingAr.text.includes('dir="rtl"') &&
+    pricingAr.text.includes("اختر خطتك"),
+  `HTTP ${pricingAr.status}, dir=${pricingAr.text.includes('dir="rtl"') ? "rtl" : "autre"}`,
+);
+
 const billing = await request("/api/billing/status");
 record(
   "facturation",

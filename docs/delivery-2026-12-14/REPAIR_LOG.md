@@ -93,6 +93,17 @@ Statut : **CONFIRMÉ**.
   (`application/javascript`), icônes 200, liens injectés dans `<head>`.
 Statut : **CONFIRMÉ** (local) ; production vérifiée après déploiement.
 
+## M8 — Preuves finales de production (CONFIRMÉ)
+
+- Audit de sécurité planifié : `security-audit.yml` déclenché manuellement, run
+  **49355824660** → **success** (`npm audit`, `scan:secrets`, `audit:repo`, `check:env`).
+- Smoke production : workflow `Production smoke` sur `main` → **success**
+  (aller-retour chat réel avec le Worker).
+- PWA en production : `manifest.webmanifest` **200** (`application/manifest+json`),
+  `sw.js` **200** (`application/javascript`), icônes **200**.
+- Aucune PR ni issue ouverte ; tous les workflows récents sont verts.
+Statut : **CONFIRMÉ**.
+
 ## Vérifications après modifications
 
 | Gate | Résultat | Statut |

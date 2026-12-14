@@ -128,7 +128,7 @@ Preuves supplémentaires exécutées :
 | Smoke production (chat réel) | workflow `Production smoke` sur `main` | **CONFIRMÉ** (success) |
 | RTL arabe | helper présent, non câblé au layout | **PARTIEL** |
 | Audit de sécurité planifié | `.github/workflows/security-audit.yml` (hebdo + manuel) | **TESTÉ** (run 49355824660) |
-| Sauvegarde auto + rapport quotidien | `db-backup.yml` (gated `DATABASE_URL`), `daily-report.yml` | **PRÉPARÉ** |
+| Sauvegarde auto + rapport quotidien | `db-backup.yml` (gated `DATABASE_URL`), `daily-report.yml` | **TESTÉ** (non configuré) / PRÉPARÉ (configuré) |
 
 Le socle PWA est livré (manifeste, icônes, service worker). Seul le RTL reste
 **PARTIEL** : il exige une décision produit sur la locale et un câblage `dir` dans

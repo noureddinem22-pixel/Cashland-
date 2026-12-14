@@ -1,9 +1,7 @@
 import { randomUUID } from "node:crypto";
-import {
-  ACTIVE_SUBSCRIPTION_STATUSES,
-  getBillingConfig,
-} from "../../../../lib/billing/config.js";
+import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
+import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
 import { verifyLicense } from "../../../../lib/billing/license.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
@@ -75,12 +73,20 @@ export async function POST(request) {
     const subscription = await provider.retrieveSubscription({
       subscriptionId: decoded.subscriptionId,
     });
-    const currentPeriodEnd = provider.subscriptionPeriodEnd(subscription);
-    if (
-      !ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) ||
-      !currentPeriodEnd ||
-      currentPeriodEnd <= Date.now()
-    ) {
+    const metadata = subscription?.metadata || {};
+    const entitlement = deriveEntitlement({
+      subscription,
+      plan: metadata.plan || "pro",
+      product: metadata.product || "dahka-chat",
+      interval: metadata.interval,
+      currency: metadata.currency || subscription?.currency,
+      country: metadata.country,
+      periodEnd: provider.subscriptionPeriodEnd(subscription),
+      now: Date.now(),
+      graceDays: config.graceDays,
+    });
+    entitlement.subscriptionId ||= decoded.subscriptionId;
+    if (entitlement.plan === "free") {
       return jsonError(
         "Cet abonnement n'est plus actif.",
         403,
@@ -89,22 +95,28 @@ export async function POST(request) {
       );
     }
 
+    const customerId =
+      provider.subscriptionCustomerId(subscription) ||
+      entitlement.customerId ||
+      null;
     const response = jsonOk({
-      plan: "pro",
-      status: subscription.status,
-      currentPeriodEnd,
+      plan: entitlement.plan,
+      status: entitlement.status,
+      currentPeriodEnd: entitlement.currentPeriodEnd,
+      trialEnd: entitlement.trialEnd,
+      graceUntil: entitlement.graceUntil,
+      cancelAtPeriodEnd: entitlement.cancelAtPeriodEnd,
+      interval: entitlement.interval,
+      currency: entitlement.currency,
+      country: entitlement.country,
+      features: entitlement.features,
+      limits: entitlement.limits,
       requestId,
     });
     response.headers.append(
       "Set-Cookie",
       entitlementCookie(
-        {
-          subscriptionId: decoded.subscriptionId,
-          customerId: provider.subscriptionCustomerId(subscription) || null,
-          plan: "pro",
-          status: subscription.status,
-          currentPeriodEnd,
-        },
+        { ...entitlement, customerId },
         config.entitlementSecret
       )
     );

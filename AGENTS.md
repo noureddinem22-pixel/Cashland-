@@ -117,8 +117,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   202 with `duplicate: true`; a store failure returns 503 so the provider retries.
 - No RLS policies are defined on purpose: only the server role (schema owner) reads
   these tables. Never expose them through the Supabase anon key.
-- Projection to `customers` / `subscriptions` / `license_keys` and access recovery are
-  not implemented yet; do not claim they exist.
+- Webhook events project into `customers` / `subscriptions` / `license_keys` through
+  `lib/accounts/projection.js`. Access recovery by e-mail is still not implemented;
+  do not claim it exists.
 
 ## Legal pages
 
@@ -133,22 +134,49 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   configured plus a 32+ char `BILLING_COOKIE_SECRET`. `/pricing` explains the state;
   checkout returns `BILLING_NOT_CONFIGURED` until then.
 - `BILLING_PROVIDER` selects `stripe` (default) or `polar`. Polar is the merchant of
-  record for Algerian payouts; it uses `POLAR_ACCESS_TOKEN`, the two
-  `POLAR_PRODUCT_PRO_*` IDs and `POLAR_API_BASE`. `lib/billing/provider.js` dispatches
-  checkout, return, status, activate and portal without changing the routes.
+  record for Algerian payouts; it uses `POLAR_ACCESS_TOKEN`, the default
+  `POLAR_PRODUCT_PRO_<INTERVAL>` IDs, optional per-currency
+  `POLAR_PRODUCT_PRO_<INTERVAL>_<CUR>` IDs and `POLAR_API_BASE`.
+  `lib/billing/provider.js` dispatches checkout, return, status, activate and portal
+  without changing the routes.
 - Polar checkout redirects with `checkout_id`; Stripe uses `session_id`. Polar
   subscriptions return an ISO `current_period_end`; Stripe returns epoch seconds.
-  Do not mix the two parsers.
+  Routes pass a normalized `periodEnd` to the lifecycle helper.
 - `/api/billing/webhook` verifies Polar Standard Webhooks signatures
   (`webhook-id`, `webhook-timestamp`, `webhook-signature`) and needs
   `POLAR_WEBHOOK_SECRET`. It is an audit trail until accounts and a database exist.
-- `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota and a server-side
-  Pro cap (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing
-  cookies resets only the free quota; keep the Worker rate limiter as the hard limit.
-- Entitlements are signed HttpOnly cookies; the provider stays the source of truth
-  through `/api/billing/status`. Never trust a client-provided plan.
-- Displayed prices are env values; the charged amount comes from the Stripe price or
-  Polar product IDs, so keep both in sync.
+- `/api/billing/invoices` is Stripe-only. For Polar, the UI sends users to the
+  provider portal instead.
+- `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota
+  (`FREE_DAILY_MESSAGES`, default 5) and a server-side Pro cap
+  (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing cookies
+  resets only the free quota; keep the Worker rate limiter as the hard limit.
+- Entitlements are signed HttpOnly cookies (v1 and v2); the provider stays the
+  source of truth through `/api/billing/status`. Never trust a client-provided plan.
+- Plan features and limits live in `lib/billing/plans.js`. Entitlements carry them
+  for convenience, but verification always re-derives them from the plan catalogue.
+- Displayed prices are local price points in `lib/billing/pricing.js`, not live FX
+  conversions. The charged amount comes from Stripe price IDs or Polar product IDs;
+  add `STRIPE_PRICE_PRO_<INTERVAL>_<CUR>` or `POLAR_PRODUCT_PRO_<INTERVAL>_<CUR>` for
+  each currency actually sold. Never invent a conversion or charge a local amount
+  without a matching provider price.
+- `BILLING_TRIAL_DAYS` adds a provider trial. `BILLING_GRACE_DAYS` keeps `past_due`
+  access alive after a failed payment; after the grace window the entitlement is free.
+- `/api/billing/webhooks` verifies the Stripe HMAC signature and uses Upstash
+  `SET NX EX` for idempotence. `/api/billing/webhook` verifies Polar Standard
+  Webhooks signatures. When `ACCOUNTS_ENABLED=true` and `DATABASE_URL` are set,
+  both persist the raw event to `dahka_billing.webhook_events` and project it into
+  `customers` / `subscriptions` / `license_keys`. Projection is best effort: a
+  database outage is logged and never turns a valid delivery into a retry loop.
+  Neither route replaces `/status` as source of truth.
+- `/api/billing/status` falls back to the durable subscription row when the
+  provider cannot be reached, and only grants the plan carried by the signed
+  cookie. Never grant a higher plan from the database.
+- Paid chat limits come from the entitlement plan: Pro stays overridable through
+  `PRO_DAILY_MESSAGES`, Business uses its 500/day plan limit, and Enterprise has no
+  application cap (`null`), leaving the Worker limiter as the only hard limit.
+- `/api/billing/invoices` lists the customer's Stripe invoices and requires an active
+  entitlement with a `customerId`.
 - Pro access travels as a signed license key (`DAHKA-...`) tied to the subscription.
   Users paste it on another device; `/api/billing/activate` re-checks the provider
   before granting access. Treat the key as a bearer token and never post it publicly.
@@ -158,8 +186,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Stripe requires the merchant entity to be in a supported country; Algeria is not in
   Stripe's country list. Do not enable `BILLING_ENABLED` for production until the
   provider account country and tax settings are confirmed.
-- There is no hard Pro fair-use cap yet. A heavy Pro user can exceed the subscription
-  margin; define a server-side cap before marketing "unlimited".
+- The Pro daily cap (`PRO_DAILY_MESSAGES`) depends on Upstash; without it the Worker
+  remains the hard limit. Do not market "unlimited" without a configured cap.
+- International rollout, tax and MoR decisions are documented in
+  `docs/MONETIZATION_INTERNATIONAL.md`; keep that file aligned with code changes.
 
 ## Testing
 

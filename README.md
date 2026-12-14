@@ -47,13 +47,23 @@ The app runs on http://localhost:3000.
 | `STRIPE_SECRET_KEY`        | When Stripe on  | Stripe secret key (server-side only).                           |
 | `STRIPE_PRICE_PRO_MONTHLY` | When Stripe on  | Stripe recurring price ID for the monthly plan.                 |
 | `STRIPE_PRICE_PRO_YEARLY`  | When Stripe on  | Stripe recurring price ID for the yearly plan.                  |
+| `STRIPE_PRICE_PRO_MONTHLY_<CUR>` | For that currency | Local-currency monthly price ID (e.g. `_USD`).            |
+| `STRIPE_PRICE_PRO_YEARLY_<CUR>`  | For that currency | Local-currency yearly price ID.                           |
+| `STRIPE_WEBHOOK_SECRET`    | When Stripe webhooks on | Stripe signing secret for `/api/billing/webhooks`.      |
 | `POLAR_ACCESS_TOKEN`       | When Polar on   | Polar organization access token (server-side only).             |
 | `POLAR_PRODUCT_PRO_MONTHLY`| When Polar on   | Polar product ID for the monthly plan.                          |
 | `POLAR_PRODUCT_PRO_YEARLY` | When Polar on   | Polar product ID for the yearly plan.                           |
+| `POLAR_PRODUCT_PRO_MONTHLY_<CUR>` | For that currency | Local-currency Polar product ID.                         |
+| `POLAR_PRODUCT_PRO_YEARLY_<CUR>`  | For that currency | Local-currency Polar product ID.                          |
 | `POLAR_API_BASE`           | No              | Polar API base (default `https://api.polar.sh`; use sandbox).   |
-| `POLAR_WEBHOOK_SECRET`     | No              | `whsec_...` secret for `/api/billing/webhook` signature checks. |
+| `POLAR_WEBHOOK_SECRET`     | When Polar webhooks on | `whsec_...` secret for `/api/billing/webhook`.           |
 | `BILLING_COOKIE_SECRET`    | When billing on | 32+ character HMAC secret for entitlements, quota and licenses. |
-| `BILLING_CURRENCY`         | No              | ISO currency used for display (default `eur`).                  |
+| `BILLING_CURRENCY`         | No              | Default ISO currency (default `eur`).                           |
+| `BILLING_DEFAULT_COUNTRY`  | No              | Country fallback (default `FR`).                                |
+| `BILLING_DEFAULT_LOCALE`   | No              | Locale fallback (default `fr-FR`).                              |
+| `BILLING_TRIAL_DAYS`       | No              | Free-trial days (default `0`).                                  |
+| `BILLING_GRACE_DAYS`       | No              | Dunning grace days after `past_due` (default `3`).              |
+| `BILLING_SALES_EMAIL`      | No              | Contact address for Business / Enterprise.                      |
 | `BILLING_PRO_MONTHLY_AMOUNT` | No            | Displayed monthly amount in minor units (default `999`).        |
 | `BILLING_PRO_YEARLY_AMOUNT`  | No            | Displayed yearly amount in minor units (default `9900`).        |
 | `FREE_DAILY_MESSAGES`      | No              | Free messages per UTC day when enforcement is on (default `5`).|
@@ -62,6 +72,8 @@ The app runs on http://localhost:3000.
 | `UPSTASH_REDIS_REST_TOKEN` | No              | Upstash Redis REST token for the server-side Pro counter.       |
 | `BILLING_SITE_URL`         | No              | Public site URL used for billing redirects.                      |
 | `STRIPE_AUTOMATIC_TAX`     | No              | Set to `true` to enable Stripe Tax on checkout.                 |
+| `STRIPE_TAX_ID_COLLECTION` | No              | Collect VAT / tax IDs on checkout (default `true`).             |
+| `STRIPE_BILLING_ADDRESS_COLLECTION` | No     | `required` by default; needed for tax calculation.              |
 
 When `DAHKA_WORKER_URL` is unset, the production worker URL in `lib/config.js` is used.
 Preview deployments use that live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set;
@@ -69,9 +81,12 @@ Preview deployments use that live Worker unless `DAHKA_PREVIEW_WORKER_URL` is se
 production. The Pro cap is enforced server-side through Upstash; without the two
 Upstash variables it degrades open and the Worker rate limiter remains the hard limit.
 Copy `.env.example` to `.env.local` to override values locally. Displayed amounts are
-decoration only: the amount actually charged is the Stripe price object, so keep both
-in sync. Stripe requires a merchant account in a supported country (Algeria is not
-currently supported by Stripe).
+local price points, not live FX conversions: the amount actually charged is the
+selected provider's price object (Stripe price or Polar product), so keep both in
+sync. Stripe requires a merchant account in a supported country (Algeria is not
+currently supported by Stripe); Polar is the merchant-of-record option. The full
+international monetization plan, tax checklist and go-live matrix are in
+[`docs/MONETIZATION_INTERNATIONAL.md`](docs/MONETIZATION_INTERNATIONAL.md).
 
 ## Scripts
 
@@ -164,7 +179,7 @@ its own environment variables.
 - The chat API rejects cross-origin browser requests and non-JSON bodies.
 - JSON request bodies are capped (32 KB chat, 16 KB billing) and malformed cookies are
   treated as absent instead of raising a 500.
-- Entitlements and quotas are HMAC-signed HttpOnly cookies. Stripe remains the source
-  of truth; `GET /api/billing/status` re-checks the subscription.
+- Entitlements and quotas are HMAC-signed HttpOnly cookies. The selected provider
+  remains the source of truth; `GET /api/billing/status` re-checks the subscription.
 - The free quota is per-browser and can be reset by clearing cookies. Keep the
   Cloudflare Worker rate limiter as the hard limit.

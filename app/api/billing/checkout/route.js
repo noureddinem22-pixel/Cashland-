@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { PolarError } from "../../../../lib/billing/polar.js";
+import { resolvePricingContext } from "../../../../lib/billing/pricing.js";
 import { StripeError } from "../../../../lib/billing/stripe.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
@@ -57,17 +58,69 @@ export async function POST(request) {
     );
   }
 
+  const plan = typeof body?.plan === "string" ? body.plan : "pro";
+  if (plan !== "pro") {
+    return jsonError(
+      "Cette formule n'est pas disponible au paiement en ligne.",
+      400,
+      requestId,
+      "PLAN_NOT_AVAILABLE"
+    );
+  }
+
+  const pricing = resolvePricingContext({
+    headers: request.headers,
+    cookies: request.headers.get("cookie"),
+    env: process.env,
+    provider: config.provider,
+    plan,
+    interval,
+    requestedCurrency: body?.currency,
+    country: body?.country,
+  });
+  const priceId = pricing.priceId || config.prices[interval];
+  if (!priceId) {
+    return jsonError(
+      "Aucun tarif n'est configuré pour cette devise.",
+      503,
+      requestId,
+      "PRICE_NOT_CONFIGURED",
+      {
+        currency: pricing.currency,
+        chargeCurrency: pricing.chargeCurrency,
+      }
+    );
+  }
+
   try {
     const provider = getBillingProvider(config);
     const session = await provider.createCheckoutSession({
-      priceId: config.prices[interval],
+      priceId,
       interval,
       siteUrl: config.siteUrl,
+      ...(config.provider === "stripe"
+        ? {
+            plan,
+            currency: pricing.chargeCurrency,
+            country: pricing.country,
+            product: "dahka-chat",
+            trialDays: config.trialDays,
+            taxIdCollection: config.taxIdCollection,
+            billingAddressCollection: config.billingAddressCollection,
+          }
+        : {}),
     });
     if (typeof session?.url !== "string") {
       throw new Error("Missing checkout URL");
     }
-    return jsonOk({ url: session.url, requestId });
+    return jsonOk({
+      url: session.url,
+      requestId,
+      provider: config.provider,
+      currency: pricing.chargeCurrency,
+      country: pricing.country,
+      fallback: pricing.fallback,
+    });
   } catch (error) {
     const known = error instanceof StripeError || error instanceof PolarError;
     console.error("billing checkout failed", requestId, {

@@ -31,6 +31,9 @@ interdisent tout accès hors du rôle serveur.
 ## Webhook
 
 `lib/billing/webhook-handler.js` vérifie la signature Standard Webhooks, puis :
+`app/api/billing/webhooks/route.js` fait de même pour Stripe et écrit dans la même
+table `webhook_events` (clé primaire = identifiant d'événement Stripe) quand les
+comptes sont activés.
 
 | Situation                  | Réponse                                    |
 | -------------------------- | ------------------------------------------ |
@@ -38,19 +41,45 @@ interdisent tout accès hors du rôle serveur.
 | Corps trop grand (> 64 Ko) | `413 REQUEST_TOO_LARGE`                    |
 | JSON invalide              | `400 INVALID_JSON`                         |
 | Comptes désactivés         | `202 { received: true }`                   |
-| Événement enregistré       | `202 { received: true, duplicate: false }` |
-| Livraison déjà vue         | `202 { received: true, duplicate: true }`  |
+| Événement enregistré       | `202 { received: true, duplicate: false, projected }` |
+| Livraison déjà vue         | `202 { received: true, duplicate: true, projected }`  |
 | Base indisponible          | `503 WEBHOOK_STORE_UNAVAILABLE`            |
 
 Le `503` provoque une nouvelle livraison côté fournisseur ; l'insertion est idempotente
-sur `webhook-id`. Aucun nom d'événement n'est interprété : l'événement brut est stocké
-tel quel, la projection sera ajoutée après capture de charges utiles réelles.
+sur `webhook-id`. Côté Stripe, l'événement vérifié est stocké de la même façon ; une
+panne de base est journalisée sans faire échouer la livraison.
+
+## Projection
+
+`lib/accounts/projection.js` traduit un événement vérifié en lignes durables :
+
+| Événement Stripe | Effet |
+| ---------------- | ----- |
+| `checkout.session.completed` | `customers` (e-mail + identifiant client) |
+| `customer.subscription.*` | `customers` puis `subscriptions` (statut, prix, fin de période) |
+| `invoice.paid` | statut `active` et fin de période |
+| `invoice.payment_failed` | statut `past_due`, période conservée |
+
+Côté Polar : `subscription.*`, `order.paid` et `benefit_grant.*`. Une clé de licence
+n'est stockée que sous forme de préfixe de 12 caractères, jamais en clair.
+
+La projection est **best effort** : un échec est journalisé et ne transforme jamais
+une livraison valide en boucle de retry. Elle n'écrase pas le fournisseur comme
+source de vérité.
+
+## Repli durable
+
+Quand `/api/billing/status` ne peut pas joindre le fournisseur, il lit
+`subscriptions` (statut actif et fin de période future) pour maintenir l'accès d'un
+client payant. Le plan accordé est celui du cookie signé, jamais un plan supérieur.
+Un cookie expiré ou une ligne annulée ne donnent aucun accès.
 
 ## Ce qui n'est pas encore fait
 
-- Projection des événements vers `customers` / `subscriptions` / `license_keys`.
 - Récupération d'accès par e-mail.
 - Authentification et espace client.
+- Rapprochement automatique entre lignes durables et fournisseur (le repli ne
+  s'applique qu'en panne de vérification).
 
 ## Tests
 

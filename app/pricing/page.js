@@ -1,7 +1,17 @@
 import Link from "next/link";
+import { cookies, headers } from "next/headers";
 import { getBillingConfig } from "../../lib/billing/config.js";
-import { formatAmount } from "../../lib/billing/format.js";
+import { getPlan } from "../../lib/billing/plans.js";
+import {
+  listDisplayCurrencies,
+  resolvePricingContext,
+} from "../../lib/billing/pricing.js";
+import {
+  pricingDirection,
+  pricingMessages,
+} from "../../lib/billing/messages.js";
 import CheckoutButton from "./checkout-button.js";
+import CurrencySelector from "./currency-selector.js";
 import LicensePanel from "./license-panel.js";
 
 export const dynamic = "force-dynamic";
@@ -11,90 +21,193 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function PricingPage() {
+function formatTemplate(template, values) {
+  return Object.entries(values).reduce(
+    (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
+    template
+  );
+}
+
+export default async function PricingPage() {
+  const [requestHeaders, requestCookies] = await Promise.all([
+    headers(),
+    cookies(),
+  ]);
   const config = getBillingConfig();
+  const monthly = resolvePricingContext({
+    headers: requestHeaders,
+    cookies: requestCookies,
+    env: process.env,
+    provider: config.provider,
+    plan: "pro",
+    interval: "monthly",
+  });
+  const yearly = resolvePricingContext({
+    headers: requestHeaders,
+    cookies: requestCookies,
+    env: process.env,
+    provider: config.provider,
+    plan: "pro",
+    interval: "yearly",
+  });
+  const messages = pricingMessages(monthly.locale);
+  const dir = pricingDirection(monthly.locale);
+  const chargeCurrency = monthly.chargeCurrency.toUpperCase();
+  const freeMessages = formatTemplate(messages.freeMessages, {
+    count: config.freeDailyMessages,
+  });
+  const proPrice = config.enabled
+    ? monthly.formatted || messages.noPrice
+    : messages.noPrice;
+  const yearlyPrice = config.enabled
+    ? yearly.formatted || messages.noPrice
+    : messages.noPrice;
+  const taxes = formatTemplate(messages.taxes, { currency: chargeCurrency });
+  const fallbackNote = monthly.fallback
+    ? formatTemplate(messages.fallbackNote, { currency: chargeCurrency })
+    : "";
+  const businessSeats = formatTemplate(messages.teamSeats, {
+    count: getPlan("business").limits.seats,
+  });
+  const checkoutAvailable =
+    monthly.checkoutAvailable && yearly.checkoutAvailable;
+  const securePayment = formatTemplate(messages.securePayment, {
+    provider: config.provider === "polar" ? "Polar" : "Stripe",
+  });
 
   return (
-    <main className="shell pricing">
+    <main className="shell pricing" dir={dir}>
       <header className="top">
         <Link className="brand" href="/">
           DAHKA + AI
         </Link>
-        <span className="pill">Tarifs</span>
+        <div className="currency-row">
+          <span className="muted">{messages.currency}</span>
+          <CurrencySelector
+            currency={monthly.currency}
+            currencies={listDisplayCurrencies()}
+            label={messages.currency}
+          />
+        </div>
       </header>
 
       <section className="hero">
-        <p className="eyebrow">ABONNEMENT</p>
-        <h1>Choisissez votre formule</h1>
-        <p className="muted">
-          Commencez gratuitement. Passez à Pro quand vous en avez besoin.
-        </p>
+        <p className="eyebrow">{messages.eyebrow}</p>
+        <h1>{messages.title}</h1>
+        <p className="muted">{messages.subtitle}</p>
       </section>
 
       <section className="plans">
         <article className="plan">
-          <h2>Gratuit</h2>
-          <p className="price">0 €</p>
+          <h2>{messages.free}</h2>
+          <p className="price">0</p>
           <ul>
-            <li>
-              {config.enforcement
-                ? `${config.freeDailyMessages} messages par jour`
-                : "Accès gratuit dans la limite du service"}
-            </li>
-            <li>Français et darija algérienne</li>
-            <li>Sans carte bancaire</li>
+            <li>{freeMessages}</li>
+            <li>{messages.languages}</li>
+            <li>{messages.noCard}</li>
           </ul>
           <Link className="plan-cta secondary" href="/">
-            Continuer
+            {messages.freePlanCta}
           </Link>
         </article>
 
         <article className="plan featured">
-          <h2>Pro</h2>
+          <h2>{messages.pro}</h2>
           {config.enabled ? (
             <>
               <p className="price">
-                {formatAmount(config.amounts.monthly, config.currency)}
-                <span> / mois</span>
+                {proPrice}
+                <span> {messages.perMonth}</span>
               </p>
               <p className="muted">
-                ou {formatAmount(config.amounts.yearly, config.currency)} par an
+                {yearlyPrice} {messages.perYear}
               </p>
             </>
           ) : (
-            <p className="price">Tarif à venir</p>
+            <p className="price">{messages.noPrice}</p>
           )}
           <ul>
-            <li>Messages illimités dans la limite d&apos;un usage raisonnable</li>
-            <li>Français et darija algérienne</li>
-            <li>Clé d&apos;activation pour vos autres appareils</li>
-            <li>
-              Paiement sécurisé par{" "}
-              {config.provider === "polar" ? "Polar" : "Stripe"}
-            </li>
+            <li>{messages.proMessages}</li>
+            <li>{messages.languages}</li>
+            <li>{messages.activationKey}</li>
+            <li>{securePayment}</li>
           </ul>
-          {config.ready ? (
+          {config.ready && checkoutAvailable ? (
             <div className="plan-actions">
-              <CheckoutButton interval="monthly">
-                S&apos;abonner au mensuel
+              <CheckoutButton
+                interval="monthly"
+                currency={monthly.chargeCurrency}
+                country={monthly.country}
+              >
+                {messages.subscribeMonthly}
               </CheckoutButton>
-              <CheckoutButton interval="yearly" secondary>
-                Choisir l&apos;annuel
+              <CheckoutButton
+                interval="yearly"
+                currency={monthly.chargeCurrency}
+                country={monthly.country}
+                secondary
+              >
+                {messages.subscribeYearly}
               </CheckoutButton>
             </div>
           ) : (
-            <p className="notice">Le paiement sera disponible prochainement.</p>
+            <p className="notice">{messages.comingSoon}</p>
+          )}
+        </article>
+
+        <article className="plan">
+          <h2>{messages.business}</h2>
+          <p className="price">{messages.contactSales}</p>
+          <p className="muted">{messages.businessDescription}</p>
+          <ul>
+            <li>{businessSeats}</li>
+            <li>{messages.apiAccess}</li>
+            <li>{messages.prioritySupport}</li>
+          </ul>
+          {config.salesEmail ? (
+            <a
+              className="plan-cta secondary"
+              href={`mailto:${config.salesEmail}?subject=DAHKA%20Business`}
+            >
+              {messages.contactSales}
+            </a>
+          ) : (
+            <p className="notice">{messages.comingSoon}</p>
+          )}
+        </article>
+
+        <article className="plan">
+          <h2>{messages.enterprise}</h2>
+          <p className="price">{messages.contactSales}</p>
+          <p className="muted">{messages.enterpriseDescription}</p>
+          <ul>
+            <li>{messages.apiAccess}</li>
+            <li>{messages.prioritySupport}</li>
+            <li>{messages.languages}</li>
+          </ul>
+          {config.salesEmail ? (
+            <a
+              className="plan-cta secondary"
+              href={`mailto:${config.salesEmail}?subject=DAHKA%20Enterprise`}
+            >
+              {messages.contactSales}
+            </a>
+          ) : (
+            <p className="notice">{messages.comingSoon}</p>
           )}
         </article>
       </section>
 
-      <LicensePanel enabled={config.ready} />
+      <LicensePanel
+        enabled={config.ready}
+        invoicesEnabled={config.provider === "stripe"}
+      />
 
       <footer className="foot">
-        Prix en {config.currency.toUpperCase()}. Taxes applicables selon votre
-        pays.{" "}
+        {taxes}
+        {fallbackNote ? ` ${fallbackNote}` : ""} {messages.legalNote}{" "}
         <Link className="foot-link" href="/">
-          Retour au chat
+          {messages.freePlanCta}
         </Link>
       </footer>
     </main>

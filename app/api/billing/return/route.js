@@ -1,8 +1,6 @@
-import {
-  ACTIVE_SUBSCRIPTION_STATUSES,
-  getBillingConfig,
-} from "../../../../lib/billing/config.js";
+import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
+import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 
 export const runtime = "nodejs";
@@ -44,29 +42,32 @@ export async function GET(request) {
     }
 
     const subscription = await provider.retrieveSubscription({ subscriptionId });
-    const currentPeriodEnd = provider.subscriptionPeriodEnd(subscription);
-    if (
-      !ACTIVE_SUBSCRIPTION_STATUSES.has(subscription?.status) ||
-      !currentPeriodEnd ||
-      currentPeriodEnd <= Date.now()
-    ) {
-      return redirect(config.siteUrl, "/pricing?checkout=inactive");
-    }
-
     const customerId =
       provider.checkoutCustomerId(session) ||
       provider.subscriptionCustomerId(subscription);
-    const cookie = entitlementCookie(
-      {
-        customerId,
-        subscriptionId,
-        plan: "pro",
-        status: subscription.status,
-        currentPeriodEnd,
+    const metadata = {
+      ...(subscription?.metadata || {}),
+      ...(session?.metadata || {}),
+    };
+    const entitlement = deriveEntitlement({
+      subscription: {
+        ...subscription,
+        customer: customerId || subscription?.customer || subscription?.customer_id,
       },
-      config.entitlementSecret
-    );
+      plan: metadata.plan || "pro",
+      product: metadata.product || "dahka-chat",
+      interval: metadata.interval,
+      currency: metadata.currency || subscription?.currency,
+      country: metadata.country,
+      periodEnd: provider.subscriptionPeriodEnd(subscription),
+      now: Date.now(),
+      graceDays: config.graceDays,
+    });
+    if (entitlement.plan === "free" || !entitlement.subscriptionId) {
+      return redirect(config.siteUrl, "/pricing?checkout=inactive");
+    }
 
+    const cookie = entitlementCookie(entitlement, config.entitlementSecret);
     return redirect(config.siteUrl, "/pricing?billing=success", cookie);
   } catch (error) {
     console.error(

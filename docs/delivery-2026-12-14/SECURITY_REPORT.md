@@ -16,7 +16,8 @@ testables faute d'accès sont marqués **BLOQUÉ** / **INCONNU**.
 | Vulnérabilités dépendances | `npm audit --audit-level=high` | **0 vulnérabilité** | **TESTÉ** |
 | Audit configuration dépôt | `npm run audit:repo` | 16/16 PASS (dont CSP et HSTS non dupliqué) | **TESTÉ** |
 | Analyse statique | CodeQL `javascript-typescript` | run récent `success` | **CONFIRMÉ** (CI) |
-| En-têtes HTTP | `next.config.mjs` | nosniff, DENY frame, Referrer, COOP, CORP, Permissions-Policy, CSP en prod | **CONFIRMÉ** |
+| En-têtes HTTP | `next.config.mjs` + vérification live prod | CSP, HSTS preload, COOP, CORP, Permissions-Policy, Referrer-Policy, nosniff, X-Frame-Options DENY | **TESTÉ** |
+| Audit de sécurité planifié | `.github/workflows/security-audit.yml` (hebdomadaire + manuel) | `npm audit` + `scan:secrets` + `audit:repo` + `check:env` | **PRÉPARÉ** |
 | HSTS | Géré par Vercel, non dupliqué | conforme | **CONFIRMÉ** |
 | Secrets dans l'environnement | scan des variables | aucun secret applicatif exposé | **CONFIRMÉ** |
 
@@ -29,9 +30,9 @@ testables faute d'accès sont marqués **BLOQUÉ** / **INCONNU**.
 | Cookies | `lib/cookies.js` renvoie `null` sur échappement invalide (pas de 500) | Bon |
 | Webhook Polar | HMAC-SHA256 Standard Webhooks, tolérance 300 s, comparaison `timingSafeEqual`, multi-signatures `v1` | Bon |
 | Idempotence webhook | `insert ... on conflict (id) do nothing` sur `webhook-id` | Bon |
-| Échec de stockage webhook | renvoie 503 pour provoquer un retry du fournisseur | Bon |
+| Échec de stockage webhook | Polar : 503 (retry fournisseur) ; Stripe (PR #41) : fail-open 200 documenté par test (`billing-webhook-store.test.js`), fournisseur = source de vérité | Bon |
 | Jeton interne AI Core | `Bearer` + `timingSafeEqual`, **échec fermé** si jeton absent | Bon |
-| RLS PostgreSQL | `ENABLE` + `FORCE ROW LEVEL SECURITY` sur 7 tables `dahka.*`, policies `*_isolation` | Bon (non exécuté sans base) |
+| RLS PostgreSQL | `ENABLE` + `FORCE ROW LEVEL SECURITY` sur 7 tables `dahka.*`, policies `*_isolation` | **TESTÉ** sur PostgreSQL 17 local (isolation inter-tenant) |
 | Droits de licence Pro | cookies signés HttpOnly, re-vérification fournisseur via `/api/billing/status` | Bon |
 | Clé de licence | traitée comme bearer token, jamais journalisée | Bon |
 | Agent CLI | lecture seule, liste blanche de commandes, secrets masqués, non exposé par HTTP | Bon |

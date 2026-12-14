@@ -78,10 +78,35 @@ npm audit --audit-level=high
 npm run build
 ```
 
-## 6. Verdict
+## 7. Performance (production, lecture seule)
+
+| Endpoint | n | p50 | p95 | max | échecs |
+| --- | --- | --- | --- | --- | --- |
+| `/api/health` | 20 | 156 ms | 292 ms | 335 ms | 0 |
+| `/pricing` | 10 | 70 ms | 84 ms | 84 ms | 0 |
+
+Statut : **CONFIRMÉ** (échantillon léger, endpoints read-only, aucun chat sollicité).
+
+## 8. Mobile / PWA / internationalisation — écarts constatés
+
+| Point | État | Statut |
+| --- | --- | --- |
+| Viewport responsive | `<meta name="viewport" content="width=device-width, initial-scale=1">` | **CONFIRMÉ** |
+| theme-color / color-scheme | `#08111f`, `dark` | **CONFIRMÉ** |
+| Manifeste PWA | `/manifest.webmanifest` → **404** | **ABSENT** |
+| Service worker | aucun | **ABSENT** |
+| Icônes d'application | aucune (`app/icon*`, `public/`) | **ABSENT** |
+| RTL arabe | helper `locale→rtl` dans `lib/billing/messages.js`, non câblé au layout (`<html lang="fr">`, pas de `dir`) | **PARTIEL** |
+
+L'application est responsive mais **non installable en PWA**. À prévoir (hors
+périmètre sans ressources de marque) : `app/manifest.js`, icônes 192/512, service
+worker, puis `dir="rtl"` selon la locale.
+
+## 9. Verdict
 
 - **GO technique** : toutes les gates exécutables passent, couverture au-dessus
   des seuils, 0 vulnérabilité.
-- **CONFIRMÉ** : RLS/migrations exécutés sur PostgreSQL 17 local.
-- **BLOQUÉ** : Android/Termux et performance (non outillés dans cet
-  environnement), staging (accès absent).
+- **CONFIRMÉ** : RLS/migrations (PostgreSQL 17 local), performance read-only,
+  en-têtes de sécurité, sauvegarde/restauration.
+- **ABSENT / PARTIEL** : PWA (manifeste, service worker, icônes), RTL.
+- **BLOQUÉ** : Android/Termux sur appareil réel, staging (accès absent).

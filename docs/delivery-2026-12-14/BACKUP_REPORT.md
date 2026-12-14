@@ -20,11 +20,11 @@ Règle : aucune donnée existante n'est écrasée ; aucune opération destructiv
 | Actif | État | Statut |
 | --- | --- | --- |
 | Base de données de production | Aucune base applicative en production | **CONFIRMÉ** |
-| Base AI Core / facturation | Non provisionnée (tests RLS sautés) | **BLOQUÉ** (B7) |
+| Base AI Core / facturation | Provisionnée localement pour les tests (RLS + migration) | **CONFIRMÉ** (local) |
 | Données Supabase | Accès refusé (401) | **INCONNU** |
-| Sauvegardes automatiques planifiées | Aucun workflow de sauvegarde | **ABSENT** |
+| Sauvegardes automatiques planifiées | Aucun workflow de sauvegarde (nécessite une base + secrets) | **ABSENT** |
 
-## 3. Procédure de sauvegarde recommandée (préparée, non exécutée)
+## 3. Procédures de sauvegarde (3.1 recommandée ; 3.2–3.3 validées en local)
 
 ### 3.1 Snapshot git avant toute modification
 ```bash
@@ -45,17 +45,30 @@ pg_restore --no-owner --dbname dahka_restore_test "dahka-YYYYMMDD.dump"
 npm run test:rls   # avec DATABASE_URL pointant sur dahka_restore_test
 ```
 
-## 4. État des sauvegardes pendant cette session
+## 4. Test de restauration réellement exécuté (PostgreSQL 17 local)
 
-- Aucune sauvegarde de base n'a été créée (pas de base, pas de `DATABASE_URL`).
-- Aucune donnée n'a été supprimée ni écrasée.
-- Les modifications de cette session sont **locales et non commitées** ; l'état
-  d'origine est intact dans `git` (`git status` reflète uniquement les fichiers
-  ajoutés/modifiés listés dans `REPAIR_LOG.md`).
+Sur la base locale éphémère `dahka_test` (migration `0001` appliquée) :
 
-## 5. Verdict
+```bash
+pg_dump -h 127.0.0.1 -U postgres -Fc -f /tmp/dahka_backup.dump dahka_test
+createdb dahka_restore_test
+pg_restore -h 127.0.0.1 -U postgres -d dahka_restore_test /tmp/dahka_backup.dump
+```
+
+Résultats : dump **29 Ko**, `pg_restore` **OK**, **8/8** tables `dahka.*`
+restaurées (`agent_runs`, `approvals`, `audit_events`, `projects`,
+`schema_migrations`, `tasks`, `tenant_memberships`, `tenants`).
+Statut : **CONFIRMÉ** (base locale isolée ; production jamais ciblée).
+
+## 5. État des sauvegardes pendant cette session
+
+- Sauvegarde/restauration PostgreSQL testée sur base locale isolée (**CONFIRMÉ**).
+- Aucune donnée supprimée ni écrasée ; la base de production n'a pas été ciblée.
+- Le code est sauvegardé par git + GitHub à chaque commit poussé.
+
+## 6. Verdict
 
 - **CONFIRMÉ** : le code est sauvegardé par git + GitHub.
-- **BLOQUÉ** : la sauvegarde/restauration de base ne peut pas être testée sans
-  base (B7).
-- **PRÉPARÉ** : procédures 3.1–3.3 prêtes à exécuter dès qu'une base existe.
+- **CONFIRMÉ** : la sauvegarde/restauration PostgreSQL fonctionne (test local réel).
+- **ABSENT** : sauvegarde automatique planifiée (nécessite une base de production
+  et des secrets ; à activer par le propriétaire).

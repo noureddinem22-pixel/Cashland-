@@ -72,6 +72,17 @@ Statut : **CONFIRMÉ**.
   `/pricing` 200. Uptime monitor `49347129550` → **success**.
 Statut : **CONFIRMÉ**.
 
+## M6 — Sauvegarde, en-têtes, performance, audit de sécurité (CONFIRMÉ)
+
+- Dump/restauration PostgreSQL 17 local : **8/8 tables**, `pg_restore` OK — **CONFIRMÉ**.
+- En-têtes production vérifiés en live : CSP, HSTS `preload`, COOP/CORP,
+  Permissions-Policy, Referrer-Policy, `nosniff`, `X-Frame-Options: DENY` — **CONFIRMÉ**.
+- Performance read-only : `/api/health` p95 **292 ms** (n=20), `/pricing` p95
+  **84 ms** (n=10), **0 échec** — **CONFIRMÉ**.
+- PWA : `/manifest.webmanifest` 404, aucun service worker, aucune icône — **ABSENT**.
+- RTL : helper `locale→rtl` présent, non câblé au layout — **PARTIEL**.
+- Ajout `.github/workflows/security-audit.yml` (hebdomadaire + manuel) — **PRÉPARÉ**.
+
 ## Vérifications après modifications
 
 | Gate | Résultat | Statut |

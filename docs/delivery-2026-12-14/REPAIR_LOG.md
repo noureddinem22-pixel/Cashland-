@@ -111,7 +111,8 @@ Statut : **CONFIRMÉ**.
 - `daily-report.yml` : collecte health/billing/pricing quotidien, résumé de job +
   artefact ; échoue si health non OK ou pricing ≠ 200.
 - `uptime-monitor.yml` : alerte webhook optionnelle sur échec (`ALERT_WEBHOOK_URL`).
-Statut : **PRÉPARÉ** (validation par déclenchement manuel après merge).
+Statut : **TESTÉ** (daily-report run 49361695535 ; db-backup run 49361701873 en mode
+non configuré) ; chemin configuré et alerte webhook **PRÉPARÉS** (secrets requis).
 
 ## Vérifications après modifications
 

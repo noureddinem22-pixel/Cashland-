@@ -93,14 +93,14 @@ Statut : **CONFIRMÉ** (échantillon léger, endpoints read-only, aucun chat sol
 | --- | --- | --- |
 | Viewport responsive | `<meta name="viewport" content="width=device-width, initial-scale=1">` | **CONFIRMÉ** |
 | theme-color / color-scheme | `#08111f`, `dark` | **CONFIRMÉ** |
-| Manifeste PWA | `/manifest.webmanifest` → **404** | **ABSENT** |
-| Service worker | aucun | **ABSENT** |
-| Icônes d'application | aucune (`app/icon*`, `public/`) | **ABSENT** |
+| Manifeste PWA | `/manifest.webmanifest` → **200** (`application/manifest+json`) | **CONFIRMÉ** (local) |
+| Service worker | `/sw.js` → **200** (`application/javascript`), passthrough sans cache | **CONFIRMÉ** (local) |
+| Icônes d'application | `icon-192`, `icon-512`, `maskable-512`, `apple-touch-icon` | **CONFIRMÉ** (local) |
 | RTL arabe | helper `locale→rtl` dans `lib/billing/messages.js`, non câblé au layout (`<html lang="fr">`, pas de `dir`) | **PARTIEL** |
 
-L'application est responsive mais **non installable en PWA**. À prévoir (hors
-périmètre sans ressources de marque) : `app/manifest.js`, icônes 192/512, service
-worker, puis `dir="rtl"` selon la locale.
+Le socle PWA est en place (manifeste, icônes, service worker passthrough, liens
+`manifest`/`apple-touch-icon` injectés). L'invite d'installation dépend du
+navigateur et de HTTPS (production). RTL reste à câbler selon la locale.
 
 ## 9. Verdict
 
@@ -108,5 +108,6 @@ worker, puis `dir="rtl"` selon la locale.
   des seuils, 0 vulnérabilité.
 - **CONFIRMÉ** : RLS/migrations (PostgreSQL 17 local), performance read-only,
   en-têtes de sécurité, sauvegarde/restauration.
-- **ABSENT / PARTIEL** : PWA (manifeste, service worker, icônes), RTL.
+- **CONFIRMÉ (local)** : PWA (manifeste, icônes, service worker).
+- **PARTIEL** : RTL (helper présent, non câblé).
 - **BLOQUÉ** : Android/Termux sur appareil réel, staging (accès absent).

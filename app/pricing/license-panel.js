@@ -19,7 +19,7 @@ export default function LicensePanel({ enabled, invoicesEnabled = true }) {
     fetch("/api/billing/status", { cache: "no-store" })
       .then((response) => response.json())
       .then((data) => {
-        if (active) setState(data.plan === "pro" ? "pro" : "free");
+        if (active) setState(data.plan && data.plan !== "free" ? "pro" : "free");
       })
       .catch(() => {
         if (active) setState("free");

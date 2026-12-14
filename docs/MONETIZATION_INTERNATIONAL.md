@@ -392,7 +392,7 @@ taxe et sa politique de remboursement. Ne pas activer une devise sans prix live.
 ## 14. Preuves techniques
 
 ```bash
-npm test          # 297 tests, dont pricing, entitlements v2, lifecycle, webhooks, Polar, factures
+npm test          # 298 tests, dont pricing, entitlements v2, lifecycle, webhooks, Polar, factures
 npm run lint
 npm run build
 ```

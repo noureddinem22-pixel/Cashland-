@@ -117,6 +117,21 @@ test("Polar ISO period ends and customer ids derive a Pro entitlement", () => {
   assert.equal(entitlement.interval, "yearly");
 });
 
+test("Polar ISO period ends are parsed without an explicit override", () => {
+  const periodEnd = NOW + DAY;
+  const entitlement = deriveEntitlement({
+    subscription: {
+      id: "sub_polar",
+      status: "active",
+      current_period_end: new Date(periodEnd).toISOString(),
+      customer_id: "cus_polar",
+    },
+    now: NOW,
+  });
+  assert.equal(entitlement.plan, "pro");
+  assert.equal(entitlement.currentPeriodEnd, periodEnd);
+});
+
 test("dunning stages are explicit", () => {
   assert.equal(dunningStage({ subscription: subscription(), now: NOW }), "ok");
   assert.equal(

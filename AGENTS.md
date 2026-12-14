@@ -109,18 +109,23 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   configured plus a 32+ char `BILLING_COOKIE_SECRET`. `/pricing` explains the state;
   checkout returns `BILLING_NOT_CONFIGURED` until then.
 - `BILLING_PROVIDER` selects `stripe` (default) or `polar`. Polar is the merchant of
-  record for Algerian payouts; it uses `POLAR_ACCESS_TOKEN`, the two
-  `POLAR_PRODUCT_PRO_*` IDs and `POLAR_API_BASE`. `lib/billing/provider.js` dispatches
-  checkout, return, status, activate and portal without changing the routes.
+  record for Algerian payouts; it uses `POLAR_ACCESS_TOKEN`, the default
+  `POLAR_PRODUCT_PRO_<INTERVAL>` IDs, optional per-currency
+  `POLAR_PRODUCT_PRO_<INTERVAL>_<CUR>` IDs and `POLAR_API_BASE`.
+  `lib/billing/provider.js` dispatches checkout, return, status, activate and portal
+  without changing the routes.
 - Polar checkout redirects with `checkout_id`; Stripe uses `session_id`. Polar
   subscriptions return an ISO `current_period_end`; Stripe returns epoch seconds.
-  Do not mix the two parsers.
+  Routes pass a normalized `periodEnd` to the lifecycle helper.
 - `/api/billing/webhook` verifies Polar Standard Webhooks signatures
   (`webhook-id`, `webhook-timestamp`, `webhook-signature`) and needs
   `POLAR_WEBHOOK_SECRET`. It is an audit trail until accounts and a database exist.
-- `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota and a server-side
-  Pro cap (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing
-  cookies resets only the free quota; keep the Worker rate limiter as the hard limit.
+- `/api/billing/invoices` is Stripe-only. For Polar, the UI sends users to the
+  provider portal instead.
+- `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota
+  (`FREE_DAILY_MESSAGES`, default 5) and a server-side Pro cap
+  (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing cookies
+  resets only the free quota; keep the Worker rate limiter as the hard limit.
 - Entitlements are signed HttpOnly cookies (v1 and v2); the provider stays the
   source of truth through `/api/billing/status`. Never trust a client-provided plan.
 - Plan features and limits live in `lib/billing/plans.js`. Entitlements carry them

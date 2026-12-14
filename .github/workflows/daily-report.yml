@@ -1,0 +1,44 @@
+name: Daily report
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: daily-report
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE_URL: https://dahka-chatbot-repaired.vercel.app
+    steps:
+      - name: Collect production status
+        run: |
+          set -euo pipefail
+          HEALTH=$(curl -fsS -m 20 "$BASE_URL/api/health")
+          BILLING=$(curl -fsS -m 20 "$BASE_URL/api/billing/status")
+          PRICING=$(curl -s -o /dev/null -w "%{http_code}" -m 20 "$BASE_URL/pricing")
+          {
+            echo "## DAHKA daily report — $(date -u +%Y-%m-%dT%H:%MZ)"
+            echo
+            echo "- health: \`$HEALTH\`"
+            echo "- billing: \`$BILLING\`"
+            echo "- pricing HTTP: **$PRICING**"
+          } | tee report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "$HEALTH" | grep -q '"status":"ok"' || { echo "::error::health not ok"; exit 1; }
+          [ "$PRICING" = "200" ] || { echo "::error::pricing not 200"; exit 1; }
+
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: dahka-daily-report-${{ github.run_id }}
+          path: report.md
+          retention-days: 14

@@ -18,7 +18,7 @@ testables faute d'accès sont marqués **BLOQUÉ** / **INCONNU**.
 | Analyse statique | CodeQL `javascript-typescript` | run récent `success` | **CONFIRMÉ** (CI) |
 | En-têtes HTTP | `next.config.mjs` + vérification live prod | CSP, HSTS preload, COOP, CORP, Permissions-Policy, Referrer-Policy, nosniff, X-Frame-Options DENY | **TESTÉ** |
 | Audit de sécurité planifié | `.github/workflows/security-audit.yml` (hebdomadaire + manuel) | `npm audit` + `scan:secrets` + `audit:repo` + `check:env` | **TESTÉ** (run 49355824660) |
-| HSTS | Géré par Vercel, non dupliqué | conforme | **CONFIRMÉ** |
+| Alertes d'échec | `uptime-monitor.yml` → webhook optionnel (`ALERT_WEBHOOK_URL`) | **PRÉPARÉ** |
 | Secrets dans l'environnement | scan des variables | aucun secret applicatif exposé | **CONFIRMÉ** |
 
 ## 2. Contrôles applicatifs (lecture de code)

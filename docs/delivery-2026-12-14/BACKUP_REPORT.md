@@ -22,7 +22,7 @@ Règle : aucune donnée existante n'est écrasée ; aucune opération destructiv
 | Base de données de production | Aucune base applicative en production | **CONFIRMÉ** |
 | Base AI Core / facturation | Provisionnée localement pour les tests (RLS + migration) | **CONFIRMÉ** (local) |
 | Données Supabase | Accès refusé (401) | **INCONNU** |
-| Sauvegardes automatiques planifiées | Aucun workflow de sauvegarde (nécessite une base + secrets) | **ABSENT** |
+| Sauvegardes automatiques planifiées | Workflow `db-backup.yml` (quotidien, activé si `DATABASE_URL`, artefact 14 j) | **PRÉPARÉ** |
 
 ## 3. Procédures de sauvegarde (3.1 recommandée ; 3.2–3.3 validées en local)
 
@@ -70,5 +70,5 @@ Statut : **CONFIRMÉ** (base locale isolée ; production jamais ciblée).
 
 - **CONFIRMÉ** : le code est sauvegardé par git + GitHub.
 - **CONFIRMÉ** : la sauvegarde/restauration PostgreSQL fonctionne (test local réel).
-- **ABSENT** : sauvegarde automatique planifiée (nécessite une base de production
-  et des secrets ; à activer par le propriétaire).
+- **PRÉPARÉ** : sauvegarde automatique planifiée (`db-backup.yml`), activée dès que
+  le secret `DATABASE_URL` est fourni par le propriétaire.

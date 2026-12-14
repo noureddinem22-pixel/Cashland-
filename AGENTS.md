@@ -163,8 +163,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   access alive after a failed payment; after the grace window the entitlement is free.
 - `/api/billing/webhooks` verifies the Stripe HMAC signature and uses Upstash
   `SET NX EX` for idempotence. `/api/billing/webhook` verifies Polar Standard
-  Webhooks signatures. Without Upstash the Stripe route stays degraded-open and
-  retries must not loop forever. Neither route replaces `/status` as source of truth.
+  Webhooks signatures. Both persist the raw event to `dahka_billing.webhook_events`
+  when `ACCOUNTS_ENABLED=true` and `DATABASE_URL` are set; a database outage is
+  logged and never turns a valid delivery into a retry loop. Without Upstash the
+  Stripe route stays degraded-open. Neither route replaces `/status` as source of
+  truth, and neither projects subscription state into the accounts tables yet.
+- Paid chat limits come from the entitlement plan: Pro stays overridable through
+  `PRO_DAILY_MESSAGES`, Business uses its 500/day plan limit, and Enterprise has no
+  application cap (`null`), leaving the Worker limiter as the only hard limit.
 - `/api/billing/invoices` lists the customer's Stripe invoices and requires an active
   entitlement with a `customerId`.
 - Pro access travels as a signed license key (`DAHKA-...`) tied to the subscription.

@@ -31,6 +31,9 @@ interdisent tout accès hors du rôle serveur.
 ## Webhook
 
 `lib/billing/webhook-handler.js` vérifie la signature Standard Webhooks, puis :
+`app/api/billing/webhooks/route.js` fait de même pour Stripe et écrit dans la même
+table `webhook_events` (clé primaire = identifiant d'événement Stripe) quand les
+comptes sont activés.
 
 | Situation                  | Réponse                                    |
 | -------------------------- | ------------------------------------------ |
@@ -44,7 +47,9 @@ interdisent tout accès hors du rôle serveur.
 
 Le `503` provoque une nouvelle livraison côté fournisseur ; l'insertion est idempotente
 sur `webhook-id`. Aucun nom d'événement n'est interprété : l'événement brut est stocké
-tel quel, la projection sera ajoutée après capture de charges utiles réelles.
+tel quel, la projection sera ajoutée après capture de charges utiles réelles. Côté
+Stripe, l'événement vérifié est stocké de la même façon ; une panne de base est
+journalisée sans faire échouer la livraison.
 
 ## Ce qui n'est pas encore fait
 

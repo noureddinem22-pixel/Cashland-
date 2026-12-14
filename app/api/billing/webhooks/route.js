@@ -1,3 +1,6 @@
+import { getAccountsPool } from "../../../../lib/accounts/db.js";
+import { isAccountsEnabled } from "../../../../lib/accounts/flags.js";
+import { createAccountsRepository } from "../../../../lib/accounts/repository.js";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { claimWebhookEvent } from "../../../../lib/billing/event-store.js";
 import { verifyAndMapWebhook } from "../../../../lib/billing/webhooks.js";
@@ -21,67 +24,91 @@ async function readRawBody(request) {
   return { text };
 }
 
-export async function POST(request) {
-  const config = getBillingConfig();
-  if (!config.webhookReady) {
-    return jsonError(
-      "Le webhook Stripe n'est pas configuré.",
-      503,
-      null,
-      "WEBHOOK_NOT_CONFIGURED"
-    );
-  }
+export function createStripeWebhookHandler({
+  env = process.env,
+  getPool = getAccountsPool,
+} = {}) {
+  return async function POST(request) {
+    const config = getBillingConfig(env);
+    if (!config.webhookReady) {
+      return jsonError(
+        "Le webhook Stripe n'est pas configuré.",
+        503,
+        null,
+        "WEBHOOK_NOT_CONFIGURED"
+      );
+    }
 
-  const body = await readRawBody(request);
-  if (body.error) {
-    return jsonError(
-      "Corps de webhook trop volumineux.",
-      413,
-      null,
-      body.error
-    );
-  }
+    const body = await readRawBody(request);
+    if (body.error) {
+      return jsonError(
+        "Corps de webhook trop volumineux.",
+        413,
+        null,
+        body.error
+      );
+    }
 
-  const verified = verifyAndMapWebhook({
-    payload: body.text,
-    signatureHeader: request.headers.get("stripe-signature") || "",
-    secret: config.webhookSecret,
-    graceDays: config.graceDays,
-  });
-  if (!verified.ok) {
-    return jsonError(
-      "Signature de webhook invalide.",
-      400,
-      null,
-      verified.code,
-      verified.reason ? { reason: verified.reason } : {}
-    );
-  }
+    const verified = verifyAndMapWebhook({
+      payload: body.text,
+      signatureHeader: request.headers.get("stripe-signature") || "",
+      secret: config.webhookSecret,
+      graceDays: config.graceDays,
+    });
+    if (!verified.ok) {
+      return jsonError(
+        "Signature de webhook invalide.",
+        400,
+        null,
+        verified.code,
+        verified.reason ? { reason: verified.reason } : {}
+      );
+    }
 
-  const claim = await claimWebhookEvent({
-    eventId: verified.event.id,
-    env: process.env,
-  });
-  if (claim.duplicate) {
-    return jsonOk({ received: true, duplicate: true });
-  }
-  if (claim.degraded) {
-    console.warn("billing webhook store degraded", {
+    // Durable audit trail when the accounts runtime is on. The insert is
+    // idempotent on the Stripe event id, so a replay only costs one no-op.
+    let persisted = null;
+    if (isAccountsEnabled(env)) {
+      try {
+        const repository = createAccountsRepository({ getPool });
+        persisted = await repository.recordWebhookEvent({
+          id: verified.event.id,
+          type: verified.event.type,
+          payload: verified.event,
+        });
+      } catch {
+        persisted = false;
+        console.error("billing webhook persistence failed", {
+          eventId: verified.event.id,
+        });
+      }
+    }
+
+    const claim = await claimWebhookEvent({ eventId: verified.event.id, env });
+    if (claim.duplicate) {
+      return jsonOk({ received: true, duplicate: true });
+    }
+    if (claim.configured && claim.degraded) {
+      console.warn("billing webhook store degraded", {
+        eventId: verified.event.id,
+        type: verified.event.type,
+      });
+    }
+
+    console.info("billing webhook received", {
       eventId: verified.event.id,
       type: verified.event.type,
+      action: verified.result.action,
     });
-  }
 
-  console.info("billing webhook received", {
-    eventId: verified.event.id,
-    type: verified.event.type,
-    action: verified.result.action,
-  });
-
-  return jsonOk({
-    received: true,
-    duplicate: false,
-    action: verified.result.action,
-    store: claim.configured ? (claim.degraded ? "degraded" : "ok") : "unconfigured",
-  });
+    return jsonOk({
+      received: true,
+      duplicate: false,
+      action: verified.result.action,
+      store: claim.configured ? (claim.degraded ? "degraded" : "ok") : "unconfigured",
+      ...(persisted === null ? {} : { persisted }),
+    });
+  };
 }
+
+export const POST = createStripeWebhookHandler();

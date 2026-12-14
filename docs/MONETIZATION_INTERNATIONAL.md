@@ -210,7 +210,7 @@ lister pour le client authentifié par son entitlement.
 | `past_due` | Accès pendant `BILLING_GRACE_DAYS` (défaut 3), puis retour Free |
 | `canceled` / `unpaid` | Retour Free ; le cookie est nettoyé au prochain statut |
 | Annulation en fin de période | `cancelAtPeriodEnd` exposé, accès maintenu jusqu'à la fin |
-| Remboursement total | Révocation ; remboursement partiel = crédit sans révocation automatique |
+| Remboursement total | Action `revoke` mappée ; l'accès est coupé à la revérification du statut fournisseur |
 | Essai | `BILLING_TRIAL_DAYS`, exposé dans l'entitlement |
 
 Les webhooks Stripe sont vérifiés par HMAC SHA-256 avec tolérance de 5 minutes.
@@ -218,8 +218,12 @@ L'idempotence utilise Upstash (`SET NX EX`). Sans Upstash, le webhook reste
 traité mais le mode est signalé `degraded` : une panne de store ne doit pas
 provoquer une boucle de retry Stripe infinie. Les webhooks Polar utilisent les
 en-têtes Standard Webhooks (`webhook-id`, `webhook-timestamp`,
-`webhook-signature`). Aucun webhook ne remplace le fournisseur comme source de
-vérité : `/api/billing/status` revérifie l'abonnement.
+`webhook-signature`). Quand `ACCOUNTS_ENABLED=true` et `DATABASE_URL` sont
+définis, chaque événement est aussi inséré dans `dahka_billing.webhook_events`
+(clé primaire = identifiant fournisseur). Une panne de base est journalisée mais
+ne fait pas échouer la livraison. Aucun webhook ne remplace le fournisseur comme
+source de vérité : `/api/billing/status` revérifie l'abonnement, et la projection
+vers `customers` / `subscriptions` reste à implémenter.
 
 Événements mappés :
 
@@ -261,7 +265,9 @@ montants, dates, lien hébergé et PDF. Exige un entitlement actif.
 
 Endpoint serveur à serveur pour Stripe. Exige `STRIPE_WEBHOOK_SECRET`.
 Répond `200` pour un événement valide ou dupliqué, `400` pour une signature
-invalide, `503` si le webhook n'est pas configuré.
+invalide, `503` si le webhook n'est pas configuré. Quand `ACCOUNTS_ENABLED=true`
+et `DATABASE_URL` sont définis, l'événement brut est aussi stocké dans
+`dahka_billing.webhook_events` (`persisted` dans la réponse).
 
 ### `POST /api/billing/webhook`
 
@@ -341,7 +347,7 @@ paiement.
 | Webhook Polar mal signé | `401 INVALID_SIGNATURE` |
 | `invoice.payment_failed` | `past_due` + grâce |
 | Annulation portail | `cancelAtPeriodEnd` puis Free à la fin |
-| Remboursement total | Révocation |
+| Remboursement total | Action `revoke` mappée, accès coupé au prochain `/status` |
 | Factures Stripe | Liste et PDF accessibles |
 
 ## 11. Go-live
@@ -392,7 +398,7 @@ taxe et sa politique de remboursement. Ne pas activer une devise sans prix live.
 ## 14. Preuves techniques
 
 ```bash
-npm test          # 298 tests, dont pricing, entitlements v2, lifecycle, webhooks, Polar, factures
+npm test          # 329 tests, dont pricing, entitlements v2, lifecycle, webhooks, Polar, factures
 npm run lint
 npm run build
 ```

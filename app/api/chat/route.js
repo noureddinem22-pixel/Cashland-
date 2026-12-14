@@ -101,7 +101,7 @@ export async function POST(request) {
   let quota = null;
   if (billing.enforcement) {
     const entitlement = getEntitlement(request, billing.entitlementSecret);
-    if (!entitlement) {
+    if (!entitlement || entitlement.plan === "free") {
       const result = consumeQuota(
         readQuota(request, billing.entitlementSecret),
         billing.freeDailyMessages,
@@ -120,21 +120,35 @@ export async function POST(request) {
       }
       quota = { day: result.day, count: result.count };
     } else {
-      const usage = await consumeUsage({
-        scope: `pro:${entitlement.subscriptionId}`,
-        limit: billing.proDailyMessages,
-      });
-      if (!usage.allowed) {
-        return jsonError(
-          "Plafond quotidien Pro atteint. Réessayez après minuit UTC.",
-          429,
-          requestId,
-          "PRO_QUOTA_EXCEEDED",
-          {
-            limit: billing.proDailyMessages,
-            resetAt: new Date(nextUtcMidnight()).toISOString(),
-          },
-        );
+      // Pro stays tunable through PRO_DAILY_MESSAGES; higher plans use their
+      // own limit, and null means the Worker limiter is the only cap.
+      const planLimit = entitlement.limits?.dailyMessages;
+      const limit =
+        entitlement.plan === "pro"
+          ? billing.proDailyMessages
+          : planLimit === null
+            ? null
+            : Number.isInteger(planLimit) && planLimit > 0
+              ? planLimit
+              : billing.proDailyMessages;
+
+      if (limit !== null) {
+        const usage = await consumeUsage({
+          scope: `plan:${entitlement.plan}:${entitlement.subscriptionId}`,
+          limit,
+        });
+        if (!usage.allowed) {
+          return jsonError(
+            "Plafond quotidien atteint. Réessayez après minuit UTC.",
+            429,
+            requestId,
+            "PRO_QUOTA_EXCEEDED",
+            {
+              limit,
+              resetAt: new Date(nextUtcMidnight()).toISOString(),
+            },
+          );
+        }
       }
     }
   }

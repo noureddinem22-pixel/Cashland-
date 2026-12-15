@@ -10,20 +10,22 @@ assumptions; it records what is implemented versus what is still a product decis
 
 ## What this is
 
-Next.js 15 App Router chatbot (French + Algerian Darija) that proxies chat to a
+Next.js 16 App Router chatbot (French + Algerian Darija) that proxies chat to a
 Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 
 ## Commands
 
 - `npm ci` — install from the committed lockfile.
 - `npm test` — Node's built-in runner discovers `tests/*.test.js`.
-- `npm run test:rls` — applies the AI Core migration to PostgreSQL and verifies tenant isolation (needs `DATABASE_URL` or `PG*` variables).
+- `npm run test:rls` — applies the integration migrations to PostgreSQL and verifies tenant isolation and the billing schema (needs `DATABASE_URL` or `PG*` variables).
 - `npm run test:coverage` — tests plus line/function/branch thresholds.
 - `npm run test:e2e` — Playwright browser tests on desktop and mobile with mocked API routes.
 - `npm run lint` — ESLint with React hooks rules.
 - `npm run build` — production build (also type-checks).
 - `npm run check` — tests + build.
 - `npm run verify` — format, lint, secret scan, repo audit, env check, tests, build.
+- `npm run revenue:model -- --cost 1.5 --fixed 50 --annual-share 0.5` — unit-economics scenarios from the real price book; `--cost`, `--fixed`, `--monthly` and `--yearly` are entered in major units, and output is planning only, never measured revenue.
+- `npm run pricing:coverage -- --currencies eur,usd --provider polar` — reports which currencies have a provider price/product ID and can actually be charged locally.
 - `npm run agent -- --goal "..."` — local read-only development agent.
 
 ## Conventions
@@ -59,6 +61,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 
 ## Revenue engineering
 
+- `docs/REVENUE-STRATEGY.md` ranks the revenue levers the code can actually
+  execute (manual licences, Polar checkout, annual prepay, B2B leads, affiliate,
+  dunning) with TESTED/PREPARED/BLOCKED status. `docs/MONETIZATION-ROLLOUT.md`
+  sequences the 34-currency rollout; `docs/BILLING-LAUNCH-CHECKLIST.md` lists the
+  owner actions behind each `billing:preflight` blocker.
+- `npm run pricing:coverage` reports which currencies have a provider price ID and
+  can be charged locally; `npm run revenue:model` prints unit economics from the
+  real price book. Both are planning tools, not reports of actual revenue.
 - `npm run stripe:setup -- --apply` creates the Stripe product and monthly/yearly
   prices from the price book, then prints the `STRIPE_PRICE_PRO_*` values. See
   `docs/STRIPE-SETUP.md`.

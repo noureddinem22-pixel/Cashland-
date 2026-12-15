@@ -54,9 +54,32 @@ export function createBillingStatusHandler({
 } = {}) {
   return async function GET(request) {
     const config = getBillingConfig(env);
-    if (!config.ready) return jsonOk({ plan: "free", billing: "disabled" });
-
     const entitlement = getEntitlement(request, config.entitlementSecret);
+
+    if (entitlement?.subscriptionId?.startsWith("manual:")) {
+      if (config.manualReady) {
+        return jsonOk({
+          plan: entitlement.plan,
+          status: entitlement.status,
+          currentPeriodEnd: entitlement.currentPeriodEnd,
+          trialEnd: entitlement.trialEnd,
+          graceUntil: entitlement.graceUntil,
+          cancelAtPeriodEnd: entitlement.cancelAtPeriodEnd,
+          interval: entitlement.interval,
+          currency: entitlement.currency,
+          country: entitlement.country,
+          seats: entitlement.seats,
+          features: entitlement.features,
+          limits: entitlement.limits,
+          source: "manual",
+        });
+      }
+      const response = jsonOk({ plan: "free", billing: "disabled" });
+      response.headers.append("Set-Cookie", clearEntitlementCookie());
+      return response;
+    }
+
+    if (!config.ready) return jsonOk({ plan: "free", billing: "disabled" });
     if (!entitlement) return jsonOk({ plan: "free" });
 
     const provider = getBillingProvider(config);

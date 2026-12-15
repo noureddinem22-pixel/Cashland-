@@ -11,6 +11,8 @@ import {
 export default function LicensePanel({
   enabled,
   invoicesEnabled = true,
+  portalEnabled = true,
+  showKeyEnabled = true,
   messages,
   locale = "fr-FR",
 }) {
@@ -146,27 +148,102 @@ export default function LicensePanel({
       ) : null}
       {state === "pro" ? (
         <>
-          <p className="muted">{copy.activeIntro}</p>
-          {license ? (
-            <>
-              <textarea
-                readOnly
-                value={license}
-                onFocus={(event) => event.target.select()}
-                aria-label={copy.keyLabel}
-              />
-              <div className="license-actions">
-                <button type="button" onClick={copyLicense}>
-                  {copy.copy}
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={loadLicense}
-                  disabled={busy}
-                >
-                  {copy.refresh}
-                </button>
+          <p className="muted">
+            {showKeyEnabled ? copy.activeIntro : copy.manualActiveIntro}
+          </p>
+          {showKeyEnabled ? (
+            license ? (
+              <>
+                <textarea
+                  readOnly
+                  value={license}
+                  onFocus={(event) => event.target.select()}
+                  aria-label={copy.keyLabel}
+                />
+                <div className="license-actions">
+                  <button type="button" onClick={copyLicense}>
+                    {copy.copy}
+                  </button>
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={loadLicense}
+                    disabled={busy}
+                  >
+                    {copy.refresh}
+                  </button>
+                  {portalEnabled ? (
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={manage}
+                      disabled={busy}
+                    >
+                      {copy.manage}
+                    </button>
+                  ) : null}
+                  {invoicesEnabled ? (
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={loadInvoices}
+                      disabled={invoicesBusy}
+                    >
+                      {invoicesBusy ? copy.loading : copy.invoices}
+                    </button>
+                  ) : null}
+                </div>
+                {invoicesMessage ? (
+                  <p className="notice" role="status">
+                    {invoicesMessage}
+                  </p>
+                ) : null}
+                {invoices ? (
+                  invoices.length === 0 ? (
+                    <p className="notice">{copy.noInvoices}</p>
+                  ) : (
+                    <ul className="invoices">
+                      {invoices.map((invoice) => (
+                        <li key={invoice.id}>
+                          <span>
+                            {invoice.number || invoice.id} —{" "}
+                            {formatMoney(
+                              invoice.amountPaid,
+                              invoice.currency || "eur",
+                              locale
+                            )}
+                          </span>
+                          <span className="muted">
+                            {invoice.created
+                              ? new Date(
+                                  invoice.created * 1000
+                                ).toLocaleDateString(locale)
+                              : ""}{" "}
+                            · {invoiceStatusLabel(copy, invoice.status)}
+                          </span>
+                          {invoice.hostedInvoiceUrl ? (
+                            <a
+                              href={invoice.hostedInvoiceUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {copy.view}
+                            </a>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                  )
+                ) : null}
+              </>
+            ) : (
+              <button type="button" onClick={loadLicense} disabled={busy}>
+                {busy ? copy.loading : copy.showKey}
+              </button>
+            )
+          ) : portalEnabled || invoicesEnabled ? (
+            <div className="license-actions">
+              {portalEnabled ? (
                 <button
                   type="button"
                   className="secondary"
@@ -175,65 +252,19 @@ export default function LicensePanel({
                 >
                   {copy.manage}
                 </button>
-                {invoicesEnabled ? (
-                  <button
-                    type="button"
-                    className="secondary"
-                    onClick={loadInvoices}
-                    disabled={invoicesBusy}
-                  >
-                    {invoicesBusy ? copy.loading : copy.invoices}
-                  </button>
-                ) : null}
-              </div>
-              {invoicesMessage ? (
-                <p className="notice" role="status">
-                  {invoicesMessage}
-                </p>
               ) : null}
-              {invoices ? (
-                invoices.length === 0 ? (
-                  <p className="notice">{copy.noInvoices}</p>
-                ) : (
-                  <ul className="invoices">
-                    {invoices.map((invoice) => (
-                      <li key={invoice.id}>
-                        <span>
-                          {invoice.number || invoice.id} —{" "}
-                          {formatMoney(
-                            invoice.amountPaid,
-                            invoice.currency || "eur",
-                            locale
-                          )}
-                        </span>
-                        <span className="muted">
-                          {invoice.created
-                            ? new Date(invoice.created * 1000).toLocaleDateString(
-                                locale
-                              )
-                            : ""}{" "}
-                          · {invoiceStatusLabel(copy, invoice.status)}
-                        </span>
-                        {invoice.hostedInvoiceUrl ? (
-                          <a
-                            href={invoice.hostedInvoiceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {copy.view}
-                          </a>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-                )
+              {invoicesEnabled ? (
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={loadInvoices}
+                  disabled={invoicesBusy}
+                >
+                  {invoicesBusy ? copy.loading : copy.invoices}
+                </button>
               ) : null}
-            </>
-          ) : (
-            <button type="button" onClick={loadLicense} disabled={busy}>
-              {busy ? copy.loading : copy.showKey}
-            </button>
-          )}
+            </div>
+          ) : null}
         </>
       ) : null}
       {state === "free" ? (

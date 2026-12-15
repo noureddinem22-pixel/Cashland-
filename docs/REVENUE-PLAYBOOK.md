@@ -139,6 +139,32 @@ les fiches restent visibles mais le CTA affiche « lien en cours d'activation »
 aucun clic non tracké n'est envoyé. Les liens sortants portent
 `rel="sponsored noopener noreferrer"` et un événement `product_click`.
 
+## 5 ter. Licences manuelles (sans Polar ni Stripe)
+
+Quand aucun prestataire de paiement n'est disponible, vendre Pro hors ligne :
+
+```text
+BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
+MANUAL_LICENSES=true
+BILLING_ENFORCEMENT=true
+BILLING_SALES_EMAIL=<adresse de vente>
+```
+
+1. Encaisser par virement, Wise ou PayPal.
+2. Émettre la clé :
+   `BILLING_COOKIE_SECRET='<secret>' npm run license:issue -- --plan pro --days 30`
+3. Envoyer la clé `DAHKA-...` au client.
+4. Le client la colle sur `/pricing`, section « J'ai déjà un abonnement ».
+
+La clé est signée en HMAC, expire et ne rappelle pas le prestataire. Elle n'est
+pas révocable individuellement : changer le secret invalide toutes les clés.
+Préférer des durées courtes. Le propriétaire reste responsable de la TVA, des
+mentions légales et des factures. Voir `docs/MANUAL-LICENSES.md`.
+
+Ce mode ne remplace pas Polar pour l'automatisation, les factures et le
+renouvellement. Il permet d'encaisser dès maintenant sans attendre un compte
+marchand.
+
 ## 6. Pricing et intégrité commerciale
 
 - Le CTA principal est l'annuel ; le mensuel reste disponible.

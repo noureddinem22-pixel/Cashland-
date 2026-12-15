@@ -308,9 +308,15 @@ export default async function PricingPage({ searchParams }) {
         </article>
       </section>
 
+      {config.manualReady && !config.ready ? (
+        <p className="notice">{messages.manualLicenses}</p>
+      ) : null}
+
       <LicensePanel
-        enabled={config.ready}
-        invoicesEnabled={config.provider === "stripe"}
+        enabled={config.ready || config.manualReady}
+        portalEnabled={config.ready}
+        showKeyEnabled={config.ready}
+        invoicesEnabled={config.provider === "stripe" && config.ready}
         messages={messages}
         locale={monthly.locale}
       />

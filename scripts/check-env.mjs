@@ -93,6 +93,22 @@ if (!billingEnabled) {
   }
 }
 
+if (env.MANUAL_LICENSES === "true" && !billingEnabled) {
+  if (!env.BILLING_COOKIE_SECRET) {
+    errors.push("BILLING_COOKIE_SECRET is required when MANUAL_LICENSES=true");
+  } else if (env.BILLING_COOKIE_SECRET.length < 32) {
+    errors.push("BILLING_COOKIE_SECRET must be at least 32 characters");
+  }
+  if (
+    env.BILLING_ENFORCEMENT === "true" &&
+    (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)
+  ) {
+    notes.push(
+      "Manual licenses have no server-side Pro cap; set Upstash or keep the Worker limiter as the hard limit.",
+    );
+  }
+}
+
 optionalHttps("DAHKA_WORKER_URL");
 optionalHttps("DAHKA_PREVIEW_WORKER_URL");
 optionalHttps("CLIC_DINO_FEED_URL");

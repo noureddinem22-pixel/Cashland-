@@ -252,6 +252,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Pro access travels as a signed license key (`DAHKA-...`) tied to the subscription.
   Users paste it on another device; `/api/billing/activate` re-checks the provider
   before granting access. Treat the key as a bearer token and never post it publicly.
+- `MANUAL_LICENSES=true` adds an offline key path for manual sales: the owner
+  collects payment, runs `npm run license:issue`, and sends the key. Manual keys
+  are HMAC-signed with `BILLING_COOKIE_SECRET`, carry an expiry, and never call
+  the provider. They are not renewable, refundable or revocable individually;
+  rotating the secret invalidates every manual key and entitlement cookie. See
+  `docs/MANUAL-LICENSES.md`.
 - Pro users manage or cancel through the provider portal (`/api/billing/portal`),
   which needs `customerId` in the entitlement. Enable the portal in the provider
   dashboard before launch.

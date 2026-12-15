@@ -120,6 +120,10 @@ directly protects MRR; it is cheap to turn on once checkout exists.
 
 ## 8. Priority table
 
+Start here: `npm run revenue:readiness` audits the whole stack (payment paths, legal,
+international coverage, retention, B2B, affiliate) and prints the fastest path to the
+first euro from the current environment.
+
 | # | Lever | Impact | Effort | Status | Dependency |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Manual Pro licenses | First revenue | Low | **TESTED** | secret + sales email |

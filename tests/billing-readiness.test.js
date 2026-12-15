@@ -26,6 +26,10 @@ const ENV_KEYS = [
   "LEGAL_PUBLICATION_DIRECTOR",
   "LEGAL_HOST_NAME",
   "LEGAL_HOST_ADDRESS",
+  "EMAILS_ENABLED",
+  "EMAIL_WEBHOOK_URL",
+  "EMAIL_FROM",
+  "EMAIL_REPLY_TO",
 ];
 
 function reset() {
@@ -56,6 +60,9 @@ function configureStripe() {
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_123";
   process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
   process.env.UPSTASH_REDIS_REST_TOKEN = "token";
+  process.env.EMAILS_ENABLED = "true";
+  process.env.EMAIL_WEBHOOK_URL = "https://email.test/hook";
+  process.env.EMAIL_FROM = "DAHKA IA <no-reply@dahka.test>";
   configureLegal();
 }
 
@@ -101,12 +108,14 @@ test("missing Upstash, sales email and enforcement are warnings", () => {
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   delete process.env.BILLING_SALES_EMAIL;
   delete process.env.BILLING_ENFORCEMENT;
+  delete process.env.EMAILS_ENABLED;
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, true);
   const warningCodes = report.warnings.map((item) => item.code);
   assert.ok(warningCodes.includes("USAGE_STORE_MISSING"));
   assert.ok(warningCodes.includes("SALES_EMAIL_MISSING"));
   assert.ok(warningCodes.includes("ENFORCEMENT_DISABLED"));
+  assert.ok(warningCodes.includes("EMAILS_NOT_CONFIGURED"));
 });
 
 test("Polar configuration is checked and trial days are applied", () => {

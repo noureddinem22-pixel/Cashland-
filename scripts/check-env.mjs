@@ -19,6 +19,18 @@ function optionalHttps(name) {
   }
 }
 
+function optionalLocalOrHttps(name) {
+  if (!env[name]) return;
+  try {
+    const url = new URL(env[name]);
+    if (url.protocol !== "https:" && url.hostname !== "localhost") {
+      errors.push(`${name} must use https (localhost is allowed for development)`);
+    }
+  } catch {
+    errors.push(`${name} is not a valid URL`);
+  }
+}
+
 const billingEnabled = env.BILLING_ENABLED === "true";
 const billingProvider = env.BILLING_PROVIDER === "polar" ? "polar" : "stripe";
 
@@ -115,6 +127,14 @@ optionalHttps("CLIC_DINO_FEED_URL");
 optionalHttps("SITE_URL");
 optionalHttps("ANALYTICS_WEBHOOK_URL");
 optionalHttps("LEADS_WEBHOOK_URL");
+optionalLocalOrHttps("EMAIL_WEBHOOK_URL");
+
+if (env.EMAILS_ENABLED === "true") {
+  required("EMAIL_WEBHOOK_URL");
+  required("EMAIL_FROM");
+} else if (env.EMAILS_ENABLED !== "false") {
+  notes.push("EMAILS_ENABLED is not true; transactional billing emails are disabled.");
+}
 
 if (env.CLIC_DINO_FEED_URL && !env.AFFILIATE_ALLOWED_HOSTS) {
   notes.push(

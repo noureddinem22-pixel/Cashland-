@@ -98,7 +98,13 @@ test("checkout returns the Stripe session URL", async (t) => {
     jsonRequest(
       "https://dahka.test/api/billing/checkout",
       { interval: "monthly" },
-      { origin: "https://dahka.test", "x-forwarded-host": "dahka.test" }
+      {
+        origin: "https://dahka.test",
+        "x-forwarded-host": "dahka.test",
+        cookie: `dahka_attribution=${encodeURIComponent(
+          JSON.stringify({ utm_source: "tiktok", utm_campaign: "launch" })
+        )}`,
+      }
     )
   );
 
@@ -108,6 +114,10 @@ test("checkout returns the Stripe session URL", async (t) => {
     "https://checkout.stripe.test/cs_1"
   );
   assert.equal(captured.url, "https://api.stripe.com/v1/checkout/sessions");
+  const params = new URLSearchParams(captured.init.body);
+  assert.equal(params.get("metadata[utm_source]"), "tiktok");
+  assert.equal(params.get("metadata[utm_campaign]"), "launch");
+  assert.equal(params.get("metadata[locale]"), "fr");
 });
 
 test("checkout maps Stripe failures to 502", async (t) => {

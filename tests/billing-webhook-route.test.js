@@ -15,6 +15,10 @@ const ENV_KEYS = [
   "STRIPE_WEBHOOK_SECRET",
   "UPSTASH_REDIS_REST_URL",
   "UPSTASH_REDIS_REST_TOKEN",
+  "EMAILS_ENABLED",
+  "EMAIL_WEBHOOK_URL",
+  "EMAIL_FROM",
+  "EMAIL_REPLY_TO",
 ];
 
 function configure() {
@@ -47,6 +51,7 @@ function payload() {
         id: "cs_1",
         customer: "cus_1",
         subscription: "sub_1",
+        customer_details: { email: "client@example.com" },
         metadata: {
           plan: "pro",
           interval: "monthly",
@@ -94,6 +99,48 @@ test("a valid event is acknowledged with its mapped action", async () => {
   assert.equal(data.received, true);
   assert.equal(data.action, "checkout_completed");
   assert.equal(data.store, "unconfigured");
+});
+
+test("a valid event sends a welcome email when email is configured", async (t) => {
+  configure();
+  process.env.EMAILS_ENABLED = "true";
+  process.env.EMAIL_WEBHOOK_URL = "https://email.test/hook";
+  process.env.EMAIL_FROM = "DAHKA IA <no-reply@dahka.test>";
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = JSON.parse(init.body);
+    return Response.json({ ok: true });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const body = payload();
+  const response = await webhook(request(body, signature(body)));
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.email, "sent");
+  assert.equal(captured.to, "client@example.com");
+  assert.equal(captured.template, "welcome");
+});
+
+test("a failing email delivery never fails the billing webhook", async (t) => {
+  configure();
+  process.env.EMAILS_ENABLED = "true";
+  process.env.EMAIL_WEBHOOK_URL = "https://email.test/hook";
+  process.env.EMAIL_FROM = "DAHKA IA <no-reply@dahka.test>";
+  globalThis.fetch = async () => {
+    throw new Error("email down");
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const body = payload();
+  const response = await webhook(request(body, signature(body)));
+  const data = await response.json();
+  assert.equal(response.status, 200);
+  assert.equal(data.email, "failed");
 });
 
 test("a duplicate event is acknowledged without reprocessing", async (t) => {

@@ -5,6 +5,7 @@ import { createAccountsRepository } from "../../../../lib/accounts/repository.js
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { claimWebhookEvent } from "../../../../lib/billing/event-store.js";
 import { verifyAndMapWebhook } from "../../../../lib/billing/webhooks.js";
+import { notifyStripeEvent } from "../../../../lib/email/notifications.js";
 import { jsonError, jsonOk } from "../../../../lib/http.js";
 
 export const runtime = "nodejs";
@@ -111,10 +112,25 @@ export function createStripeWebhookHandler({
       });
     }
 
+    let notification = { status: "failed" };
+    try {
+      notification = await notifyStripeEvent({
+        event: verified.event,
+        mapped: verified.result,
+        env,
+        billingConfig: config,
+      });
+    } catch {
+      console.error("billing webhook email failed", {
+        eventId: verified.event.id,
+      });
+    }
+
     console.info("billing webhook received", {
       eventId: verified.event.id,
       type: verified.event.type,
       action: verified.result.action,
+      email: notification.status,
     });
 
     return jsonOk({
@@ -122,6 +138,9 @@ export function createStripeWebhookHandler({
       duplicate: false,
       action: verified.result.action,
       store: claim.configured ? (claim.degraded ? "degraded" : "ok") : "unconfigured",
+      ...(notification.status === "skipped"
+        ? {}
+        : { email: notification.status }),
       ...(persisted === null ? {} : { persisted }),
       ...(projected === null ? {} : { projected }),
     });

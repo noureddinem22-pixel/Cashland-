@@ -78,7 +78,20 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - UTM/ref attribution is stored in the `dahka_attribution` cookie by
   `app/attribution-capture.js` and merged into every client funnel event by
   `lib/analytics-client.js`. Values are sanitized by `lib/attribution.js`; never
-  store e-mail, tokens or free text there.
+  store e-mail, tokens or free text there. `/api/billing/checkout` copies the
+  sanitized values into Stripe Checkout/subscription metadata and Polar checkout
+  metadata so paid subscriptions can be tied back to the campaign or referrer.
+- Transactional billing emails are opt-in: `EMAILS_ENABLED=true`,
+  `EMAIL_WEBHOOK_URL` and `EMAIL_FROM`. The webhook receives
+  `{to, from, subject, text, template, locale, metadata}` and is best effort: a
+  delivery failure never fails the provider webhook. Templates live in
+  `lib/email/messages.js` in FR/EN/AR. Actions are welcome
+  (`checkout.session.completed`, Polar `order.paid`), `payment_failed`,
+  `trial_ending` (Stripe `trial_will_end`) and `winback` (subscription
+  deleted/canceled/revoked). Stripe checkout metadata carries the base
+  `locale`; Polar uses `customer.email` and its customer locale when present.
+  `EMAIL_REPLY_TO` or `BILLING_SALES_EMAIL` supplies the support address; the
+  sender address is the fallback.
 - `/produits` renders the Clic Dino feed server-side. It 404s without
   `CLIC_DINO_FEED_URL`, only links out through `affiliateUrl`, and stays out of
   the sitemap until the feed is configured.

@@ -89,6 +89,11 @@ The app runs on http://localhost:3000.
 | `ANALYTICS_WEBHOOK_TOKEN`  | No              | Bearer token sent to the analytics collector.                   |
 | `LEADS_WEBHOOK_URL`        | No              | Server-side CRM/webhook for Business and Enterprise leads.      |
 | `LEADS_WEBHOOK_TOKEN`      | No              | Bearer token sent to the lead webhook.                          |
+| `EMAILS_ENABLED`           | No              | Set to `true` to send billing lifecycle emails.                 |
+| `EMAIL_WEBHOOK_URL`        | When emails on  | Server-side sender webhook (Resend, Postmark, Make, Zapier...). |
+| `EMAIL_WEBHOOK_TOKEN`      | No              | Bearer token sent to the email webhook.                         |
+| `EMAIL_FROM`               | When emails on  | Sender shown in welcome, dunning and winback emails.            |
+| `EMAIL_REPLY_TO`           | No              | Reply address; falls back to `BILLING_SALES_EMAIL`.             |
 
 When `DAHKA_WORKER_URL` is unset, the production worker URL in `lib/config.js` is used.
 Preview deployments use that live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set;

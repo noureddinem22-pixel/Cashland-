@@ -25,6 +25,10 @@ const ENV_KEYS = [
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PRO_MONTHLY",
   "STRIPE_PRICE_PRO_YEARLY",
+  "EMAILS_ENABLED",
+  "EMAIL_WEBHOOK_URL",
+  "EMAIL_FROM",
+  "EMAIL_REPLY_TO",
 ];
 
 const SECRET = "s".repeat(40);
@@ -97,7 +101,12 @@ test("polar checkout returns the hosted checkout URL", async (t) => {
     jsonRequest(
       "https://dahka.test/api/billing/checkout",
       { interval: "monthly" },
-      sameOrigin()
+      {
+        ...sameOrigin(),
+        cookie: `dahka_attribution=${encodeURIComponent(
+          JSON.stringify({ utm_source: "tiktok", ref: "creator42" })
+        )}`,
+      }
     )
   );
 
@@ -109,6 +118,10 @@ test("polar checkout returns the hosted checkout URL", async (t) => {
   assert.deepEqual(body.products, ["prod_monthly"]);
   assert.equal(body.trial_interval, "day");
   assert.equal(body.trial_interval_count, 7);
+  assert.equal(body.metadata.utm_source, "tiktok");
+  assert.equal(body.metadata.ref, "creator42");
+  assert.equal(body.metadata.locale, "fr");
+  assert.equal(body.locale, "fr-FR");
 });
 
 test("polar checkout maps provider failures to 502", async (t) => {
@@ -359,6 +372,37 @@ test("polar webhook accepts a valid signature", async () => {
   );
   assert.equal(response.status, 202);
   assert.deepEqual(await response.json(), { received: true });
+});
+
+test("polar webhook sends a welcome email when configured", async (t) => {
+  configure();
+  process.env.EMAILS_ENABLED = "true";
+  process.env.EMAIL_WEBHOOK_URL = "https://email.test/hook";
+  process.env.EMAIL_FROM = "DAHKA IA <no-reply@dahka.test>";
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = JSON.parse(init.body);
+    return Response.json({ ok: true });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const body = JSON.stringify({
+    type: "order.paid",
+    data: { id: "ord_1", customer: { email: "polar@example.com" } },
+  });
+  const response = await webhook(
+    new Request("https://dahka.test/api/billing/webhook", {
+      method: "POST",
+      headers: webhookHeaders(body),
+      body,
+    })
+  );
+  assert.equal(response.status, 202);
+  assert.equal((await response.json()).email, "sent");
+  assert.equal(captured.to, "polar@example.com");
+  assert.equal(captured.template, "welcome");
 });
 
 test("polar webhook rejects an invalid signature", async () => {

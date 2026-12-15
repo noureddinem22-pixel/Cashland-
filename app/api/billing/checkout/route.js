@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readAttributionCookie } from "../../../../lib/attribution.js";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { PolarError } from "../../../../lib/billing/polar.js";
@@ -99,6 +100,8 @@ export async function POST(request) {
       interval,
       siteUrl: config.siteUrl,
       trialDays: config.trialDays,
+      locale: pricing.locale,
+      attribution: readAttributionCookie(request.headers.get("cookie")),
       ...(config.provider === "stripe"
         ? {
             plan,

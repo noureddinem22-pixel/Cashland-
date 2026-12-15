@@ -13,6 +13,8 @@ aucun montant : les chiffres sont des hypothèses de modélisation.
 | Clé de licence multi-appareils | Oui | Inactif tant que la facturation est fermée |
 | Pages légales | Oui | Six valeurs `LEGAL_*` manquantes |
 | Analytics de funnel | Oui | `ANALYTICS_WEBHOOK_URL` absent (no-op) |
+| Attribution des paiements | Oui | Cookie `dahka_attribution` recopié dans les métadonnées Stripe/Polar |
+| E-mails transactionnels | Oui | `EMAILS_ENABLED` et `EMAIL_WEBHOOK_URL` absents (best effort) |
 | Leads Business/Enterprise | Oui | `LEADS_WEBHOOK_URL` absent (fail-closed) |
 | Affiliation Clic Dino | Oui (`/produits`) | Boutique Shopify `dahka-shop-store-2.myshopify.com` en HTTP 402 le 2026-12-15 |
 | SEO acquisition | Oui | `SITE_URL` à confirmer |
@@ -26,8 +28,8 @@ npm run billing:preflight -- --check-provider
 
 Le préflight bloque si : facturation désactivée, secret d'entitlement trop court,
 identifiants produit manquants, webhook manquant, pages légales incomplètes, ou
-URL de site non HTTPS. Il avertit si : Upstash absent, enforcement coupé ou
-e-mail commercial absent.
+URL de site non HTTPS. Il avertit si : Upstash absent, enforcement coupé,
+e-mail commercial absent ou e-mails transactionnels non configurés.
 
 ## 3. Mise en service Polar (recommandé hors UE)
 
@@ -47,6 +49,10 @@ POLAR_WEBHOOK_SECRET=whsec_...
 BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
 BILLING_SITE_URL=https://<domaine>
 BILLING_SALES_EMAIL=<adresse commerciale>
+EMAILS_ENABLED=true
+EMAIL_WEBHOOK_URL=https://<envoyeur>/email
+EMAIL_FROM=DAHKA IA <no-reply@<domaine>>
+EMAIL_REPLY_TO=<adresse de réponse>
 PRO_DAILY_MESSAGES=100
 UPSTASH_REDIS_REST_URL=https://<instance>.upstash.io
 UPSTASH_REDIS_REST_TOKEN=<token>
@@ -94,6 +100,11 @@ propriétés ressemblant à des données personnelles. Sans URL configurée, les
 
 Indicateurs à suivre : visites pricing, taux de clic checkout, taux de succès,
 coût IA par abonné, marge par abonné, churn mensuel.
+
+Le cookie `dahka_attribution` est aussi recopié dans les métadonnées Stripe et
+Polar au checkout. Un abonnement payé peut donc être rapproché de
+`utm_source`, `utm_campaign` ou `ref` directement dans le fournisseur, même si
+le navigateur a bloqué le collecteur analytics.
 
 ## 5. Leads Business/Enterprise
 

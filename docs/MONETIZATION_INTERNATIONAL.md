@@ -243,6 +243,35 @@ fournisseur est injoignable.
 - `charge.refunded`
 - `customer.subscription.trial_will_end`
 
+### Attribution des paiements
+
+Le cookie first-party `dahka_attribution` est lu par `/api/billing/checkout` et
+recopié dans les métadonnées du fournisseur : `utm_source`, `utm_medium`,
+`utm_campaign`, `utm_content`, `utm_term` et `ref`. Stripe les stocke sur la
+session Checkout et l'abonnement ; Polar les stocke sur le checkout. Cela permet
+de rapprocher un abonnement payé d'une campagne TikTok ou d'un affilié sans
+dépendre uniquement du funnel analytics côté navigateur. Les valeurs sont
+nettoyées par `lib/attribution.js` (longueur, caractères, liste de clés) avant
+d'être envoyées au fournisseur.
+
+### E-mails transactionnels
+
+`EMAILS_ENABLED=true` active l'envoi best effort via `EMAIL_WEBHOOK_URL`. Le
+payload contient `{to, from, subject, text, template, locale, metadata}` et peut
+être branché sur Resend, Postmark, Make ou Zapier. Les templates FR/EN/AR vivent
+dans `lib/email/messages.js` :
+
+- `welcome` : `checkout.session.completed` (Stripe) ou `order.paid` (Polar) ;
+- `payment_failed` : `invoice.payment_failed` (Stripe) ou
+  `subscription.past_due` (Polar), avec le nombre de jours de grâce ;
+- `trial_ending` : `customer.subscription.trial_will_end` (Stripe) ;
+- `winback` : abonnement supprimé, annulé, révoqué ou remboursé.
+
+Une erreur d'e-mail est journalisée et ne fait jamais échouer le webhook
+fournisseur. Sans `EMAILS_ENABLED=true`, `EMAIL_WEBHOOK_URL` et `EMAIL_FROM`,
+l'envoi est ignoré et `billing:preflight` émet le warning
+`EMAILS_NOT_CONFIGURED`.
+
 ## 8. API
 
 ### `POST /api/billing/checkout`
@@ -308,6 +337,11 @@ BILLING_SITE_URL=https://<staging>
 BILLING_TRIAL_DAYS=0
 BILLING_GRACE_DAYS=3
 BILLING_SALES_EMAIL=<adresse commerciale>
+EMAILS_ENABLED=true
+EMAIL_WEBHOOK_URL=https://hooks.example.com/dahka-email
+EMAIL_WEBHOOK_TOKEN=<token optionnel>
+EMAIL_FROM=DAHKA IA <no-reply@dahka.example>
+EMAIL_REPLY_TO=<adresse de réponse>
 STRIPE_SECRET_KEY=sk_test_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_PRICE_PRO_MONTHLY=price_...

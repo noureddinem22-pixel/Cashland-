@@ -281,3 +281,44 @@ claimed.
 - No real payment or provider call.
 - No change to application code (no defects found worth changing).
 - No invented metrics, customers, repositories or deployment results.
+
+---
+
+## 12. Revenue engineering — second pass (2026-12-15)
+
+This section supersedes the status of workstreams 6, 7 and 8 for the revenue scope only.
+It does not change the estate-wide findings above.
+
+### New, tested tooling
+
+| Tool | Purpose | Status |
+| --- | --- | --- |
+| `npm run revenue:readiness` | Audit payment paths, legal, coverage, retention, B2B, affiliate; compute the fastest path to the first euro | **TESTED** |
+| `npm run pricing:coverage` | Per-currency sellability + exact missing provider keys | **TESTED** |
+| `npm run revenue:model` | Unit economics, break-even, MRR/ARR scenarios from the real price book | **TESTED** |
+| `npm run stripe:setup -- --all` | Create multi-currency Stripe prices in one run | **TESTED** (pure helpers) |
+| `npm run license:issue` | Manual Pro license | **TESTED** (issue/verify/expiry/wrong-secret) |
+
+New libraries: `lib/revenue/model.js`, `lib/revenue/readiness.js`, `lib/billing/coverage.js`.
+New docs: `docs/REVENUE-STRATEGY.md`, `docs/MONETIZATION-ROLLOUT.md`, `docs/REVENUE-GO-LIVE.md`.
+
+### Test count
+
+`DATABASE_URL=… npm test` → **499/499 pass, 0 skipped** (was 480). The extra tests cover the
+revenue model, pricing coverage, readiness and multi-currency setup helpers.
+
+### Workstream status changes
+
+- **6. International billing — PREPARED.** Coverage and multi-currency price generation are
+  ready; charging still needs a provider account (Polar for Algeria) and product IDs.
+- **7. Commercial growth — PREPARED.** Strategy and readiness tooling exist; B2B leads and
+  affiliate remain **BLOCKED** on `LEGAL_*`, a CRM webhook and a Clic Dino feed.
+- **8. Financial intelligence — PREPARED (was BLOCKED).** A unit-economics model now exists;
+  there is still no live revenue data and no FIN-LOG service. No metric is fabricated.
+
+### Deployment
+
+- PR #59 is deployed to a Vercel **preview** (CI green).
+- **Production is BLOCKED**: no `VERCEL_TOKEN`/`ORG_ID`/`PROJECT_ID` in this environment, and
+  production deploys from `main` after merge. Merging is an owner decision and was not done.
+- `origin/main` remains `ece557e`.

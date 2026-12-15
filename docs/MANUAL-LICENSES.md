@@ -36,6 +36,7 @@ BILLING_SALES_EMAIL=<adresse de vente>
 
 `BILLING_ENABLED` peut rester absent : les boutons de paiement en ligne restent
 fermés, mais le panneau « J'ai déjà un abonnement » accepte les clés manuelles.
+`npm run billing:preflight` accepte ce mode avec l'avertissement `MANUAL_ONLY`.
 
 Vérifier après déploiement :
 

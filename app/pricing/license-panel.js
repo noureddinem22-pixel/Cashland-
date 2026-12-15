@@ -141,7 +141,7 @@ export default function LicensePanel({
   }
 
   return (
-    <section className="license">
+    <section className="license" id="license">
       <h2>{state === "pro" ? copy.activeTitle : copy.inactiveTitle}</h2>
       {state === "loading" ? (
         <p className="notice">{copy.checking}</p>

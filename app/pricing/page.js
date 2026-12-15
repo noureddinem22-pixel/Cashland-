@@ -97,11 +97,15 @@ export default async function PricingPage({ searchParams }) {
   const freeMessages = formatTemplate(messages.freeMessages, {
     count: config.freeDailyMessages,
   });
-  const proPrice = config.enabled
-    ? (monthly.checkoutAvailable ? monthly.formatted : yearly.formatted) ||
-      messages.noPrice
+  const showProPrice = config.enabled || config.manualReady;
+  const proPrice = showProPrice
+    ? (monthly.checkoutAvailable
+        ? monthly.formatted
+        : yearly.checkoutAvailable
+          ? yearly.formatted
+          : monthly.formatted) || messages.noPrice
     : messages.noPrice;
-  const proPeriod = monthly.checkoutAvailable
+  const proPeriod = monthly.checkoutAvailable || !yearly.checkoutAvailable
     ? messages.perMonth
     : messages.perYear;
   const yearlyPrice =
@@ -235,7 +239,7 @@ export default async function PricingPage({ searchParams }) {
 
         <article className="plan featured" id="pro">
           <h2>{messages.pro}</h2>
-          {config.enabled ? (
+          {showProPrice ? (
             <>
               <p className="price">
                 {proPrice}
@@ -290,6 +294,10 @@ export default async function PricingPage({ searchParams }) {
                 </CheckoutButton>
               ) : null}
             </div>
+          ) : config.manualReady ? (
+            <a className="plan-cta" href="#license">
+              {messages.manualCta}
+            </a>
           ) : !config.ready && config.salesEmail ? (
             <a
               className="plan-cta"

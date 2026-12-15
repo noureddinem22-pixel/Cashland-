@@ -35,6 +35,34 @@ absent ou e-mails transactionnels non configurés.
 Un lancement avec le mensuel seul est donc possible : le bouton annuel est masqué
 et le préflight le signale. L'annuel reste recommandé pour la trésorerie.
 
+## 2 bis. Encaisser sans prestataire (licences manuelles)
+
+`MANUAL_LICENSES=true` est déjà déclaré dans `vercel.json`. Il ne manque que le
+secret, les pages légales et une adresse de vente :
+
+```text
+BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
+BILLING_ENFORCEMENT=true
+BILLING_SALES_EMAIL=<adresse de vente>
+LEGAL_ENTITY_NAME=...
+LEGAL_ENTITY_ADDRESS=...
+LEGAL_CONTACT_EMAIL=...
+LEGAL_PUBLICATION_DIRECTOR=...
+LEGAL_HOST_NAME=...
+LEGAL_HOST_ADDRESS=...
+```
+
+Le préflight passe alors avec l'avertissement `MANUAL_ONLY`, sans Stripe ni
+Polar. Émettre une clé avec le même secret que Vercel :
+
+```bash
+BILLING_COOKIE_SECRET=... npm run license:issue -- --plan pro --days 365
+```
+
+Le client active la clé sur `/pricing`. Une clé manuelle n'est ni renouvelable,
+ni remboursable, ni révocable individuellement ; faire tourner le secret
+invalide toutes les clés et tous les cookies d'accès.
+
 ## 3. Mise en service Polar (recommandé hors UE)
 
 1. Créer l'organisation Polar, terminer le KYC et le payout.

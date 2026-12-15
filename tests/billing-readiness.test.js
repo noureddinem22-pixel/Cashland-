@@ -8,6 +8,7 @@ const ENV_KEYS = [
   "BILLING_ENFORCEMENT",
   "BILLING_PROVIDER",
   "BILLING_COOKIE_SECRET",
+  "MANUAL_LICENSES",
   "BILLING_SITE_URL",
   "BILLING_SALES_EMAIL",
   "BILLING_TRIAL_DAYS",
@@ -80,12 +81,32 @@ test("an empty environment reports every revenue blocker", () => {
   for (const code of [
     "BILLING_DISABLED",
     "ENTITLEMENT_SECRET_MISSING",
-    "PROVIDER_NOT_CONFIGURED",
-    "WEBHOOK_NOT_CONFIGURED",
     "LEGAL_NOT_CONFIGURED",
   ]) {
     assert.ok(codes(report).includes(code), `missing ${code}`);
   }
+  assert.equal(codes(report).includes("PROVIDER_NOT_CONFIGURED"), false);
+});
+
+test("online billing without a provider still blocks", () => {
+  process.env.BILLING_ENABLED = "true";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, false);
+  assert.ok(codes(report).includes("PROVIDER_NOT_CONFIGURED"));
+  assert.ok(codes(report).includes("WEBHOOK_NOT_CONFIGURED"));
+});
+
+test("manual licenses alone are a valid launch path", () => {
+  process.env.MANUAL_LICENSES = "true";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  configureLegal();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.blockers, []);
+  assert.ok(report.warnings.some((item) => item.code === "MANUAL_ONLY"));
 });
 
 test("a complete Stripe configuration is ready with no warnings", () => {

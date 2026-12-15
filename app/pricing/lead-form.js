@@ -9,6 +9,7 @@ export default function LeadForm({ plan, messages }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState("idle");
   const [error, setError] = useState("");
+  const isOrder = plan === "pro";
 
   async function submit(event) {
     event.preventDefault();
@@ -52,7 +53,7 @@ export default function LeadForm({ plan, messages }) {
     return (
       <button
         type="button"
-        className="plan-cta secondary"
+        className={isOrder ? "plan-cta" : "plan-cta secondary"}
         onClick={() => setOpen(true)}
       >
         {messages.title}
@@ -93,21 +94,25 @@ export default function LeadForm({ plan, messages }) {
           autoComplete="email"
         />
       </label>
-      <label>
-        {messages.company} <span className="muted">({messages.optional})</span>
-        <input name="company" maxLength={120} autoComplete="organization" />
-      </label>
-      <label>
-        {messages.teamSize} <span className="muted">({messages.optional})</span>
-        <select name="teamSize" defaultValue="">
-          <option value="">—</option>
-          {TEAM_SIZES.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-      </label>
+      {isOrder ? null : (
+        <>
+          <label>
+            {messages.company} <span className="muted">({messages.optional})</span>
+            <input name="company" maxLength={120} autoComplete="organization" />
+          </label>
+          <label>
+            {messages.teamSize} <span className="muted">({messages.optional})</span>
+            <select name="teamSize" defaultValue="">
+              <option value="">—</option>
+              {TEAM_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
       <label>
         {messages.message}
         <textarea

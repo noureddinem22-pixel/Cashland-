@@ -296,7 +296,9 @@ export default async function PricingPage({ searchParams }) {
             </div>
           ) : config.manualReady ? (
             <div className="plan-actions">
-              {config.salesEmail ? (
+              {leads.configured && legal.configured ? (
+                <LeadForm plan="pro" messages={messages.manualOrder} />
+              ) : config.salesEmail ? (
                 <a
                   className="plan-cta"
                   href={`mailto:${config.salesEmail}?subject=${encodeURIComponent(

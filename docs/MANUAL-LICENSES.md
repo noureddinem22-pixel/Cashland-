@@ -32,11 +32,14 @@ Variables :
 ```text
 BILLING_ENFORCEMENT=true
 BILLING_SALES_EMAIL=<adresse de vente>
+LEADS_WEBHOOK_URL=<webhook de commande>   # optionnel
 ```
 
-`BILLING_SALES_EMAIL` est obligatoire en mode manuel : c'est le point d'entrée
-des nouveaux acheteurs. Sans elle, `billing:preflight` bloque avec
-`SALES_EMAIL_MISSING`.
+Le mode manuel exige un chemin de commande : `BILLING_SALES_EMAIL` **ou**
+`LEADS_WEBHOOK_URL`. Sans les deux, `billing:preflight` bloque avec
+`SALES_EMAIL_MISSING`. Avec `LEADS_WEBHOOK_URL` et les six `LEGAL_*`, la carte
+Pro affiche un formulaire « Commander une licence » ; sinon elle affiche un
+lien `mailto:`.
 
 `BILLING_ENABLED` peut rester absent : les boutons de paiement en ligne restent
 fermés, mais le panneau « J'ai déjà un abonnement » accepte les clés manuelles.

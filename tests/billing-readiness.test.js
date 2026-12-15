@@ -29,6 +29,8 @@ const ENV_KEYS = [
   "LEGAL_PUBLICATION_DIRECTOR",
   "LEGAL_HOST_NAME",
   "LEGAL_HOST_ADDRESS",
+  "LEADS_WEBHOOK_URL",
+  "LEADS_WEBHOOK_TOKEN",
   "EMAILS_ENABLED",
   "EMAIL_WEBHOOK_URL",
   "EMAIL_FROM",
@@ -109,7 +111,7 @@ test("manual licenses alone are a valid launch path", () => {
   assert.ok(report.warnings.some((item) => item.code === "MANUAL_ONLY"));
 });
 
-test("manual licenses without a sales email are blocked", () => {
+test("manual licenses without an order path are blocked", () => {
   process.env.MANUAL_LICENSES = "true";
   process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
   process.env.BILLING_SITE_URL = "https://dahka.test";
@@ -119,6 +121,17 @@ test("manual licenses without a sales email are blocked", () => {
   assert.ok(
     report.blockers.some((item) => item.code === "SALES_EMAIL_MISSING"),
   );
+});
+
+test("a leads webhook is a valid manual order path", () => {
+  process.env.MANUAL_LICENSES = "true";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.LEADS_WEBHOOK_URL = "https://hooks.test/leads";
+  configureLegal();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.ok(report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"));
 });
 
 test("a complete Stripe configuration is ready with no warnings", () => {

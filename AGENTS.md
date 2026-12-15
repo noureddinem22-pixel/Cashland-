@@ -112,11 +112,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   independently. Never gate both buttons on
   `monthly.checkoutAvailable && yearly.checkoutAvailable`: a missing annual price
   must not hide a working monthly checkout.
-- `MANUAL_LICENSES=true` plus a 32+ char `BILLING_COOKIE_SECRET` and
-  `BILLING_SALES_EMAIL` is a valid launch path without Stripe/Polar.
-  `billing:preflight` passes with `MANUAL_ONLY`; a missing sales email is a
-  blocker because new buyers need an order path. Provider and webhook blockers
-  apply only when `BILLING_ENABLED=true`.
+- `MANUAL_LICENSES=true` plus a 32+ char `BILLING_COOKIE_SECRET` and either
+  `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL` is a valid launch path without
+  Stripe/Polar. `billing:preflight` passes with `MANUAL_ONLY`; missing both
+  order paths is a blocker. The Pro order form uses `/api/leads` with plan
+  `pro` when leads and legal are configured, else a `mailto:` fallback.
+  Provider and webhook blockers apply only when `BILLING_ENABLED=true`.
 - The annual discount only compares amounts in the same charge currency. Use
   `annualSavingPercent` from `lib/billing/pricing.js`, never an inline division.
 - The home page tracks `landing_view` and exposes a Pro CTA to `/pricing#pro`;

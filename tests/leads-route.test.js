@@ -44,7 +44,10 @@ test("normalizeLead trims, lowercases and validates required fields", () => {
   assert.equal(invalid.ok, false);
   assert.deepEqual(invalid.errors.sort(), ["consent", "email"]);
 
-  const unknownPlan = normalizeLead(validLead({ plan: "pro" }));
+  const proOrder = normalizeLead(validLead({ plan: "pro" }));
+  assert.equal(proOrder.ok, true);
+
+  const unknownPlan = normalizeLead(validLead({ plan: "unknown" }));
   assert.equal(unknownPlan.ok, false);
   assert.deepEqual(unknownPlan.errors, ["plan"]);
 });
@@ -114,6 +117,18 @@ test("leads route forwards a valid lead without the honeypot", async () => {
   assert.equal(received.body.source, "dahka-pricing");
   assert.equal(received.body.email, "amina@example.com");
   assert.equal("website" in received.body, false);
+});
+
+test("leads route forwards a Pro manual order", async () => {
+  process.env.LEADS_WEBHOOK_URL = "https://hooks.test/leads";
+  let received;
+  globalThis.fetch = async (url, init) => {
+    received = JSON.parse(init.body);
+    return Response.json({ ok: true });
+  };
+  const response = await POST(leadRequest(validLead({ plan: "pro" })));
+  assert.equal(response.status, 200);
+  assert.equal(received.plan, "pro");
 });
 
 test("leads route maps webhook failures to a stable code", async () => {

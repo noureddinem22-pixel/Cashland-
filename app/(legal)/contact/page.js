@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Contact — DAHKA IA",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/contact" },
+  robots: { index: true, follow: true },
 };
 
 export default function ContactPage() {

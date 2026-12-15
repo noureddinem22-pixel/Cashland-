@@ -32,7 +32,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Shared upstream settings live in `lib/config.js`; do not duplicate the worker URL.
 - API routes stay thin: validate, map upstream errors to stable `code` values, and
   return `Cache-Control: no-store`.
-- UI copy is French with proper accents. Keep the `noindex`/`robots.txt` posture.
+- UI copy is French with proper accents. Public marketing pages (`/`, `/pricing`,
+  `/transparence-affiliation`, legal pages when configured, `/produits` when the
+  feed is configured) are indexable since 2026-12-15; only `/api/` and
+  `/organigramme` stay out of the index. Do not re-add a global `noindex` or it
+  kills acquisition.
 - UI strings live in `lib/i18n/messages.js`; both locales must expose the same keys
   (enforced by `tests/i18n-messages.test.js`). French is the default locale and the
   model still answers in French/Darija, so English copy must never claim English
@@ -51,6 +55,28 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   whose host is in `AFFILIATE_ALLOWED_HOSTS`. Never hand-write a tracked link in a
   template.
 - Never commit secrets; the worker URL is the only external dependency.
+
+## Revenue engineering
+
+- `npm run billing:preflight` (add `-- --check-provider`) blocks a launch on a
+  disabled billing flag, missing provider IDs, missing webhook secret, incomplete
+  `LEGAL_*`, or a non-HTTPS site URL. It warns on missing Upstash, disabled
+  enforcement and missing sales e-mail. `BILLING_TRIAL_DAYS` is sent to both
+  Stripe (`trial_period_days`) and Polar (`trial_interval` in days).
+- `/api/events` accepts only same-origin, allowlisted funnel events and strips
+  PII-like props. Without `ANALYTICS_WEBHOOK_URL` it is a no-op, never an error.
+- `/produits` renders the Clic Dino feed server-side. It 404s without
+  `CLIC_DINO_FEED_URL`, only links out through `affiliateUrl`, and stays out of
+  the sitemap until the feed is configured.
+- `/api/leads` is fail-closed: without `LEADS_WEBHOOK_URL` it returns
+  `LEADS_NOT_CONFIGURED`. It validates plan/name/e-mail/consent and drops
+  honeypot submissions without forwarding. No lead is stored in the repo.
+- Pricing shows the real Pro cap from `PRO_DAILY_MESSAGES`, never "unlimited".
+  The annual CTA is primary and the discount is computed from the price book.
+- Business/Enterprise no longer display "API access": no customer-facing API
+  exists. Do not sell API, SSO or team seats before they are implemented.
+- `SITE_URL` (fallback `BILLING_SITE_URL`) drives canonical URLs, `robots.txt`
+  and `sitemap.xml`. Set it at build time on Vercel.
 
 ## Gotchas
 

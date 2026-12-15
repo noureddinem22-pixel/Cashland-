@@ -98,13 +98,13 @@ export async function POST(request) {
       priceId,
       interval,
       siteUrl: config.siteUrl,
+      trialDays: config.trialDays,
       ...(config.provider === "stripe"
         ? {
             plan,
             currency: pricing.chargeCurrency,
             country: pricing.country,
             product: "dahka-chat",
-            trialDays: config.trialDays,
             taxIdCollection: config.taxIdCollection,
             billingAddressCollection: config.billingAddressCollection,
           }

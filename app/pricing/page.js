@@ -14,10 +14,14 @@ import {
   pricingMessages,
 } from "../../lib/billing/messages.js";
 import { LOCALE_COOKIE } from "../../lib/i18n/locales.js";
+import { getLeadsConfig } from "../../lib/leads.js";
+import { getLegalConfig } from "../../lib/legal/config.js";
 import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
+import LeadForm from "./lead-form.js";
 import LicensePanel from "./license-panel.js";
 import PricingLocaleSwitcher from "./pricing-locale-switcher.js";
+import PricingTracker from "./pricing-tracker.js";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +34,15 @@ export async function generateMetadata() {
   const messages = pricingMessages(locale);
   return {
     title: messages.pageTitle,
-    robots: { index: false, follow: false },
+    description: messages.subtitle,
+    alternates: { canonical: "/pricing" },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: messages.pageTitle,
+      description: messages.subtitle,
+      url: "/pricing",
+      type: "website",
+    },
   };
 }
 
@@ -41,9 +53,16 @@ function formatTemplate(template, values) {
   );
 }
 
-export default async function PricingPage() {
-  const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
+export default async function PricingPage({ searchParams }) {
+  const [requestHeaders, requestCookies, params] = await Promise.all([
+    headers(),
+    cookies(),
+    searchParams,
+  ]);
   const config = getBillingConfig();
+  const leads = getLeadsConfig();
+  const legal = getLegalConfig();
+  const catalogConfigured = Boolean(process.env.CLIC_DINO_FEED_URL?.trim());
   const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
   const locale = normalizePricingLocale(storedLocale) || undefined;
   const monthly = resolvePricingContext({
@@ -92,9 +111,47 @@ export default async function PricingPage() {
   const securePayment = formatTemplate(messages.securePayment, {
     provider: config.provider === "polar" ? "Polar" : "Stripe",
   });
+  const proDaily = formatTemplate(messages.proDailyMessages, {
+    count: config.proDailyMessages,
+  });
+  const annualSavingPercent =
+    monthly.amount > 0 &&
+    yearly.amount > 0 &&
+    yearly.amount < monthly.amount * 12
+      ? Math.round((1 - yearly.amount / (monthly.amount * 12)) * 100)
+      : 0;
+  const annualSavings =
+    annualSavingPercent > 0
+      ? formatTemplate(messages.annualSavings, { percent: annualSavingPercent })
+      : "";
+  const trialNote =
+    config.trialDays > 0
+      ? formatTemplate(messages.trialNote, { count: config.trialDays })
+      : "";
+  const checkoutStatus =
+    params?.billing === "success"
+      ? "success"
+      : typeof params?.checkout === "string"
+        ? params.checkout
+        : "";
+  const checkoutNotice =
+    checkoutStatus === "success"
+      ? messages.checkout.success
+      : checkoutStatus === "incomplete"
+        ? messages.checkout.incomplete
+        : ["failed", "error", "invalid", "inactive", "unavailable"].includes(
+              checkoutStatus,
+            )
+          ? messages.checkout.failed
+          : "";
 
   return (
     <main className="shell pricing" dir={dir} lang={monthly.locale}>
+      <PricingTracker
+        locale={monthly.locale}
+        currency={monthly.chargeCurrency}
+        checkoutStatus={checkoutStatus}
+      />
       <header className="top">
         <Link className="brand" href="/">
           DAHKA + AI
@@ -117,6 +174,17 @@ export default async function PricingPage() {
         <h1>{messages.title}</h1>
         <p className="muted">{messages.subtitle}</p>
       </section>
+
+      {checkoutNotice ? (
+        <p
+          className={`banner ${
+            checkoutStatus === "success" ? "banner-success" : "banner-warning"
+          }`}
+          role="status"
+        >
+          {checkoutNotice}
+        </p>
+      ) : null}
 
       <section className="plans">
         <article className="plan">
@@ -143,36 +211,51 @@ export default async function PricingPage() {
               <p className="muted">
                 {yearlyPrice} {messages.perYear}
               </p>
+              {annualSavings ? (
+                <p className="savings">{annualSavings}</p>
+              ) : null}
             </>
           ) : (
             <p className="price">{messages.noPrice}</p>
           )}
           <ul>
-            <li>{messages.proMessages}</li>
+            <li>{proDaily}</li>
             <li>{messages.languages}</li>
             <li>{messages.activationKey}</li>
+            <li>{messages.cancelAnytime}</li>
+            {trialNote ? <li>{trialNote}</li> : null}
             <li>{securePayment}</li>
           </ul>
           {config.ready && checkoutAvailable ? (
             <div className="plan-actions">
               <CheckoutButton
-                interval="monthly"
-                currency={monthly.chargeCurrency}
-                country={monthly.country}
-                messages={messages.checkout}
-              >
-                {messages.subscribeMonthly}
-              </CheckoutButton>
-              <CheckoutButton
                 interval="yearly"
                 currency={yearly.chargeCurrency}
                 country={yearly.country}
                 messages={messages.checkout}
+              >
+                <span>{messages.subscribeYearly}</span>
+                <span className="badge">{messages.annualBadge}</span>
+              </CheckoutButton>
+              <CheckoutButton
+                interval="monthly"
+                currency={monthly.chargeCurrency}
+                country={monthly.country}
+                messages={messages.checkout}
                 secondary
               >
-                {messages.subscribeYearly}
+                {messages.subscribeMonthly}
               </CheckoutButton>
             </div>
+          ) : !config.ready && config.salesEmail ? (
+            <a
+              className="plan-cta"
+              href={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
+                messages.notifySubject,
+              )}`}
+            >
+              {messages.notifyMe}
+            </a>
           ) : (
             <p className="notice">{messages.comingSoon}</p>
           )}
@@ -184,10 +267,12 @@ export default async function PricingPage() {
           <p className="muted">{messages.businessDescription}</p>
           <ul>
             <li>{businessSeats}</li>
-            <li>{messages.apiAccess}</li>
+            <li>{messages.onboarding}</li>
             <li>{messages.prioritySupport}</li>
           </ul>
-          {config.salesEmail ? (
+          {leads.configured ? (
+            <LeadForm plan="business" messages={messages.lead} />
+          ) : config.salesEmail ? (
             <a
               className="plan-cta secondary"
               href={`mailto:${config.salesEmail}?subject=DAHKA%20Business`}
@@ -204,11 +289,13 @@ export default async function PricingPage() {
           <p className="price">{messages.contactSales}</p>
           <p className="muted">{messages.enterpriseDescription}</p>
           <ul>
-            <li>{messages.apiAccess}</li>
+            <li>{messages.onboarding}</li>
             <li>{messages.prioritySupport}</li>
             <li>{messages.languages}</li>
           </ul>
-          {config.salesEmail ? (
+          {leads.configured ? (
+            <LeadForm plan="enterprise" messages={messages.lead} />
+          ) : config.salesEmail ? (
             <a
               className="plan-cta secondary"
               href={`mailto:${config.salesEmail}?subject=DAHKA%20Enterprise`}
@@ -234,6 +321,26 @@ export default async function PricingPage() {
         <Link className="foot-link" href="/">
           {messages.freePlanCta}
         </Link>
+        {catalogConfigured ? (
+          <>
+            {" · "}
+            <Link className="foot-link" href="/produits">
+              {messages.products}
+            </Link>
+          </>
+        ) : null}
+        {" · "}
+        <Link className="foot-link" href="/transparence-affiliation">
+          {messages.affiliateDisclosure}
+        </Link>
+        {legal.configured ? (
+          <>
+            {" · "}
+            <Link className="foot-link" href="/confidentialite">
+              {messages.privacy}
+            </Link>
+          </>
+        ) : null}
       </footer>
     </main>
   );

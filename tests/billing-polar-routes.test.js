@@ -21,6 +21,7 @@ const ENV_KEYS = [
   "POLAR_PRODUCT_PRO_YEARLY",
   "POLAR_API_BASE",
   "POLAR_WEBHOOK_SECRET",
+  "BILLING_TRIAL_DAYS",
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PRO_MONTHLY",
   "STRIPE_PRICE_PRO_YEARLY",
@@ -82,6 +83,7 @@ function webhookHeaders(body, { id = "msg_1", ts = Math.floor(Date.now() / 1000)
 
 test("polar checkout returns the hosted checkout URL", async (t) => {
   configure();
+  process.env.BILLING_TRIAL_DAYS = "7";
   let captured;
   globalThis.fetch = async (url, init) => {
     captured = { url: String(url), init };
@@ -103,7 +105,10 @@ test("polar checkout returns the hosted checkout URL", async (t) => {
   assert.equal((await response.json()).url, "https://polar.test/co_1");
   assert.equal(captured.url, "https://sandbox-api.polar.sh/v1/checkouts/");
   assert.equal(captured.init.headers["polar-version"], "2026-10");
-  assert.deepEqual(JSON.parse(captured.init.body).products, ["prod_monthly"]);
+  const body = JSON.parse(captured.init.body);
+  assert.deepEqual(body.products, ["prod_monthly"]);
+  assert.equal(body.trial_interval, "day");
+  assert.equal(body.trial_interval_count, 7);
 });
 
 test("polar checkout maps provider failures to 502", async (t) => {

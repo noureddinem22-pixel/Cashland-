@@ -96,6 +96,9 @@ if (!billingEnabled) {
 optionalHttps("DAHKA_WORKER_URL");
 optionalHttps("DAHKA_PREVIEW_WORKER_URL");
 optionalHttps("CLIC_DINO_FEED_URL");
+optionalHttps("SITE_URL");
+optionalHttps("ANALYTICS_WEBHOOK_URL");
+optionalHttps("LEADS_WEBHOOK_URL");
 
 if (env.CLIC_DINO_FEED_URL && !env.AFFILIATE_ALLOWED_HOSTS) {
   notes.push(

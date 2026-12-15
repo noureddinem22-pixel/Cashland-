@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Politique de confidentialité — DAHKA IA",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/confidentialite" },
+  robots: { index: true, follow: true },
 };
 
 export default function ConfidentialitePage() {

@@ -45,6 +45,27 @@ body { background: radial-gradient(ellipse at 20% 0%, #203a5d 0, transparent 42%
 .plan-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
 .checkout { display: flex; flex-direction: column; gap: 6px; }
 .notice { margin: 0; color: #f0c987; font-size: 13px; }
+.banner { margin: 0 0 12px; border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+.banner-success { border: 1px solid #2f6f4f; background: #10261c; color: #b9f0cf; }
+.banner-warning { border: 1px solid #7a5b24; background: #2a2113; color: #f0c987; }
+.savings { margin: 0; color: #9be3b8; font-size: 13px; font-weight: 700; }
+.badge { display: inline-block; margin-left: 8px; border-radius: 999px; padding: 2px 8px; background: #08111f; color: #9bd0ff; font-size: 11px; font-weight: 800; }
+.lead { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.lead label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #c6d5e6; }
+.lead input, .lead select, .lead textarea { border: 1px solid #344b67; border-radius: 10px; padding: 9px 11px; background: #0d1929; color: #edf4ff; font: inherit; }
+.lead-consent { flex-direction: row; align-items: flex-start; gap: 8px; }
+.lead-consent input { width: auto; }
+.products { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; margin: 18px 0; }
+.product { display: flex; flex-direction: column; gap: 8px; border: 1px solid #293d58; border-radius: 16px; padding: 18px; background: #111f32; }
+.product h2 { margin: 0; font-size: 18px; }
+.product-brand { margin: 0; color: #9bd0ff; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.product-price { margin: 0; font-size: 22px; font-weight: 800; }
+.product .plan-cta { margin-top: auto; }
+.lead-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lead-honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.lead-success { margin: 0; color: #b9f0cf; font-size: 13px; }
+.lead-title { margin: 0; font-weight: 800; }
+.bubble-cta { display: inline-block; margin-top: 8px; border-radius: 10px; padding: 8px 12px; background: #72b8e8; color: #08111f; font-size: 13px; font-weight: 800; text-decoration: none; }
 .license { display: flex; flex-direction: column; gap: 10px; margin: 18px 0; border: 1px solid #293d58; border-radius: 16px; padding: 20px; background: #111f32; }
 .license h2 { margin: 0; font-size: 18px; }
 .license form { display: flex; flex-wrap: wrap; gap: 8px; }

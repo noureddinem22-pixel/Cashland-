@@ -1,5 +1,10 @@
+import { getSiteUrl } from "../lib/site.js";
+
 export default function robots() {
+  const base = getSiteUrl();
   return {
-    rules: { userAgent: "*", disallow: "/" },
+    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/"] }],
+    sitemap: `${base}/sitemap.xml`,
+    host: base,
   };
 }

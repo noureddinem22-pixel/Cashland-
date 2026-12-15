@@ -1,0 +1,142 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
+
+const ENV_KEYS = [
+  "BILLING_ENABLED",
+  "BILLING_ENFORCEMENT",
+  "BILLING_PROVIDER",
+  "BILLING_COOKIE_SECRET",
+  "BILLING_SITE_URL",
+  "BILLING_SALES_EMAIL",
+  "BILLING_TRIAL_DAYS",
+  "STRIPE_SECRET_KEY",
+  "STRIPE_PRICE_PRO_MONTHLY",
+  "STRIPE_PRICE_PRO_YEARLY",
+  "STRIPE_WEBHOOK_SECRET",
+  "POLAR_ACCESS_TOKEN",
+  "POLAR_PRODUCT_PRO_MONTHLY",
+  "POLAR_PRODUCT_PRO_YEARLY",
+  "POLAR_WEBHOOK_SECRET",
+  "UPSTASH_REDIS_REST_URL",
+  "UPSTASH_REDIS_REST_TOKEN",
+  "LEGAL_ENTITY_NAME",
+  "LEGAL_ENTITY_ADDRESS",
+  "LEGAL_CONTACT_EMAIL",
+  "LEGAL_PUBLICATION_DIRECTOR",
+  "LEGAL_HOST_NAME",
+  "LEGAL_HOST_ADDRESS",
+];
+
+function reset() {
+  for (const key of ENV_KEYS) delete process.env[key];
+}
+
+afterEach(reset);
+
+function configureLegal() {
+  process.env.LEGAL_ENTITY_NAME = "DAHKA";
+  process.env.LEGAL_ENTITY_ADDRESS = "1 rue Test, Paris";
+  process.env.LEGAL_CONTACT_EMAIL = "contact@dahka.test";
+  process.env.LEGAL_PUBLICATION_DIRECTOR = "Amina Test";
+  process.env.LEGAL_HOST_NAME = "Vercel";
+  process.env.LEGAL_HOST_ADDRESS = "1 place Test, Paris";
+}
+
+function configureStripe() {
+  process.env.BILLING_ENABLED = "true";
+  process.env.BILLING_ENFORCEMENT = "true";
+  process.env.BILLING_PROVIDER = "stripe";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  process.env.STRIPE_SECRET_KEY = "sk_test_123";
+  process.env.STRIPE_PRICE_PRO_MONTHLY = "price_monthly";
+  process.env.STRIPE_PRICE_PRO_YEARLY = "price_yearly";
+  process.env.STRIPE_WEBHOOK_SECRET = "whsec_123";
+  process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "token";
+  configureLegal();
+}
+
+function codes(report) {
+  return report.blockers.map((item) => item.code);
+}
+
+test("an empty environment reports every revenue blocker", () => {
+  reset();
+  const report = evaluateBillingReadiness({});
+  assert.equal(report.ok, false);
+  for (const code of [
+    "BILLING_DISABLED",
+    "ENTITLEMENT_SECRET_MISSING",
+    "PROVIDER_NOT_CONFIGURED",
+    "WEBHOOK_NOT_CONFIGURED",
+    "LEGAL_NOT_CONFIGURED",
+  ]) {
+    assert.ok(codes(report).includes(code), `missing ${code}`);
+  }
+});
+
+test("a complete Stripe configuration is ready with no warnings", () => {
+  configureStripe();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.blockers, []);
+  assert.deepEqual(report.warnings, []);
+});
+
+test("missing legal identity blocks the launch", () => {
+  configureStripe();
+  delete process.env.LEGAL_ENTITY_NAME;
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, false);
+  const legal = report.blockers.find((item) => item.code === "LEGAL_NOT_CONFIGURED");
+  assert.ok(legal.message.includes("LEGAL_ENTITY_NAME"));
+});
+
+test("missing Upstash, sales email and enforcement are warnings", () => {
+  configureStripe();
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.BILLING_SALES_EMAIL;
+  delete process.env.BILLING_ENFORCEMENT;
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  const warningCodes = report.warnings.map((item) => item.code);
+  assert.ok(warningCodes.includes("USAGE_STORE_MISSING"));
+  assert.ok(warningCodes.includes("SALES_EMAIL_MISSING"));
+  assert.ok(warningCodes.includes("ENFORCEMENT_DISABLED"));
+});
+
+test("Polar configuration is checked and trial days are applied", () => {
+  reset();
+  process.env.BILLING_ENABLED = "true";
+  process.env.BILLING_PROVIDER = "polar";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  process.env.BILLING_TRIAL_DAYS = "7";
+  process.env.POLAR_ACCESS_TOKEN = "polar_oat_123";
+  process.env.POLAR_PRODUCT_PRO_MONTHLY = "prod_monthly";
+  process.env.POLAR_PRODUCT_PRO_YEARLY = "prod_yearly";
+  process.env.POLAR_WEBHOOK_SECRET = "whsec_123";
+  configureLegal();
+
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.equal(report.provider, "polar");
+  assert.equal(report.trialDays, 7);
+  assert.equal(
+    report.warnings.some((item) => item.code === "POLAR_TRIAL_IGNORED"),
+    false,
+  );
+});
+
+test("a non-https site URL is a blocker", () => {
+  configureStripe();
+  process.env.BILLING_SITE_URL = "http://dahka.test";
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, false);
+  assert.ok(codes(report).includes("SITE_URL_NOT_HTTPS"));
+});

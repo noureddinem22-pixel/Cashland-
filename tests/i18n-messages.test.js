@@ -70,9 +70,12 @@ test("English copy does not claim English model replies", () => {
   assert.doesNotMatch(en.hero.subtitle, /English/);
 });
 
-test("affiliate disclosure states that no link is active yet", () => {
+test("affiliate disclosure explains how active links are labelled", () => {
   for (const locale of SUPPORTED_LOCALES) {
     const body = MESSAGES[locale].affiliate.sections.map((s) => s.body).join(" ");
-    assert.match(body, /no affiliate link is active|aucun lien affilié n’est actif/);
+    assert.match(
+      body,
+      /Active affiliate links are labelled on the Products page|Les liens affiliés actifs sont signalés sur la page Produits/,
+    );
   }
 });

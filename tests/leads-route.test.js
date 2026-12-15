@@ -1,0 +1,127 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { POST } from "../app/api/leads/route.js";
+import { normalizeLead } from "../lib/leads.js";
+
+const originalFetch = globalThis.fetch;
+const ENV_KEYS = ["LEADS_WEBHOOK_URL", "LEADS_WEBHOOK_TOKEN"];
+
+function reset() {
+  globalThis.fetch = originalFetch;
+  for (const key of ENV_KEYS) delete process.env[key];
+}
+
+afterEach(reset);
+
+function leadRequest(body, headers = {}) {
+  return new Request("https://dahka.test/api/leads", {
+    method: "POST",
+    headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
+function validLead(overrides = {}) {
+  return {
+    plan: "business",
+    name: "Amina Test",
+    email: "Amina@Example.com",
+    company: "ACME",
+    teamSize: "6-20",
+    message: "Nous voulons 10 sièges.",
+    consent: true,
+    ...overrides,
+  };
+}
+
+test("normalizeLead trims, lowercases and validates required fields", () => {
+  const result = normalizeLead(validLead());
+  assert.equal(result.ok, true);
+  assert.equal(result.lead.email, "amina@example.com");
+  assert.equal(result.lead.consent, true);
+
+  const invalid = normalizeLead(validLead({ email: "nope", consent: false }));
+  assert.equal(invalid.ok, false);
+  assert.deepEqual(invalid.errors.sort(), ["consent", "email"]);
+
+  const unknownPlan = normalizeLead(validLead({ plan: "pro" }));
+  assert.equal(unknownPlan.ok, false);
+  assert.deepEqual(unknownPlan.errors, ["plan"]);
+});
+
+test("normalizeLead treats a filled honeypot as spam", () => {
+  const result = normalizeLead(validLead({ website: "https://spam.test" }));
+  assert.equal(result.spam, true);
+  assert.equal(result.ok, true);
+  assert.equal(result.lead, null);
+});
+
+test("leads route rejects cross-origin requests", async () => {
+  const response = await POST(
+    leadRequest(validLead(), {
+      origin: "https://evil.test",
+      "x-forwarded-host": "dahka.test",
+    }),
+  );
+  assert.equal(response.status, 403);
+  assert.equal((await response.json()).code, "CROSS_ORIGIN_FORBIDDEN");
+});
+
+test("leads route reports invalid fields without echoing values", async () => {
+  const response = await POST(
+    leadRequest(validLead({ email: "secret-value", consent: false })),
+  );
+  const data = await response.json();
+  assert.equal(response.status, 400);
+  assert.equal(data.code, "INVALID_LEAD");
+  assert.deepEqual(data.fields.sort(), ["consent", "email"]);
+  assert.equal(JSON.stringify(data).includes("secret-value"), false);
+});
+
+test("leads route accepts spam without calling the webhook", async () => {
+  let called = false;
+  globalThis.fetch = async () => {
+    called = true;
+    return Response.json({ ok: true });
+  };
+  const response = await POST(leadRequest(validLead({ website: "bot" })));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).ok, true);
+  assert.equal(called, false);
+});
+
+test("leads route fails closed when no webhook is configured", async () => {
+  const response = await POST(leadRequest(validLead()));
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "LEADS_NOT_CONFIGURED");
+});
+
+test("leads route forwards a valid lead without the honeypot", async () => {
+  process.env.LEADS_WEBHOOK_URL = "https://hooks.test/leads";
+  process.env.LEADS_WEBHOOK_TOKEN = "token-123";
+  let received;
+  globalThis.fetch = async (url, init) => {
+    received = { url, init, body: JSON.parse(init.body) };
+    return Response.json({ ok: true });
+  };
+
+  const response = await POST(leadRequest(validLead()));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal((await response.json()).ok, true);
+  assert.equal(received.url, "https://hooks.test/leads");
+  assert.equal(received.init.headers.authorization, "Bearer token-123");
+  assert.equal(received.body.source, "dahka-pricing");
+  assert.equal(received.body.email, "amina@example.com");
+  assert.equal("website" in received.body, false);
+});
+
+test("leads route maps webhook failures to a stable code", async () => {
+  process.env.LEADS_WEBHOOK_URL = "https://hooks.test/leads";
+  globalThis.fetch = async () => new Response("boom", { status: 500 });
+  const response = await POST(leadRequest(validLead()));
+  const data = await response.json();
+  assert.equal(response.status, 502);
+  assert.equal(data.code, "LEAD_DELIVERY_FAILED");
+  assert.equal(JSON.stringify(data).includes("boom"), false);
+});

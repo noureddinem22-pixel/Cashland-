@@ -1,0 +1,39 @@
+import { getLegalConfig } from "../lib/legal/config.js";
+import { getSiteUrl } from "../lib/site.js";
+
+const PUBLIC_ROUTES = Object.freeze([
+  { path: "/", priority: 1, changeFrequency: "weekly" },
+  { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
+  {
+    path: "/transparence-affiliation",
+    priority: 0.5,
+    changeFrequency: "monthly",
+  },
+]);
+
+const LEGAL_ROUTES = Object.freeze([
+  "/mentions-legales",
+  "/cgv",
+  "/confidentialite",
+  "/contact",
+]);
+
+export default function sitemap() {
+  const base = getSiteUrl();
+  const lastModified = new Date();
+  const routes = [...PUBLIC_ROUTES];
+  if (process.env.CLIC_DINO_FEED_URL?.trim()) {
+    routes.push({ path: "/produits", priority: 0.8, changeFrequency: "daily" });
+  }
+  if (getLegalConfig().configured) {
+    for (const path of LEGAL_ROUTES) {
+      routes.push({ path, priority: 0.3, changeFrequency: "yearly" });
+    }
+  }
+  return routes.map(({ path, priority, changeFrequency }) => ({
+    url: `${base}${path}`,
+    lastModified,
+    changeFrequency,
+    priority,
+  }));
+}

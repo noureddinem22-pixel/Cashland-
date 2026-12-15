@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Conditions générales de vente — DAHKA IA",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/cgv" },
+  robots: { index: true, follow: true },
 };
 
 export default function CgvPage() {

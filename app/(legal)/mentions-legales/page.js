@@ -5,7 +5,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Mentions légales — DAHKA IA",
-  robots: { index: false, follow: false },
+  alternates: { canonical: "/mentions-legales" },
+  robots: { index: true, follow: true },
 };
 
 export default function MentionsLegalesPage() {

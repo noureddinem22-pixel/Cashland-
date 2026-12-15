@@ -1,0 +1,94 @@
+import { randomUUID } from "node:crypto";
+import { jsonError, jsonOk, readJsonBody } from "../../../lib/http.js";
+import { getLeadsConfig, normalizeLead } from "../../../lib/leads.js";
+import { isSameOrigin } from "../../../lib/origin.js";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const maxDuration = 15;
+
+const TIMEOUT_MS = 5000;
+
+export async function POST(request) {
+  const requestId = randomUUID();
+
+  if (!isSameOrigin(request)) {
+    return jsonError(
+      "Origine de la requête non autorisée.",
+      403,
+      requestId,
+      "CROSS_ORIGIN_FORBIDDEN",
+    );
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(request, { maxBytes: 8 * 1024 });
+  } catch (error) {
+    if (error?.code === "REQUEST_TOO_LARGE") {
+      return jsonError(
+        "Corps de requête trop volumineux.",
+        413,
+        requestId,
+        "REQUEST_TOO_LARGE",
+      );
+    }
+    return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
+  }
+
+  const result = normalizeLead(body);
+  if (result.spam) {
+    return jsonOk({ ok: true }, { "X-Request-Id": requestId });
+  }
+  if (!result.ok) {
+    return jsonError(
+      "Demande incomplète.",
+      400,
+      requestId,
+      "INVALID_LEAD",
+      { fields: result.errors },
+    );
+  }
+
+  const config = getLeadsConfig();
+  if (!config.configured) {
+    return jsonError(
+      "La prise de contact n'est pas encore configurée.",
+      503,
+      requestId,
+      "LEADS_NOT_CONFIGURED",
+    );
+  }
+
+  try {
+    const response = await fetch(config.url, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
+      },
+      body: JSON.stringify({
+        source: "dahka-pricing",
+        submittedAt: new Date().toISOString(),
+        ...result.lead,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      throw new Error(`LEADS_HTTP_${response.status}`);
+    }
+    return jsonOk({ ok: true }, { "X-Request-Id": requestId });
+  } catch (error) {
+    console.error("lead delivery failed", requestId, {
+      plan: result.lead.plan,
+      type: error?.name || "Error",
+    });
+    return jsonError(
+      "Impossible d'envoyer la demande.",
+      502,
+      requestId,
+      "LEAD_DELIVERY_FAILED",
+    );
+  }
+}

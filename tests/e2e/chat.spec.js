@@ -29,6 +29,33 @@ test("chat sends a message and renders the mocked reply", async ({ page }) => {
   });
 });
 
+test("quota errors offer a measured upgrade path", async ({ page }) => {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { status: "ok", ready: true } }),
+  );
+  await page.route("**/api/billing/status", (route) =>
+    route.fulfill({ json: { plan: "free", billingEnabled: false } }),
+  );
+  await page.route("**/api/events", (route) =>
+    route.fulfill({ json: { recorded: false } }),
+  );
+  await page.route("**/api/chat", (route) =>
+    route.fulfill({
+      status: 429,
+      json: { code: "QUOTA_EXCEEDED", limit: 5 },
+    }),
+  );
+
+  await page.goto("/");
+  await page.getByLabel("Votre message").fill("Bonjour DAHKA");
+  await page.getByRole("button", { name: "Envoyer" }).click();
+
+  await expect(page.getByText("Votre quota gratuit du jour est atteint")).toBeVisible();
+  const upgrade = page.getByRole("link", { name: "Voir les offres Pro" });
+  await expect(upgrade).toBeVisible();
+  await expect(upgrade).toHaveAttribute("href", "/pricing");
+});
+
 test("layout has no horizontal overflow and keeps the composer visible", async ({
   page,
 }) => {

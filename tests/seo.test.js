@@ -1,0 +1,90 @@
+import test, { afterEach } from "node:test";
+import assert from "node:assert/strict";
+import robots from "../app/robots.js";
+import sitemap from "../app/sitemap.js";
+import { getSiteUrl } from "../lib/site.js";
+
+const ENV_KEYS = [
+  "SITE_URL",
+  "BILLING_SITE_URL",
+  "LEGAL_ENTITY_NAME",
+  "LEGAL_ENTITY_ADDRESS",
+  "LEGAL_CONTACT_EMAIL",
+  "LEGAL_PUBLICATION_DIRECTOR",
+  "LEGAL_HOST_NAME",
+  "LEGAL_HOST_ADDRESS",
+  "CLIC_DINO_FEED_URL",
+];
+
+function reset() {
+  for (const key of ENV_KEYS) delete process.env[key];
+}
+
+afterEach(reset);
+
+test("site URL prefers SITE_URL and rejects insecure hosts", () => {
+  reset();
+  assert.equal(getSiteUrl({}), "https://dahka-chatbot-repaired.vercel.app");
+  assert.equal(
+    getSiteUrl({ SITE_URL: "https://dahka.test/path" }),
+    "https://dahka.test",
+  );
+  assert.equal(
+    getSiteUrl({ SITE_URL: "http://dahka.test" }),
+    "https://dahka-chatbot-repaired.vercel.app",
+  );
+  assert.equal(getSiteUrl({ SITE_URL: "http://localhost:3000" }), "http://localhost:3000");
+});
+
+test("robots allows public pages and blocks API routes", () => {
+  process.env.SITE_URL = "https://dahka.test";
+  const value = robots();
+  assert.deepEqual(value.rules, [
+    { userAgent: "*", allow: "/", disallow: ["/api/"] },
+  ]);
+  assert.equal(value.sitemap, "https://dahka.test/sitemap.xml");
+  assert.equal(value.host, "https://dahka.test");
+});
+
+test("sitemap lists the revenue pages and skips legal pages until configured", () => {
+  process.env.SITE_URL = "https://dahka.test";
+  const urls = sitemap().map((entry) => entry.url);
+  assert.deepEqual(urls, [
+    "https://dahka.test/",
+    "https://dahka.test/pricing",
+    "https://dahka.test/transparence-affiliation",
+  ]);
+});
+
+function hasExactUrl(urls, expected) {
+  return urls.some((url) => url === expected);
+}
+
+test("sitemap adds the product catalog only when the feed is configured", () => {
+  reset();
+  process.env.SITE_URL = "https://dahka.test";
+  assert.equal(
+    sitemap().some((entry) => entry.url.endsWith("/produits")),
+    false,
+  );
+
+  process.env.CLIC_DINO_FEED_URL = "https://feed.test/products.json";
+  const urls = sitemap().map((entry) => entry.url);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/produits"), true);
+});
+
+test("sitemap adds legal pages only when the legal identity is complete", () => {
+  process.env.SITE_URL = "https://dahka.test";
+  process.env.LEGAL_ENTITY_NAME = "DAHKA";
+  process.env.LEGAL_ENTITY_ADDRESS = "1 rue Test, Paris";
+  process.env.LEGAL_CONTACT_EMAIL = "contact@dahka.test";
+  process.env.LEGAL_PUBLICATION_DIRECTOR = "Amina Test";
+  process.env.LEGAL_HOST_NAME = "Vercel";
+  process.env.LEGAL_HOST_ADDRESS = "1 place Test, Paris";
+
+  const urls = sitemap().map((entry) => entry.url);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/cgv"), true);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/confidentialite"), true);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/mentions-legales"), true);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/contact"), true);
+});

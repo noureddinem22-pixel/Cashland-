@@ -96,11 +96,30 @@ if (!billingEnabled) {
 optionalHttps("DAHKA_WORKER_URL");
 optionalHttps("DAHKA_PREVIEW_WORKER_URL");
 optionalHttps("CLIC_DINO_FEED_URL");
+optionalHttps("SITE_URL");
+optionalHttps("ANALYTICS_WEBHOOK_URL");
+optionalHttps("LEADS_WEBHOOK_URL");
 
 if (env.CLIC_DINO_FEED_URL && !env.AFFILIATE_ALLOWED_HOSTS) {
   notes.push(
     "AFFILIATE_ALLOWED_HOSTS is not set; products are listed but no tracked link is emitted.",
   );
+}
+
+if (env.CLIC_DINO_FEED_CURRENCY && !normalizeCurrency(env.CLIC_DINO_FEED_CURRENCY)) {
+  errors.push("CLIC_DINO_FEED_CURRENCY must be a supported ISO currency");
+}
+
+if (env.CLIC_DINO_FEED_URL && !env.CLIC_DINO_FEED_CURRENCY) {
+  try {
+    if (new URL(env.CLIC_DINO_FEED_URL).hostname.endsWith(".myshopify.com")) {
+      notes.push(
+        "CLIC_DINO_FEED_CURRENCY is required for Shopify /products.json feeds; products are skipped without it.",
+      );
+    }
+  } catch {
+    // optionalHttps already reports an invalid URL.
+  }
 }
 
 if (Boolean(env.UPSTASH_REDIS_REST_URL) !== Boolean(env.UPSTASH_REDIS_REST_TOKEN)) {

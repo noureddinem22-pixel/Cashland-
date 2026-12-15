@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { trackEvent } from "../lib/analytics-client.js";
 import { buildChatHistory } from "../lib/chat-history.js";
 import LocaleSwitcher from "./locale-switcher.js";
 import { useI18n } from "./locale-provider.js";
 
 const REQUEST_TIMEOUT_MS = 30000;
 
-export default function Chat({ showLegal = false }) {
+export default function Chat({ showLegal = false, showCatalog = false }) {
   const { messages: t } = useI18n();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -77,16 +78,27 @@ export default function Chat({ showLegal = false }) {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.reply !== "string") {
+        if (data?.code === "QUOTA_EXCEEDED" || data?.code === "PRO_QUOTA_EXCEEDED") {
+          const plan = data.code === "QUOTA_EXCEEDED" ? "free" : "pro";
+          trackEvent("quota_reached", { plan, limit: data?.limit });
+          const quotaError = new Error(data.code);
+          quotaError.chatCode = plan === "free" ? "quota" : "proQuota";
+          throw quotaError;
+        }
         throw new Error(t.errors.unavailable);
       }
       setMessages((current) => [...current, { role: "assistant", content: data.reply }]);
     } catch (error) {
       const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+      const code = timedOut
+        ? "timeout"
+        : error?.chatCode ||
+          (error instanceof Error ? "unavailable" : "network");
       setMessages((current) => [
         ...current,
         {
           role: "error",
-          code: timedOut ? "timeout" : error instanceof Error ? "unavailable" : "network",
+          code,
         },
       ]);
     } finally {
@@ -142,6 +154,17 @@ export default function Chat({ showLegal = false }) {
                   : t.speaker.assistant}
             </span>
             <p>{message.content ?? t.errors[message.code] ?? t.errors.network}</p>
+            {message.code === "quota" || message.code === "proQuota" ? (
+              <a
+                className="bubble-cta"
+                href="/pricing"
+                onClick={() =>
+                  trackEvent("upgrade_clicked", { from: message.code })
+                }
+              >
+                {t.errors.upgrade}
+              </a>
+            ) : null}
           </div>
         ))}
         {busy && <div className="typing">{t.chat.typing}</div>}
@@ -170,6 +193,13 @@ export default function Chat({ showLegal = false }) {
         <a className="foot-link" href="/pricing">
           {t.footer.pricing}
         </a>{" "}
+        {showCatalog ? (
+          <>
+            <a className="foot-link" href="/produits">
+              {t.footer.products}
+            </a>{" "}
+          </>
+        ) : null}
         <a className="foot-link" href="/organigramme">
           {t.footer.org}
         </a>{" "}

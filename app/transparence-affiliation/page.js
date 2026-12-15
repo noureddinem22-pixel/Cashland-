@@ -17,7 +17,8 @@ export async function generateMetadata() {
   return {
     title: `${messages.affiliate.title} — DAHKA IA`,
     description: messages.affiliate.intro,
-    robots: { index: false, follow: false },
+    alternates: { canonical: "/transparence-affiliation" },
+    robots: { index: true, follow: true },
   };
 }
 

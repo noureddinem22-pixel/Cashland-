@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "../../lib/analytics-client.js";
 import { checkoutErrorMessage } from "../../lib/billing/messages.js";
 
 export default function CheckoutButton({
@@ -18,6 +19,7 @@ export default function CheckoutButton({
   async function start() {
     setBusy(true);
     setError("");
+    trackEvent("checkout_started", { interval, currency });
     try {
       const response = await fetch("/api/billing/checkout", {
         method: "POST",
@@ -30,12 +32,17 @@ export default function CheckoutButton({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.url !== "string") {
+        trackEvent("checkout_failed", {
+          interval,
+          code: data?.code || "CHECKOUT_FAILED",
+        });
         setError(checkoutErrorMessage(messages, data?.code));
         setBusy(false);
         return;
       }
       window.location.assign(data.url);
     } catch {
+      trackEvent("checkout_failed", { interval, code: "NETWORK" });
       setError(unavailable);
       setBusy(false);
     }

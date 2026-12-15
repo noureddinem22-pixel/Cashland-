@@ -115,10 +115,21 @@ record(
 );
 
 const robots = await request("/robots.txt");
+const robotsIndexable =
+  robots.status === 200 &&
+  /Allow:\s*\//.test(robots.text) &&
+  /Disallow:\s*\/api\//.test(robots.text) &&
+  !/^Disallow:\s*\/\s*$/m.test(robots.text) &&
+  /Sitemap:\s*https:\/\//.test(robots.text);
+record("robots.txt", robotsIndexable, `HTTP ${robots.status}`);
+
+const sitemap = await request("/sitemap.xml");
 record(
-  "robots.txt",
-  robots.status === 200 && /Disallow:\s*\//.test(robots.text),
-  `HTTP ${robots.status}`,
+  "sitemap.xml",
+  sitemap.status === 200 &&
+    sitemap.text.includes("/pricing") &&
+    sitemap.text.includes("/transparence-affiliation"),
+  `HTTP ${sitemap.status}`,
 );
 
 // Pricing follows the geo/locale detection, so pin the language with the cookie

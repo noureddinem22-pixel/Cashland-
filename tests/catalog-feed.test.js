@@ -105,6 +105,60 @@ test("catalog accepts an array or a products wrapper and skips duplicates", () =
   assert.equal(arrayForm.products.length, 1);
 });
 
+test("a Shopify products.json payload is normalized", () => {
+  const payload = {
+    products: [
+      {
+        id: 123,
+        title: "Dahka Pro — Kit devis",
+        handle: "dahka-pro-kit-devis",
+        body_html: "<p>Kit <strong>devis</strong> et facturation</p>",
+        vendor: "DAHKA",
+        images: [{ src: "https://cdn.shopify.com/kit.jpg" }],
+        variants: [
+          { price: "9.90", available: false },
+          { price: "6.90", available: true },
+        ],
+      },
+    ],
+  };
+  const { products, skipped } = buildCatalog(payload, {
+    allowedHosts: ["dahka-shop-store-2.myshopify.com"],
+    feedUrl: "https://dahka-shop-store-2.myshopify.com/products.json",
+    defaultCurrency: "EUR",
+  });
+  assert.equal(skipped, 0);
+  assert.equal(products[0].id, "123");
+  assert.equal(products[0].title, "Dahka Pro — Kit devis");
+  assert.equal(
+    products[0].url,
+    "https://dahka-shop-store-2.myshopify.com/products/dahka-pro-kit-devis",
+  );
+  assert.equal(products[0].price, 6.9);
+  assert.equal(products[0].currency, "EUR");
+  assert.equal(products[0].description, "Kit devis et facturation");
+  assert.equal(products[0].inStock, true);
+  assert.match(products[0].affiliateUrl, /utm_source=dahka/);
+});
+
+test("Shopify products are skipped without a currency", () => {
+  const payload = {
+    products: [
+      {
+        id: 123,
+        title: "Dahka Pro",
+        handle: "dahka-pro",
+        variants: [{ price: "6.90", available: true }],
+      },
+    ],
+  };
+  const { products, skipped } = buildCatalog(payload, {
+    feedUrl: "https://dahka-shop-store-2.myshopify.com/products.json",
+  });
+  assert.equal(products.length, 0);
+  assert.equal(skipped, 1);
+});
+
 test("catalog is capped", () => {
   const items = Array.from({ length: 5 }, (_, index) => product({ id: `sku-${index}` }));
   const { products } = buildCatalog(items, { maxProducts: 2 });
@@ -166,6 +220,30 @@ test("a healthy feed returns normalized products", async () => {
   assert.equal(result.configured, true);
   assert.equal(result.products.length, 1);
   assert.match(result.products[0].affiliateUrl, /utm_source=dahka/);
+});
+
+test("a Shopify feed uses CLIC_DINO_FEED_CURRENCY", async () => {
+  const result = await fetchCatalog({
+    env: {
+      CLIC_DINO_FEED_URL: "https://shop.myshopify.com/products.json",
+      CLIC_DINO_FEED_CURRENCY: "EUR",
+      AFFILIATE_ALLOWED_HOSTS: "shop.myshopify.com",
+    },
+    fetchImpl: async () =>
+      Response.json({
+        products: [
+          {
+            id: 1,
+            title: "Produit",
+            handle: "produit",
+            variants: [{ price: "4.90", available: true }],
+          },
+        ],
+      }),
+  });
+  assert.equal(result.configured, true);
+  assert.equal(result.products[0].currency, "EUR");
+  assert.equal(result.products[0].price, 4.9);
 });
 
 test("feed failures map to typed errors", async () => {

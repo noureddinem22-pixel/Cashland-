@@ -47,13 +47,17 @@ test("the affiliate disclosure is public and bilingual", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Transparence affiliation", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText("aucun lien affilié n’est actif")).toBeVisible();
+  await expect(
+    page.getByText("Les liens affiliés actifs sont signalés sur la page Produits"),
+  ).toBeVisible();
 
   await page.getByRole("button", { name: "English" }).click();
   await expect(
     page.getByRole("heading", { name: "Affiliate disclosure", level: 1 }),
   ).toBeVisible();
-  await expect(page.getByText("no affiliate link is active")).toBeVisible();
+  await expect(
+    page.getByText("Active affiliate links are labelled on the Products page"),
+  ).toBeVisible();
 });
 
 test.describe("pricing follows the stored locale", () => {

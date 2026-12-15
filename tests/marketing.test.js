@@ -8,6 +8,7 @@ import {
 } from "../lib/marketing/pages.js";
 import {
   buildFaqJsonLd,
+  buildHomeJsonLd,
   buildMarketingJsonLd,
   serializeJsonLd,
 } from "../lib/marketing/structured-data.js";
@@ -69,6 +70,18 @@ test("English marketing pages disclose that replies stay French and Darija", () 
     const page = getMarketingPage(MESSAGES.fr, entry.key);
     assert.equal(page.notice, null);
   }
+});
+
+test("home JSON-LD exposes the site, organization and app", () => {
+  const jsonLd = buildHomeJsonLd({ siteUrl: "https://dahka.test" });
+  const types = jsonLd["@graph"].map((node) => node["@type"]);
+  assert.deepEqual(types, ["WebSite", "Organization", "SoftwareApplication"]);
+  assert.equal(jsonLd["@graph"][0].url, "https://dahka.test/");
+  assert.deepEqual(jsonLd["@graph"][0].inLanguage, ["fr-FR", "en", "ar"]);
+  assert.equal(
+    jsonLd["@graph"][0].publisher["@id"],
+    "https://dahka.test/#organization",
+  );
 });
 
 test("marketing JSON-LD exposes WebPage, app, FAQ and breadcrumb data", () => {

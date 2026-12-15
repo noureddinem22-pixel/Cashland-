@@ -59,6 +59,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 
 ## Revenue engineering
 
+- `npm run stripe:setup -- --apply` creates the Stripe product and monthly/yearly
+  prices from the price book, then prints the `STRIPE_PRICE_PRO_*` values. See
+  `docs/STRIPE-SETUP.md`.
 - `npm run billing:preflight` (add `-- --check-provider`) blocks a launch on a
   disabled billing flag, missing provider IDs, missing webhook secret, incomplete
   `LEGAL_*`, or a non-HTTPS site URL. It warns on missing Upstash, disabled

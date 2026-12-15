@@ -146,6 +146,7 @@ Shopify `/products.json` feeds are normalized automatically; set
 | `npm run audit:repo` | Check lockfile, CI, security headers and docs. |
 | `npm run check:env` | Validate Stripe, Worker and agent environment variables. |
 | `npm run billing:preflight` | Block a launch until billing, legal and site URL are ready. |
+| `npm run stripe:setup` | Create the Stripe product and prices from the price book. |
 | `npm run license:issue` | Issue an offline Pro key after a manual payment. |
 | `npm run smoke` | Check `/api/health`; add `--chat` for a real chat round-trip. |
 | `npm run agent` | Run the local read-only development agent. |

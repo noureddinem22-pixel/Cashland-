@@ -59,7 +59,7 @@ function configureStripe() {
   process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
   process.env.BILLING_SITE_URL = "https://dahka.test";
   process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
-  process.env.STRIPE_SECRET_KEY = "sk_test_123";
+  process.env.STRIPE_SECRET_KEY = "sk_live_123";
   process.env.STRIPE_PRICE_PRO_MONTHLY = "price_monthly";
   process.env.STRIPE_PRICE_PRO_YEARLY = "price_yearly";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_123";
@@ -170,6 +170,16 @@ test("disabled Stripe automatic tax is a warning", () => {
   assert.equal(report.ok, true);
   assert.ok(
     report.warnings.some((item) => item.code === "TAX_AUTOMATIC_DISABLED"),
+  );
+});
+
+test("a Stripe test key is a launch warning", () => {
+  configureStripe();
+  process.env.STRIPE_SECRET_KEY = "sk_test_123";
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.ok(
+    report.warnings.some((item) => item.code === "STRIPE_TEST_MODE"),
   );
 });
 

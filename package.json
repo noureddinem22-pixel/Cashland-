@@ -25,6 +25,7 @@
     "license:issue": "node scripts/issue-license.mjs",
     "revenue:model": "node scripts/revenue-model.mjs",
     "pricing:coverage": "node scripts/pricing-coverage.mjs",
+    "revenue:readiness": "node scripts/revenue-readiness.mjs",
     "smoke": "node scripts/smoke.mjs",
     "verify:prod": "node scripts/verify-production.mjs",
     "agent": "node scripts/agent.mjs",

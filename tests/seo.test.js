@@ -56,6 +56,10 @@ test("sitemap lists the revenue pages and skips legal pages until configured", (
   ]);
 });
 
+function hasExactUrl(urls, expected) {
+  return urls.some((url) => url === expected);
+}
+
 test("sitemap adds the product catalog only when the feed is configured", () => {
   reset();
   process.env.SITE_URL = "https://dahka.test";
@@ -66,7 +70,7 @@ test("sitemap adds the product catalog only when the feed is configured", () => 
 
   process.env.CLIC_DINO_FEED_URL = "https://feed.test/products.json";
   const urls = sitemap().map((entry) => entry.url);
-  assert.ok(urls.includes("https://dahka.test/produits"));
+  assert.equal(hasExactUrl(urls, "https://dahka.test/produits"), true);
 });
 
 test("sitemap adds legal pages only when the legal identity is complete", () => {
@@ -79,8 +83,8 @@ test("sitemap adds legal pages only when the legal identity is complete", () => 
   process.env.LEGAL_HOST_ADDRESS = "1 place Test, Paris";
 
   const urls = sitemap().map((entry) => entry.url);
-  assert.ok(urls.includes("https://dahka.test/cgv"));
-  assert.ok(urls.includes("https://dahka.test/confidentialite"));
-  assert.ok(urls.includes("https://dahka.test/mentions-legales"));
-  assert.ok(urls.includes("https://dahka.test/contact"));
+  assert.equal(hasExactUrl(urls, "https://dahka.test/cgv"), true);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/confidentialite"), true);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/mentions-legales"), true);
+  assert.equal(hasExactUrl(urls, "https://dahka.test/contact"), true);
 });

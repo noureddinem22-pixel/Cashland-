@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import {
   buildPriceParams,
   findMatchingPrice,
+  planPrices,
   priceEnvName,
+  resolveCurrencies,
 } from "../scripts/stripe-setup.mjs";
 
 test("price environment names follow the configured default currency", () => {
@@ -64,4 +66,40 @@ test("price creation payload uses Stripe recurring fields", () => {
       recurring: { interval: "year" },
     },
   );
+});
+
+test("resolveCurrencies parses a list, dedupes and rejects unsupported codes", () => {
+  assert.deepEqual(resolveCurrencies({ raw: "eur,usd, EUR ,gbp" }), [
+    "eur",
+    "usd",
+    "gbp",
+  ]);
+  assert.deepEqual(
+    resolveCurrencies({ raw: undefined, env: { BILLING_CURRENCY: "usd" } }),
+    ["usd"],
+  );
+  assert.throws(() => resolveCurrencies({ raw: "eur,zzz" }), /Unsupported currency/);
+  assert.throws(() => resolveCurrencies({ raw: "" }), /No currencies selected/);
+});
+
+test("resolveCurrencies --all covers every price-book currency", () => {
+  const all = resolveCurrencies({ all: true });
+  assert.ok(all.includes("eur"));
+  assert.ok(all.includes("usd"));
+  assert.ok(all.includes("dzd"));
+  assert.equal(new Set(all).size, all.length);
+});
+
+test("planPrices maps currencies to amounts and env names, erroring on gaps", () => {
+  const plan = planPrices(["eur", "usd"], "eur");
+  assert.deepEqual(plan[0], {
+    currency: "eur",
+    monthly: 999,
+    yearly: 9900,
+    monthlyEnv: "STRIPE_PRICE_PRO_MONTHLY",
+    yearlyEnv: "STRIPE_PRICE_PRO_YEARLY",
+  });
+  assert.equal(plan[1].monthlyEnv, "STRIPE_PRICE_PRO_MONTHLY_USD");
+  assert.equal(plan[1].yearly, 10900);
+  assert.throws(() => planPrices(["zzz"], "eur"), /No ZZZ price/);
 });

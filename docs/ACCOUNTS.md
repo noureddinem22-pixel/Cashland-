@@ -23,10 +23,13 @@ aussi `DATABASE_URL`.
 | `subscriptions`  | Abonnement : statut, prix, fin de période.                    |
 | `license_keys`   | Clé fournisseur : préfixe, statut, date de révocation.        |
 | `webhook_events` | Événement brut, clé primaire = `webhook-id`.                  |
+| `invoice_counters` | Compteur de séquence par exercice.                          |
+| `invoice_ledger` | Archive des factures fournisseur, en ajout seul.              |
 
 La migration `db/migrations/0002_billing_accounts.sql` est additive et idempotente.
 `revoke all on schema dahka_billing from public` et l'absence de politique RLS
-interdisent tout accès hors du rôle serveur.
+interdisent tout accès hors du rôle serveur. La migration
+`db/migrations/0003_invoice_ledger.sql` ajoute le registre des factures.
 
 ## Webhook
 
@@ -57,8 +60,8 @@ panne de base est journalisée sans faire échouer la livraison.
 | ---------------- | ----- |
 | `checkout.session.completed` | `customers` (e-mail + identifiant client) |
 | `customer.subscription.*` | `customers` puis `subscriptions` (statut, prix, fin de période) |
-| `invoice.paid` | statut `active` et fin de période |
-| `invoice.payment_failed` | statut `past_due`, période conservée |
+| `invoice.paid` | statut `active`, fin de période et ligne dans `invoice_ledger` |
+| `invoice.payment_failed` | statut `past_due`, période conservée, ligne dans `invoice_ledger` |
 
 Côté Polar : `subscription.*`, `order.paid` et `benefit_grant.*`. Une clé de licence
 n'est stockée que sous forme de préfixe de 12 caractères, jamais en clair.
@@ -66,6 +69,26 @@ n'est stockée que sous forme de préfixe de 12 caractères, jamais en clair.
 La projection est **best effort** : un échec est journalisé et ne transforme jamais
 une livraison valide en boucle de retry. Elle n'écrase pas le fournisseur comme
 source de vérité.
+
+## Registre des factures
+
+`invoice_ledger` archive les factures émises par le fournisseur avec un numéro
+local : `DAHKA-<exercice>-<séquence>`, par exemple `DAHKA-2026-0001`.
+
+- `repository.recordInvoice()` alloue le numéro et insère la ligne dans la même
+  transaction. Un rollback rend le numéro, donc la séquence reste sans trou.
+- L'allocation du compteur verrouille la ligne `invoice_counters` de l'exercice :
+  deux livraisons simultanées ne peuvent pas obtenir le même numéro.
+- Une facture déjà connue (`provider`, `provider_invoice_id`) renvoie la ligne
+  existante sans consommer de numéro.
+- Un déclencheur refuse tout `UPDATE` et `DELETE`, y compris pour le rôle
+  propriétaire : une facture émise ne se réécrit jamais.
+- Les factures ponctuelles sans abonnement sont archivées aussi : c'est le cas
+  des prestations vendues hors abonnement.
+
+Limites : ce registre n'émet pas de PDF et ne remplace pas la facture du
+fournisseur. La numérotation, les mentions obligatoires et la conservation
+doivent être validées par un comptable avant toute vente.
 
 ## Repli durable
 
@@ -80,6 +103,8 @@ Un cookie expiré ou une ligne annulée ne donnent aucun accès.
 - Authentification et espace client.
 - Rapprochement automatique entre lignes durables et fournisseur (le repli ne
   s'applique qu'en panne de vérification).
+- Génération et archivage du PDF de facture : le registre ne stocke que les
+  références fournisseur et les montants.
 
 ## Tests
 

@@ -257,6 +257,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Webhook events project into `customers` / `subscriptions` / `license_keys` through
   `lib/accounts/projection.js`. Access recovery by e-mail is still not implemented;
   do not claim it exists.
+- `db/migrations/0003_invoice_ledger.sql` adds an append-only invoice ledger.
+  `repository.recordInvoice()` allocates `DAHKA-<year>-<seq>` and inserts in one
+  transaction, so a rollback releases the number and the yearly sequence has no
+  gap. A trigger blocks `UPDATE` and `DELETE` for every role. Stripe
+  `invoice.paid` / `invoice.payment_failed` archive one-off invoices too. It
+  stores references and amounts, not PDFs; do not call it a tax invoice system.
 
 ## Legal pages
 

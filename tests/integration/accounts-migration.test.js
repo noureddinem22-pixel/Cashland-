@@ -29,10 +29,16 @@ test(
       await client.end();
     });
 
-    const migration = await readFile(
-      new URL("../../db/migrations/0002_billing_accounts.sql", import.meta.url),
-      "utf8",
-    );
+    const migrations = await Promise.all([
+      readFile(
+        new URL("../../db/migrations/0002_billing_accounts.sql", import.meta.url),
+        "utf8",
+      ),
+      readFile(
+        new URL("../../db/migrations/0003_invoice_ledger.sql", import.meta.url),
+        "utf8",
+      ),
+    ]);
 
     // Everything runs in a rolled-back transaction, so the target database is
     // never left modified, even when it is not dedicated to tests.
@@ -41,8 +47,10 @@ test(
       await client.query("rollback").catch(() => {});
     });
 
-    await client.query(migration);
-    await client.query(migration);
+    for (const migration of migrations) {
+      await client.query(migration);
+      await client.query(migration);
+    }
 
     const tables = await client.query(
       `select tablename, rowsecurity
@@ -53,8 +61,26 @@ test(
 
     assert.deepEqual(
       tables.rows.map((row) => row.tablename),
-      ["customers", "license_keys", "subscriptions", "webhook_events"],
+      [
+        "customers",
+        "invoice_counters",
+        "invoice_ledger",
+        "license_keys",
+        "subscriptions",
+        "webhook_events",
+      ],
     );
     assert.ok(tables.rows.every((row) => row.rowsecurity === true));
+
+    const trigger = await client.query(
+      `select tgname
+         from pg_trigger
+        where tgrelid = 'dahka_billing.invoice_ledger'::regclass
+          and not tgisinternal`,
+    );
+    assert.deepEqual(
+      trigger.rows.map((row) => row.tgname),
+      ["invoice_ledger_append_only"],
+    );
   },
 );

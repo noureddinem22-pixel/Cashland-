@@ -78,8 +78,11 @@ disponibles.
   l'est pas.
 - **Polar** : code complet en merchant of record, désactivé par défaut.
   Nécessite un compte, un KYC et des produits live.
-- **Facturation** : les factures viennent du fournisseur. La numérotation locale
-  et l'archivage conforme ne sont **pas** implémentés dans ce dépôt.
+- **Facturation** : les factures viennent du fournisseur. Un registre local
+  (`db/migrations/0003_invoice_ledger.sql`) archive les références et les montants
+  avec un numéro annuel sans trou, en ajout seul. Il ne produit pas de PDF et ne
+  remplace pas la facture du fournisseur ; les mentions obligatoires restent à
+  valider par un comptable.
 - **Comptabilité analytique** : non implémentée. Le métadonnée `product` du
   checkout et les champs `source` / `plan` / `offer` des leads permettent de
   segmenter les revenus par canal, sans remplacer un outil comptable.
@@ -132,6 +135,7 @@ Propriétaire :
 
 Dépôt :
 
-1. Numérotation et archivage local des factures : **non implémentés**.
+1. Génération et archivage du PDF de facture : **non implémentés** ; le registre
+   local ne stocke que les références et les montants.
 2. Export comptable par activité : **non implémenté**.
 3. Réponses du modèle en anglais : **non implémentées** (décision D2 ouverte).

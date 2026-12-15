@@ -82,7 +82,8 @@ disponibles.
   (`db/migrations/0003_invoice_ledger.sql`) archive les références et les montants
   avec un numéro annuel sans trou, en ajout seul. Il ne produit pas de PDF et ne
   remplace pas la facture du fournisseur ; les mentions obligatoires restent à
-  valider par un comptable.
+  valider par un comptable. Les ventes manuelles encaissées hors prestataire
+  sont enregistrées avec `npm run license:issue -- --invoice`.
 - **Comptabilité analytique** : partielle. `npm run accounting:export` produit un
   CSV du registre de factures, filtrable par exercice, à remettre au comptable.
   Le métadonnée `product` du checkout et les champs `source` / `plan` / `offer`

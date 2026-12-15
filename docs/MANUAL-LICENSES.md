@@ -90,6 +90,39 @@ Pour un accès de 30 jours :
 BILLING_COOKIE_SECRET='<le secret>' npm run license:issue -- --plan pro --days 30
 ```
 
+## Enregistrer la vente au registre
+
+Après encaissement, la vente peut être archivée avec un numéro de facture local :
+
+```bash
+DATABASE_URL='postgres://…' BILLING_COOKIE_SECRET='<le secret>' \
+  npm run license:issue -- --plan pro --days 365 \
+  --invoice --amount 9900 --currency eur --email client@example.com
+```
+
+`--amount` est en centimes. La commande crée ou met à jour le client
+(fournisseur `manual`, identifiant dérivé de l'e-mail, jamais l'e-mail en clair
+comme identifiant), puis insère la vente en `paid` dans `invoice_ledger`.
+
+```text
+Invoice: DAHKA-2026-0001
+Amount: 99.00 EUR
+Plan: pro
+Expires: 2027-12-15T12:00:00.000Z
+License: DAHKA-...
+```
+
+Rejouer la même licence ne crée pas de doublon. L'export comptable reprend
+ensuite la ligne :
+
+```bash
+DATABASE_URL='postgres://…' npm run accounting:export -- --year 2026 --sep ";" --out factures-2026.csv
+```
+
+Ce numéro est une référence interne. Il ne remplace pas la facture légale, qui
+doit être émise par le propriétaire ou son fournisseur avec les mentions
+obligatoires.
+
 ## Sécurité
 
 - La clé est un bearer token : ne pas la publier, ne pas la mettre dans une URL.
@@ -107,7 +140,8 @@ BILLING_COOKIE_SECRET='<le secret>' npm run license:issue -- --plan pro --days 3
 
 - Pas de renouvellement automatique.
 - Pas de portail de gestion ni de factures dans l'application.
-- Pas de webhook ni de réconciliation comptable.
+- Pas de webhook ni de rapprochement bancaire automatique : la vente est
+  enregistrée manuellement avec `--invoice`.
 - Pas de remboursement automatique.
 - Le plan Business/Enterprise reste sur devis manuel.
 

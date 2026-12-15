@@ -69,6 +69,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run pricing:coverage` reports which currencies have a provider price ID and
   can be charged locally; `npm run revenue:model` prints unit economics from the
   real price book. Both are planning tools, not reports of actual revenue.
+- `/services` sells the owner's digital services as quote requests, never as
+  online payments. Offers live in `lib/services/offers.js`; `/api/leads` accepts
+  `plan=service` with a validated `offer`. Prices are indicative "à partir de"
+  and must stay out of `lib/billing/pricing.js`, which drives provider charges.
 - `npm run stripe:setup -- --apply` creates the Stripe product and monthly/yearly
   prices from the price book, then prints the `STRIPE_PRICE_PRO_*` values. See
   `docs/STRIPE-SETUP.md`.

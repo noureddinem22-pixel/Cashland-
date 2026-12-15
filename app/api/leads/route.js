@@ -68,7 +68,8 @@ export async function POST(request) {
         ...(config.token ? { authorization: `Bearer ${config.token}` } : {}),
       },
       body: JSON.stringify({
-        source: "dahka-pricing",
+        source:
+          result.lead.plan === "service" ? "dahka-services" : "dahka-pricing",
         submittedAt: new Date().toISOString(),
         ...result.lead,
       }),

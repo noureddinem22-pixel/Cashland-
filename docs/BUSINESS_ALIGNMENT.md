@@ -117,3 +117,28 @@ prix ou partenaire n'est inventé ; le catalogue reste vide tant que
 - **D3** : feed ou API produit Clic Dino + programme d'affiliation réel.
 - **D4** : identifiants TikTok si une intégration API est souhaitée.
 - **D5** : six valeurs `LEGAL_*` pour ouvrir les pages légales.
+
+## 9. Mise à jour 2026-12-15 — base France et canal prestations
+
+Le plan de lancement fourni le 2026-12-15 fixe la **France** comme base de
+facturation (entité à immatriculer, EUR, Stripe) et l'Algérie comme marché
+secondaire nécessitant une entité ou un merchant of record. Le code était déjà
+cadré France/EUR ; la documentation de monétisation est alignée sur cette
+décision. Voir `docs/LAUNCH-PLAN-FRANCE.md`.
+
+Ajout livré : un canal **prestations** pour vendre les services décrits dans le
+plan sans encaissement en ligne.
+
+| Livrable | Fichiers | Tests |
+| --- | --- | --- |
+| Offres de prestation | `lib/services/offers.js` | `tests/services-offers.test.js` |
+| Page publique `/services` | `app/services/page.js`, `app/services/lead-form.js` | `tests/services-offers.test.js`, `tests/seo.test.js` |
+| Devis via `/api/leads` | `lib/leads.js` (`plan=service`, champ `offer`), `app/api/leads/route.js` | `tests/leads-route.test.js` |
+| Liens et sitemap | `app/sitemap.js`, pieds de page accueil et marketing | `tests/seo.test.js` |
+
+Limites : les tarifs de prestation sont des hypothèses « à partir de » ; le
+formulaire de devis n'apparaît que si `LEADS_WEBHOOK_URL` et les six `LEGAL_*`
+sont configurés. Aucun paiement n'est encaissé depuis `/services`.
+
+Le conflit de positionnement (D1/D2) reste ouvert : le chat répond toujours en
+français et darija, pas en anglais ni en arabe.

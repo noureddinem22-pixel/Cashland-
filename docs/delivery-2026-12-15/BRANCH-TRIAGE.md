@@ -1,6 +1,6 @@
 # Branch triage vs `origin/main`
 
-Generated: 2026-12-15T17:45:07.513Z
+Generated: 2026-12-15T17:57:07.507Z
 Base: `origin/main`
 
 Verdicts:
@@ -9,25 +9,8 @@ Verdicts:
 
 | Branch | Ahead | Unique commits | Branch-only files | Tip | Verdict |
 | --- | ---: | ---: | ---: | --- | --- |
-| `chore/ci-hardening-20261213` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `chore/production-deploy-workflow-20261213` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `ci/full-suite-postgres` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
 | `dependabot/npm_and_yarn/globals-17.15.0` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `docs/automation-validation` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
-| `docs/business-alignment` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
-| `docs/evidence-final-2026-12-14` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
-| `docs/final-proofs-2026-12-14` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
-| `docs/final-state-20261213` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `feat/ai-core-clean-20261213` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `feat/organigramme-tb` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `feat/pwa-installable` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
-| `fix/ai-core-rls-postgres` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `fix/chatbot-health-worker-host-20261204` | 1 | 0 | 0 | 2026-12-04 | SUPERSEDED |
-| `fix/free-tier-5-per-day` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `fix/pricing-lang` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
-| `fix/production-smoke-environment-20261213` | 1 | 0 | 0 | 2026-12-13 | SUPERSEDED |
-| `ops/backup-and-daily-report` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
-| `ops/evidence-and-security-audit` | 1 | 0 | 0 | 2026-12-14 | SUPERSEDED |
+| `chore/engineering-hardening-2026-12-15` | 4 | 4 | 7 | 2026-12-15 | REVIEW |
 | `dependabot/github_actions/actions/checkout-7` | 1 | 1 | 0 | 2026-12-13 | REVIEW |
 | `dependabot/npm_and_yarn/eslint/js-10.0.1` | 1 | 1 | 0 | 2026-12-13 | REVIEW |
 | `feat/ai-core-preview-worker-isolation-20261212` | 24 | 24 | 3 | 2026-12-12 | REVIEW |
@@ -48,9 +31,10 @@ Verdicts:
 | `repair/delivery-2026-12-14` | 2 | 2 | 0 | 2026-12-14 | REVIEW |
 | `revenue-engine-2026-12-15` | 6 | 6 | 0 | 2026-12-15 | REVIEW |
 
-Summary: 38 branches — 19 SUPERSEDED, 19 REVIEW.
+Summary: 21 branches — 1 SUPERSEDED, 20 REVIEW.
 
 ## Branch-only files needing review
+- `chore/engineering-hardening-2026-12-15`: docs/BILLING-LAUNCH-CHECKLIST.md, docs/TESTING-WITH-POSTGRES.md, docs/delivery-2026-12-15/BRANCH-ARCHIVE.md, docs/delivery-2026-12-15/BRANCH-TRIAGE.md, docs/delivery-2026-12-15/MASTER-PLAN-STATUS.md, scripts/branch-triage.mjs, scripts/close-superseded-branches.mjs
 - `feat/ai-core-preview-worker-isolation-20261212`: .github/workflows/ai-core-ci.yml, test/ai-core-inference.test.js, test/ai-core-registry.test.js
 - `feat/dahka-ai-core-foundation`: .github/workflows/ai-core-ci.yml, test/ai-core-inference.test.js, test/ai-core-registry.test.js
 - `fix/ai-core-preview-worker-isolation-20261212`: .github/workflows/ai-core-ci.yml, test/ai-core-inference.test.js, test/ai-core-registry.test.js

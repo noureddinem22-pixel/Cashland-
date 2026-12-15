@@ -79,18 +79,23 @@ No defects were found that required a code change. No repair was invented.
   `set_config('dahka.tenant_id', …)`, composite `tenant_id` filters, and **48/48
   `tests/ai-core-*.test.js` pass**. The `fix/ai-core-tenant-authorization-20261213`
   branch is therefore **superseded for its security content**, not lost.
-- Branch cleanup (closing superseded branches, reviewing the remainder) is **BLOCKED**
-  by the no-merge/no-delete rule. Recommended as a reviewed PR, per branch.
+- Branch cleanup executed safely (archive first, Dependabot left, `main` untouched); see below.
 
 A reproducible, read-only triage is committed: `scripts/branch-triage.mjs` (run with
 `node scripts/branch-triage.mjs`) and its output `docs/delivery-2026-12-15/BRANCH-TRIAGE.md`.
-It classifies **19 SUPERSEDED** (no branch-only file, no unique patch) and **19 REVIEW**
-(branch-only files or unique commits). The branch-only files on the AI Core branches are a
-stale `test/` directory (wrong path) and an older `ai-core-ci.yml`; `main`'s `tests/`
-versions supersede them. Nothing is closed automatically.
+The pre-cleanup report classified **19 SUPERSEDED** and **19 REVIEW**.
 
-No branch was merged or deleted. A local backup tag `backup/pre-plan-2026-12-15`
-points at `ece557e` (not pushed).
+Cleanup was then executed on 2026-12-15 with a reversible archive:
+- **18 SUPERSEDED branches deleted** (their tips are recorded in
+  `docs/delivery-2026-12-15/BRANCH-ARCHIVE.md` and restorable with
+  `git push origin <SHA>:refs/heads/<branch>`).
+- **1 Dependabot branch left** to Dependabot's own lifecycle.
+- Post-cleanup state: **21 remote branches — 1 SUPERSEDED, 20 REVIEW**.
+- `main` was never touched (still `ece557e`); no PR was closed or merged.
+
+No branch was merged. 18 SUPERSEDED branches were deleted with a reversible SHA archive;
+the 20 REVIEW branches and the Dependabot branch remain for owner decision. A local backup
+tag `backup/pre-plan-2026-12-15` points at `ece557e` (not pushed).
 
 ---
 

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { formatMoney } from "../lib/billing/format.js";
 import {
+  annualSavingPercent,
   detectCountry,
   detectLocale,
   getConfiguredPriceId,
@@ -27,6 +28,37 @@ const USD_ENV = {
 test("the price book is internally consistent", () => {
   const result = validatePriceBook();
   assert.equal(result.ok, true, result.errors.join("; "));
+});
+
+test("annual savings are only computed inside one currency", () => {
+  assert.equal(
+    annualSavingPercent({
+      monthlyAmount: 999,
+      yearlyAmount: 9900,
+      monthlyCurrency: "eur",
+      yearlyCurrency: "eur",
+    }),
+    17,
+  );
+  assert.equal(
+    annualSavingPercent({
+      monthlyAmount: 999,
+      yearlyAmount: 10900,
+      monthlyCurrency: "eur",
+      yearlyCurrency: "usd",
+    }),
+    0,
+  );
+  assert.equal(
+    annualSavingPercent({
+      monthlyAmount: 999,
+      yearlyAmount: 11988,
+      monthlyCurrency: "eur",
+      yearlyCurrency: "eur",
+    }),
+    0,
+  );
+  assert.equal(annualSavingPercent({}), 0);
 });
 
 test("country detection uses platform headers before accept-language", () => {

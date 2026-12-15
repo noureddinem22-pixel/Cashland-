@@ -27,15 +27,20 @@ npm run billing:preflight -- --check-provider
 ```
 
 Le préflight bloque si : facturation désactivée, secret d'entitlement trop court,
-identifiants produit manquants, webhook manquant, pages légales incomplètes, ou
-URL de site non HTTPS. Il avertit si : Upstash absent, enforcement coupé,
-e-mail commercial absent ou e-mails transactionnels non configurés.
+aucun identifiant produit, webhook manquant, pages légales incomplètes, ou URL
+de site non HTTPS. Il avertit si : un seul intervalle est configuré
+(`INTERVAL_NOT_CONFIGURED`), Upstash absent, enforcement coupé, e-mail commercial
+absent ou e-mails transactionnels non configurés.
+
+Un lancement avec le mensuel seul est donc possible : le bouton annuel est masqué
+et le préflight le signale. L'annuel reste recommandé pour la trésorerie.
 
 ## 3. Mise en service Polar (recommandé hors UE)
 
 1. Créer l'organisation Polar, terminer le KYC et le payout.
-2. Créer un produit mensuel et un produit annuel. Pour vendre en plusieurs
-   devises, créer un produit par devise et renseigner les clés suffixées.
+2. Créer au minimum un produit mensuel ; ajouter l'annuel dès que possible. Pour
+   vendre en plusieurs devises, créer un produit par devise et renseigner les
+   clés suffixées.
 3. Renseigner dans Vercel (Production et Preview séparément) :
 
 ```text
@@ -78,12 +83,14 @@ le revenu reste à zéro même si le code est correct.
 
 | Événement | Déclencheur |
 |---|---|
-| `pricing_view` | Affichage de `/pricing` |
+| `landing_view` | Affichage de l'accueil ou d'une page marketing |
+| `pricing_view` | Affichage de `/pricing` (`billing_ready`, `checkout_available`) |
 | `catalog_view` | Affichage de `/produits` |
 | `product_click` | Clic sur un lien produit affilié |
-| `checkout_started` | Clic sur un bouton d'abonnement |
+| `upgrade_clicked` | CTA Pro de l'accueil ou erreur de quota |
+| `checkout_started` | Clic sur un bouton d'abonnement (`plan`, `interval`, `country`, `amount`) |
 | `checkout_success` | Retour avec `?billing=success` |
-| `checkout_failed` | Erreur de checkout ou retour incomplet |
+| `checkout_failed` | Erreur de checkout ou retour incomplet (`code`) |
 | `lead_submitted` | Formulaire Business/Enterprise envoyé |
 | `lead_failed` | Formulaire refusé ou livraison impossible |
 
@@ -179,8 +186,13 @@ marchand.
 ## 6. Pricing et intégrité commerciale
 
 - Le CTA principal est l'annuel ; le mensuel reste disponible.
+- Chaque intervalle est rendu indépendamment : si le prix annuel manque, le
+  checkout mensuel reste cliquable, et inversement.
 - La remise annuelle affichée est calculée depuis le catalogue de prix, jamais
-  codée en dur.
+  codée en dur, et uniquement lorsque mensuel et annuel sont facturés dans la
+  même devise.
+- L'accueil expose un CTA Pro vers `/pricing#pro` et les erreurs de quota y
+  renvoient directement, sans faire défiler tout le catalogue.
 - Pro affiche la limite réelle (`PRO_DAILY_MESSAGES`) au lieu d'« illimité ».
 - Business et Entreprise n'affichent plus « Accès API » : aucun endpoint client
   n'existe. Ne pas revendre cette capacité avant de l'avoir construite.
@@ -227,12 +239,13 @@ dépôt. Sans Upstash, ce plafond dégrade ouvert : la marge n'est plus protég�
 
 ## 11. État vérifié au 2026-12-15
 
-- La production `dahka-chatbot-repaired.vercel.app` sert encore le commit
-  `cd51578` : `/robots.txt` renvoie `Disallow: /`, `/sitemap.xml` renvoie 404,
-  `/api/catalog` renvoie `configured:false` et `/api/billing/status` renvoie
-  `{"plan":"free","billing":"disabled"}`.
-- La PR #58 contient le correctif SEO, le catalogue Shopify, les événements de
-  funnel et le préflight. Tous les checks passent ; elle n'est pas fusionnée.
+- La production `dahka-chatbot-repaired.vercel.app` sert le dernier commit de
+  `main` ; `npm run verify:prod -- --expect-commit <sha> --chat` passe 18/18,
+  chat inclus.
+- `/api/billing/status` renvoie `{"plan":"free","billing":"disabled"}` :
+  checkout et activation répondent `BILLING_NOT_CONFIGURED`.
+- `/api/health` renvoie `manualLicenses:true` et `manualReady:false` : le mode
+  licence manuelle est déclaré mais inutilisable sans `BILLING_COOKIE_SECRET`.
 - La boutique `dahka-shop-store-2.myshopify.com` répond `HTTP 402 Unavailable
   Shop` sur `/products.json`, `/cart.js` et `/meta.json`. L'alias
   `ntuqtu-hc.myshopify.com` répond la même erreur.
@@ -240,6 +253,6 @@ dépôt. Sans Upstash, ce plafond dégrade ouvert : la marge n'est plus protég�
   `ENTITLEMENT_SECRET_MISSING`, `PROVIDER_NOT_CONFIGURED`,
   `WEBHOOK_NOT_CONFIGURED` et `LEGAL_NOT_CONFIGURED`.
 
-Aucune de ces quatre lignes ne peut être franchie par du code seul : il faut le
-compte Polar (ou un autre prestataire), l'identité légale, le plan Shopify actif
-et les accès Vercel.
+Aucune de ces lignes ne peut être franchie par du code seul : il faut le compte
+Polar (ou un autre prestataire), l'identité légale, le plan Shopify actif et les
+accès Vercel. Le code accepte désormais un lancement avec un seul intervalle.

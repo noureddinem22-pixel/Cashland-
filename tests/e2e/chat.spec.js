@@ -53,7 +53,24 @@ test("quota errors offer a measured upgrade path", async ({ page }) => {
   await expect(page.getByText("Votre quota gratuit du jour est atteint")).toBeVisible();
   const upgrade = page.getByRole("link", { name: "Voir les offres Pro" });
   await expect(upgrade).toBeVisible();
-  await expect(upgrade).toHaveAttribute("href", "/pricing");
+  await expect(upgrade).toHaveAttribute("href", "/pricing#pro");
+});
+
+test("home exposes an above-the-fold Pro path", async ({ page }) => {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { status: "ok", ready: true } }),
+  );
+  await page.route("**/api/billing/status", (route) =>
+    route.fulfill({ json: { plan: "free", billingEnabled: false } }),
+  );
+  await page.route("**/api/events", (route) =>
+    route.fulfill({ json: { recorded: false } }),
+  );
+
+  await page.goto("/");
+  const cta = page.getByRole("link", { name: "Passer à Pro" });
+  await expect(cta).toBeVisible();
+  await expect(cta).toHaveAttribute("href", "/pricing#pro");
 });
 
 test("layout has no horizontal overflow and keeps the composer visible", async ({

@@ -9,7 +9,7 @@ import { useI18n } from "./locale-provider.js";
 const REQUEST_TIMEOUT_MS = 30000;
 
 export default function Chat({ showLegal = false, showCatalog = false }) {
-  const { messages: t } = useI18n();
+  const { messages: t, locale } = useI18n();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -20,6 +20,10 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
 
   const greeting = { role: "assistant", content: t.chat.greeting };
   const conversation = [greeting, ...messages];
+
+  useEffect(() => {
+    trackEvent("landing_view", { page: "home", locale });
+  }, [locale]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -136,6 +140,13 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         <h1>{t.hero.title}</h1>
         <p className="muted">{t.hero.subtitle}</p>
         {t.hero.notice ? <p className="notice">{t.hero.notice}</p> : null}
+        <a
+          className="plan-cta secondary hero-cta"
+          href="/pricing#pro"
+          onClick={() => trackEvent("upgrade_clicked", { from: "home_hero" })}
+        >
+          {t.hero.proCta}
+        </a>
       </section>
       <section
         className="chat"
@@ -157,7 +168,7 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
             {message.code === "quota" || message.code === "proQuota" ? (
               <a
                 className="bubble-cta"
-                href="/pricing"
+                href="/pricing#pro"
                 onClick={() =>
                   trackEvent("upgrade_clicked", { from: message.code })
                 }

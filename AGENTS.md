@@ -107,6 +107,16 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Do not collect leads while `/confidentialite` is still a 404.
 - Pricing shows the real Pro cap from `PRO_DAILY_MESSAGES`, never "unlimited".
   The annual CTA is primary and the discount is computed from the price book.
+- One configured interval is enough to open checkout; `billing:preflight` warns
+  with `INTERVAL_NOT_CONFIGURED` when the other is missing. Each interval renders
+  independently. Never gate both buttons on
+  `monthly.checkoutAvailable && yearly.checkoutAvailable`: a missing annual price
+  must not hide a working monthly checkout.
+- The annual discount only compares amounts in the same charge currency. Use
+  `annualSavingPercent` from `lib/billing/pricing.js`, never an inline division.
+- The home page tracks `landing_view` and exposes a Pro CTA to `/pricing#pro`;
+  quota errors link to the same anchor. `pricing_view` carries `billing_ready` and
+  `checkout_available` so a closed payment path is visible in the funnel.
 - Business/Enterprise no longer display "API access": no customer-facing API
   exists. Do not sell API, SSO or team seats before they are implemented.
 - `SITE_URL` (fallback `BILLING_SITE_URL`) drives canonical URLs, `robots.txt`

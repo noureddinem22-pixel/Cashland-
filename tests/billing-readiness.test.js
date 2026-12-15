@@ -1,5 +1,6 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { getBillingConfig } from "../lib/billing/config.js";
 import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
 
 const ENV_KEYS = [
@@ -93,6 +94,18 @@ test("a complete Stripe configuration is ready with no warnings", () => {
   assert.equal(report.ok, true);
   assert.deepEqual(report.blockers, []);
   assert.deepEqual(report.warnings, []);
+});
+
+test("a monthly-only Stripe configuration is ready with an interval warning", () => {
+  configureStripe();
+  delete process.env.STRIPE_PRICE_PRO_YEARLY;
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.equal(getBillingConfig(process.env).ready, true);
+  assert.deepEqual(report.blockers, []);
+  assert.ok(
+    report.warnings.some((item) => item.code === "INTERVAL_NOT_CONFIGURED"),
+  );
 });
 
 test("missing legal identity blocks the launch", () => {

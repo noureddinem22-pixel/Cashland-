@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { getBillingConfig } from "../../lib/billing/config.js";
 import { getPlan } from "../../lib/billing/plans.js";
 import {
+  annualSavingPercent,
   detectCountry,
   detectLocale,
   listDisplayCurrencies,
@@ -97,11 +98,16 @@ export default async function PricingPage({ searchParams }) {
     count: config.freeDailyMessages,
   });
   const proPrice = config.enabled
-    ? monthly.formatted || messages.noPrice
+    ? (monthly.checkoutAvailable ? monthly.formatted : yearly.formatted) ||
+      messages.noPrice
     : messages.noPrice;
-  const yearlyPrice = config.enabled
-    ? yearly.formatted || messages.noPrice
-    : messages.noPrice;
+  const proPeriod = monthly.checkoutAvailable
+    ? messages.perMonth
+    : messages.perYear;
+  const yearlyPrice =
+    config.enabled && yearly.checkoutAvailable
+      ? yearly.formatted || messages.noPrice
+      : messages.noPrice;
   const taxes = formatTemplate(messages.taxes, {
     currency: chargeCurrencies,
   });
@@ -112,22 +118,22 @@ export default async function PricingPage({ searchParams }) {
   const businessSeats = formatTemplate(messages.teamSeats, {
     count: getPlan("business").limits.seats,
   });
-  const checkoutAvailable = monthly.checkoutAvailable && yearly.checkoutAvailable;
+  const checkoutAvailable = monthly.checkoutAvailable || yearly.checkoutAvailable;
   const securePayment = formatTemplate(messages.securePayment, {
     provider: config.provider === "polar" ? "Polar" : "Stripe",
   });
   const proDaily = formatTemplate(messages.proDailyMessages, {
     count: config.proDailyMessages,
   });
-  const annualSavingPercent =
-    monthly.amount > 0 &&
-    yearly.amount > 0 &&
-    yearly.amount < monthly.amount * 12
-      ? Math.round((1 - yearly.amount / (monthly.amount * 12)) * 100)
-      : 0;
+  const annualSaving = annualSavingPercent({
+    monthlyAmount: monthly.amount,
+    yearlyAmount: yearly.amount,
+    monthlyCurrency: monthly.chargeCurrency,
+    yearlyCurrency: yearly.chargeCurrency,
+  });
   const annualSavings =
-    annualSavingPercent > 0
-      ? formatTemplate(messages.annualSavings, { percent: annualSavingPercent })
+    annualSaving > 0 && monthly.checkoutAvailable && yearly.checkoutAvailable
+      ? formatTemplate(messages.annualSavings, { percent: annualSaving })
       : "";
   const trialNote =
     config.trialDays > 0
@@ -176,6 +182,8 @@ export default async function PricingPage({ searchParams }) {
         locale={monthly.locale}
         currency={monthly.chargeCurrency}
         checkoutStatus={checkoutStatus}
+        billingReady={config.ready}
+        checkoutAvailable={checkoutAvailable}
       />
       <header className="top">
         <Link className="brand" href="/">
@@ -231,11 +239,13 @@ export default async function PricingPage({ searchParams }) {
             <>
               <p className="price">
                 {proPrice}
-                <span> {messages.perMonth}</span>
+                <span> {proPeriod}</span>
               </p>
-              <p className="muted">
-                {yearlyPrice} {messages.perYear}
-              </p>
+              {monthly.checkoutAvailable && yearly.checkoutAvailable ? (
+                <p className="muted">
+                  {yearlyPrice} {messages.perYear}
+                </p>
+              ) : null}
               {annualSavings ? (
                 <p className="savings">{annualSavings}</p>
               ) : null}
@@ -253,24 +263,32 @@ export default async function PricingPage({ searchParams }) {
           </ul>
           {config.ready && checkoutAvailable ? (
             <div className="plan-actions">
-              <CheckoutButton
-                interval="yearly"
-                currency={yearly.chargeCurrency}
-                country={yearly.country}
-                messages={messages.checkout}
-              >
-                <span>{messages.subscribeYearly}</span>
-                <span className="badge">{messages.annualBadge}</span>
-              </CheckoutButton>
-              <CheckoutButton
-                interval="monthly"
-                currency={monthly.chargeCurrency}
-                country={monthly.country}
-                messages={messages.checkout}
-                secondary
-              >
-                {messages.subscribeMonthly}
-              </CheckoutButton>
+              {yearly.checkoutAvailable ? (
+                <CheckoutButton
+                  interval="yearly"
+                  plan="pro"
+                  amount={yearly.amount}
+                  currency={yearly.chargeCurrency}
+                  country={yearly.country}
+                  messages={messages.checkout}
+                >
+                  <span>{messages.subscribeYearly}</span>
+                  <span className="badge">{messages.annualBadge}</span>
+                </CheckoutButton>
+              ) : null}
+              {monthly.checkoutAvailable ? (
+                <CheckoutButton
+                  interval="monthly"
+                  plan="pro"
+                  amount={monthly.amount}
+                  currency={monthly.chargeCurrency}
+                  country={monthly.country}
+                  messages={messages.checkout}
+                  secondary={yearly.checkoutAvailable}
+                >
+                  {messages.subscribeMonthly}
+                </CheckoutButton>
+              ) : null}
             </div>
           ) : !config.ready && config.salesEmail ? (
             <a

@@ -69,6 +69,23 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
     props: { locale: "fr", count: 3 },
   });
   assert.deepEqual(
+    sanitizeEvent("pricing_view", {
+      locale: "fr",
+      currency: "eur",
+      billing_ready: false,
+      checkout_available: false,
+    }),
+    {
+      name: "pricing_view",
+      props: {
+        locale: "fr",
+        currency: "eur",
+        billing_ready: false,
+        checkout_available: false,
+      },
+    },
+  );
+  assert.deepEqual(
     sanitizeEvent("landing_view", {
       page: "assistant-darija",
       locale: "fr",

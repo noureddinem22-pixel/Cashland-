@@ -6,6 +6,8 @@ import { checkoutErrorMessage } from "../../lib/billing/messages.js";
 
 export default function CheckoutButton({
   interval,
+  plan = "pro",
+  amount,
   currency,
   country,
   children,
@@ -19,7 +21,13 @@ export default function CheckoutButton({
   async function start() {
     setBusy(true);
     setError("");
-    trackEvent("checkout_started", { interval, currency });
+    trackEvent("checkout_started", {
+      interval,
+      plan,
+      currency,
+      country,
+      amount,
+    });
     try {
       const response = await fetch("/api/billing/checkout", {
         method: "POST",
@@ -34,6 +42,8 @@ export default function CheckoutButton({
       if (!response.ok || typeof data.url !== "string") {
         trackEvent("checkout_failed", {
           interval,
+          plan,
+          currency,
           code: data?.code || "CHECKOUT_FAILED",
         });
         setError(checkoutErrorMessage(messages, data?.code));
@@ -42,7 +52,12 @@ export default function CheckoutButton({
       }
       window.location.assign(data.url);
     } catch {
-      trackEvent("checkout_failed", { interval, code: "NETWORK" });
+      trackEvent("checkout_failed", {
+        interval,
+        plan,
+        currency,
+        code: "NETWORK",
+      });
       setError(unavailable);
       setBusy(false);
     }

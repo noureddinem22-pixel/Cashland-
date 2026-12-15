@@ -187,3 +187,22 @@ dépôt. Sans Upstash, ce plafond dégrade ouvert : la marge n'est plus protég�
 - Vendre l'accès API, le SSO ou des sièges d'équipe non implémentés.
 - Activer `BILLING_ENABLED` avec un compte personnel ou un pays incohérent.
 - Ajouter du cache au service worker sans versionnement ni rollback.
+
+## 11. État vérifié au 2026-12-15
+
+- La production `dahka-chatbot-repaired.vercel.app` sert encore le commit
+  `cd51578` : `/robots.txt` renvoie `Disallow: /`, `/sitemap.xml` renvoie 404,
+  `/api/catalog` renvoie `configured:false` et `/api/billing/status` renvoie
+  `{"plan":"free","billing":"disabled"}`.
+- La PR #58 contient le correctif SEO, le catalogue Shopify, les événements de
+  funnel et le préflight. Tous les checks passent ; elle n'est pas fusionnée.
+- La boutique `dahka-shop-store-2.myshopify.com` répond `HTTP 402 Unavailable
+  Shop` sur `/products.json`, `/cart.js` et `/meta.json`. L'alias
+  `ntuqtu-hc.myshopify.com` répond la même erreur.
+- `npm run billing:preflight` reste bloqué par `BILLING_DISABLED`,
+  `ENTITLEMENT_SECRET_MISSING`, `PROVIDER_NOT_CONFIGURED`,
+  `WEBHOOK_NOT_CONFIGURED` et `LEGAL_NOT_CONFIGURED`.
+
+Aucune de ces quatre lignes ne peut être franchie par du code seul : il faut le
+compte Polar (ou un autre prestataire), l'identité légale, le plan Shopify actif
+et les accès Vercel.

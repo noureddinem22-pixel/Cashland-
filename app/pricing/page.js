@@ -16,6 +16,11 @@ import {
 import { LOCALE_COOKIE } from "../../lib/i18n/locales.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
+import {
+  buildFaqJsonLd,
+  serializeJsonLd,
+} from "../../lib/marketing/structured-data.js";
+import { getSiteUrl } from "../../lib/site.js";
 import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
 import LeadForm from "./lead-form.js";
@@ -128,6 +133,22 @@ export default async function PricingPage({ searchParams }) {
     config.trialDays > 0
       ? formatTemplate(messages.trialNote, { count: config.trialDays })
       : "";
+  const faqItems = messages.faq.items.map((item) => ({
+    ...item,
+    answer: formatTemplate(item.answer, {
+      proDaily: config.proDailyMessages,
+      freeDaily: config.freeDailyMessages,
+      trial:
+        config.trialDays > 0
+          ? formatTemplate(messages.trialDays, { count: config.trialDays })
+          : messages.faq.noTrial,
+    }),
+  }));
+  const faqJsonLd = buildFaqJsonLd({
+    items: faqItems,
+    path: "/pricing",
+    siteUrl: getSiteUrl(),
+  });
   const checkoutStatus =
     params?.billing === "success"
       ? "success"
@@ -147,6 +168,10 @@ export default async function PricingPage({ searchParams }) {
 
   return (
     <main className="shell pricing" dir={dir} lang={monthly.locale}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+      />
       <PricingTracker
         locale={monthly.locale}
         currency={monthly.chargeCurrency}
@@ -200,7 +225,7 @@ export default async function PricingPage({ searchParams }) {
           </Link>
         </article>
 
-        <article className="plan featured">
+        <article className="plan featured" id="pro">
           <h2>{messages.pro}</h2>
           {config.enabled ? (
             <>
@@ -261,7 +286,7 @@ export default async function PricingPage({ searchParams }) {
           )}
         </article>
 
-        <article className="plan">
+        <article className="plan" id="business">
           <h2>{messages.business}</h2>
           <p className="price">{messages.contactSales}</p>
           <p className="muted">{messages.businessDescription}</p>
@@ -284,7 +309,7 @@ export default async function PricingPage({ searchParams }) {
           )}
         </article>
 
-        <article className="plan">
+        <article className="plan" id="enterprise">
           <h2>{messages.enterprise}</h2>
           <p className="price">{messages.contactSales}</p>
           <p className="muted">{messages.enterpriseDescription}</p>
@@ -306,6 +331,16 @@ export default async function PricingPage({ searchParams }) {
             <p className="notice">{messages.comingSoon}</p>
           )}
         </article>
+      </section>
+
+      <section className="faq" aria-labelledby="pricing-faq">
+        <h2 id="pricing-faq">{messages.faq.title}</h2>
+        {faqItems.map((item) => (
+          <details key={item.question}>
+            <summary>{item.question}</summary>
+            <p>{item.answer}</p>
+          </details>
+        ))}
       </section>
 
       {config.manualReady && !config.ready ? (

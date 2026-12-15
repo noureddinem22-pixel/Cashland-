@@ -52,6 +52,10 @@ test("sitemap lists the revenue pages and skips legal pages until configured", (
   assert.deepEqual(urls, [
     "https://dahka.test/",
     "https://dahka.test/pricing",
+    "https://dahka.test/assistant-darija",
+    "https://dahka.test/chatbot-francais",
+    "https://dahka.test/chatbot-entreprise",
+    "https://dahka.test/alternative-chatgpt",
     "https://dahka.test/transparence-affiliation",
   ]);
 });

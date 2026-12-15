@@ -1,9 +1,15 @@
 import { getLegalConfig } from "../lib/legal/config.js";
+import { MARKETING_PAGES } from "../lib/marketing/pages.js";
 import { getSiteUrl } from "../lib/site.js";
 
 const PUBLIC_ROUTES = Object.freeze([
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
+  ...MARKETING_PAGES.map((page) => ({
+    path: `/${page.slug}`,
+    priority: 0.8,
+    changeFrequency: "monthly",
+  })),
   {
     path: "/transparence-affiliation",
     priority: 0.5,

@@ -205,7 +205,22 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         </a>{" "}
         <a className="foot-link" href="/transparence-affiliation">
           {t.footer.affiliate}
-        </a>
+        </a>{" "}
+        <span className="foot-guides">
+          {t.footer.guides}:{" "}
+          <a className="foot-link" href="/assistant-darija">
+            {t.footer.guideDarija}
+          </a>{" · "}
+          <a className="foot-link" href="/chatbot-francais">
+            {t.footer.guideFrench}
+          </a>{" · "}
+          <a className="foot-link" href="/chatbot-entreprise">
+            {t.footer.guideBusiness}
+          </a>{" · "}
+          <a className="foot-link" href="/alternative-chatgpt">
+            {t.footer.guideAlternative}
+          </a>
+        </span>
         {showLegal ? (
           <>
             {" "}

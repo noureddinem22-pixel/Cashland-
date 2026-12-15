@@ -1,5 +1,6 @@
 import "./globals.css";
 import { cookies } from "next/headers";
+import AttributionCapture from "./attribution-capture.js";
 import PwaRegister from "./pwa-register";
 import LocaleProvider from "./locale-provider.js";
 import { LOCALE_COOKIE, normalizeLocale } from "../lib/i18n/locales.js";
@@ -44,6 +45,7 @@ export default async function RootLayout({ children }) {
     <html lang={locale} dir="ltr">
       <body>
         <LocaleProvider locale={locale} messages={messages}>
+          <AttributionCapture />
           <PwaRegister />
           {children}
         </LocaleProvider>

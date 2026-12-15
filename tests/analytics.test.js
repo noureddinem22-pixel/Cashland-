@@ -68,6 +68,23 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
     name: "catalog_view",
     props: { locale: "fr", count: 3 },
   });
+  assert.deepEqual(
+    sanitizeEvent("landing_view", {
+      page: "assistant-darija",
+      locale: "fr",
+      utm_source: "tiktok",
+      utm_campaign: "launch",
+    }),
+    {
+      name: "landing_view",
+      props: {
+        page: "assistant-darija",
+        locale: "fr",
+        utm_source: "tiktok",
+        utm_campaign: "launch",
+      },
+    },
+  );
 });
 
 test("sanitizePath only accepts internal paths", () => {

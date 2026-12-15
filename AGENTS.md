@@ -33,10 +33,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - API routes stay thin: validate, map upstream errors to stable `code` values, and
   return `Cache-Control: no-store`.
 - UI copy is French with proper accents. Public marketing pages (`/`, `/pricing`,
-  `/transparence-affiliation`, legal pages when configured, `/produits` when the
-  feed is configured) are indexable since 2026-12-15; only `/api/` and
-  `/organigramme` stay out of the index. Do not re-add a global `noindex` or it
-  kills acquisition.
+  `/assistant-darija`, `/chatbot-francais`, `/chatbot-entreprise`,
+  `/alternative-chatgpt`, `/transparence-affiliation`, legal pages when configured,
+  `/produits` when the feed is configured) are indexable since 2026-12-15; only
+  `/api/` and `/organigramme` stay out of the index. Do not re-add a global
+  `noindex` or it kills acquisition.
 - UI strings live in `lib/i18n/messages.js`; both locales must expose the same keys
   (enforced by `tests/i18n-messages.test.js`). French is the default locale and the
   model still answers in French/Darija, so English copy must never claim English
@@ -65,6 +66,19 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Stripe (`trial_period_days`) and Polar (`trial_interval` in days).
 - `/api/events` accepts only same-origin, allowlisted funnel events and strips
   PII-like props. Without `ANALYTICS_WEBHOOK_URL` it is a no-op, never an error.
+- Acquisition pages live under `app/(marketing)/` and share
+  `app/marketing-page.js`; their copy is in `lib/i18n/messages.js` under
+  `marketing`, with `fr`/`en` parity enforced by `tests/marketing.test.js`.
+  They render FAQ JSON-LD, canonical metadata and tracked CTAs, and are listed in
+  `app/sitemap.js` plus the home footer. Keep the copy factual: no English model
+  replies, no image generation, no web browsing, no API/SSO/seat self-service.
+- `/pricing` renders the localized FAQ from `lib/billing/messages.js` and emits
+  `FAQPage` JSON-LD. The answers interpolate the live Pro/free caps and trial
+  days, so keep the `{proDaily}`, `{freeDaily}` and `{trial}` placeholders.
+- UTM/ref attribution is stored in the `dahka_attribution` cookie by
+  `app/attribution-capture.js` and merged into every client funnel event by
+  `lib/analytics-client.js`. Values are sanitized by `lib/attribution.js`; never
+  store e-mail, tokens or free text there.
 - `/produits` renders the Clic Dino feed server-side. It 404s without
   `CLIC_DINO_FEED_URL`, only links out through `affiliateUrl`, and stays out of
   the sitemap until the feed is configured.

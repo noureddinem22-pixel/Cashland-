@@ -14,23 +14,38 @@ disponible, notamment depuis l'Algérie.
   `BILLING_COOKIE_SECRET`.
 - Le contenu signé est `manual:<plan>:<expiration>:<nonce>`.
 - `POST /api/billing/activate` vérifie la signature et l'expiration, puis pose
-  le cookie d'entitlement habituel.
+  le cookie d'accès habituel.
 - Aucun appel réseau au prestataire n'est fait pour une clé manuelle.
 - Une clé expirée est refusée avec `LICENSE_EXPIRED`.
 
 ## Configuration Vercel
 
-Ajouter ces variables en Production, puis redéployer :
+`MANUAL_LICENSES=true` est déjà déclaré dans `vercel.json`. Il ne reste qu'à
+ajouter le secret en Production, puis à redéployer :
 
 ```text
 BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
-MANUAL_LICENSES=true
+```
+
+Variables optionnelles :
+
+```text
 BILLING_ENFORCEMENT=true
 BILLING_SALES_EMAIL=<adresse de vente>
 ```
 
 `BILLING_ENABLED` peut rester absent : les boutons de paiement en ligne restent
 fermés, mais le panneau « J'ai déjà un abonnement » accepte les clés manuelles.
+
+Vérifier après déploiement :
+
+```bash
+curl -sS https://dahka-chatbot-repaired.vercel.app/api/health
+```
+
+`billing.manualLicenses` doit être `true` et `billing.manualReady` doit passer à
+`true`. Si `manualReady` reste `false`, le secret est absent ou fait moins de 32
+caractères.
 
 `BILLING_ENFORCEMENT=true` active le quota gratuit et le plafond Pro. Sans
 Upstash, le plafond Pro dégrade ouvert : le limiteur du Worker reste la limite

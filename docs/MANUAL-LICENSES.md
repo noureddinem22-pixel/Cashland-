@@ -27,12 +27,16 @@ ajouter le secret en Production, puis à redéployer :
 BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
 ```
 
-Variables optionnelles :
+Variables :
 
 ```text
 BILLING_ENFORCEMENT=true
 BILLING_SALES_EMAIL=<adresse de vente>
 ```
+
+`BILLING_SALES_EMAIL` est obligatoire en mode manuel : c'est le point d'entrée
+des nouveaux acheteurs. Sans elle, `billing:preflight` bloque avec
+`SALES_EMAIL_MISSING`.
 
 `BILLING_ENABLED` peut rester absent : les boutons de paiement en ligne restent
 fermés, mais le panneau « J'ai déjà un abonnement » accepte les clés manuelles.

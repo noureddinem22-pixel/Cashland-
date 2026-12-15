@@ -38,7 +38,8 @@ et le préflight le signale. L'annuel reste recommandé pour la trésorerie.
 ## 2 bis. Encaisser sans prestataire (licences manuelles)
 
 `MANUAL_LICENSES=true` est déjà déclaré dans `vercel.json`. Il ne manque que le
-secret, les pages légales et une adresse de vente :
+secret, les pages légales et une adresse de vente. L'adresse est obligatoire :
+c'est le CTA « Commander une licence » pour les nouveaux acheteurs.
 
 ```text
 BILLING_COOKIE_SECRET=<32+ caractères aléatoires>

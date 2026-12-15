@@ -295,9 +295,21 @@ export default async function PricingPage({ searchParams }) {
               ) : null}
             </div>
           ) : config.manualReady ? (
-            <a className="plan-cta" href="#license">
-              {messages.manualCta}
-            </a>
+            <div className="plan-actions">
+              {config.salesEmail ? (
+                <a
+                  className="plan-cta"
+                  href={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
+                    messages.manualBuySubject,
+                  )}`}
+                >
+                  {messages.manualBuy}
+                </a>
+              ) : null}
+              <a className="plan-cta secondary" href="#license">
+                {messages.manualCta}
+              </a>
+            </div>
           ) : !config.ready && config.salesEmail ? (
             <a
               className="plan-cta"

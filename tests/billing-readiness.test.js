@@ -109,6 +109,18 @@ test("manual licenses alone are a valid launch path", () => {
   assert.ok(report.warnings.some((item) => item.code === "MANUAL_ONLY"));
 });
 
+test("manual licenses without a sales email are blocked", () => {
+  process.env.MANUAL_LICENSES = "true";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  configureLegal();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, false);
+  assert.ok(
+    report.blockers.some((item) => item.code === "SALES_EMAIL_MISSING"),
+  );
+});
+
 test("a complete Stripe configuration is ready with no warnings", () => {
   configureStripe();
   const report = evaluateBillingReadiness(process.env);

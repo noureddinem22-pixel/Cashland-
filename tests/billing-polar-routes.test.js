@@ -121,6 +121,11 @@ test("polar checkout returns the hosted checkout URL", async (t) => {
   assert.equal(body.metadata.utm_source, "tiktok");
   assert.equal(body.metadata.ref, "creator42");
   assert.equal(body.metadata.locale, "fr");
+  assert.equal(body.metadata.plan, "pro");
+  assert.equal(body.metadata.interval, "monthly");
+  assert.equal(body.metadata.currency, "eur");
+  assert.equal(body.metadata.country, "FR");
+  assert.equal(body.metadata.product, "dahka-chat");
   assert.equal(body.locale, "fr-FR");
 });
 

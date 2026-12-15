@@ -98,16 +98,16 @@ export async function POST(request) {
     const session = await provider.createCheckoutSession({
       priceId,
       interval,
+      plan,
+      currency: pricing.chargeCurrency,
+      country: pricing.country,
+      product: "dahka-chat",
       siteUrl: config.siteUrl,
       trialDays: config.trialDays,
       locale: pricing.locale,
       attribution: readAttributionCookie(request.headers.get("cookie")),
       ...(config.provider === "stripe"
         ? {
-            plan,
-            currency: pricing.chargeCurrency,
-            country: pricing.country,
-            product: "dahka-chat",
             taxIdCollection: config.taxIdCollection,
             billingAddressCollection: config.billingAddressCollection,
           }

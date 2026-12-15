@@ -58,6 +58,23 @@ test("locale detection supports French, English and Arabic", () => {
     detectLocale(new Headers({ "accept-language": "fr-DZ" }), "DZ"),
     "fr-DZ"
   );
+  assert.equal(detectLocale(new Headers(), "FR", "en-GB"), "en-GB");
+});
+
+test("billing defaults drive country and locale when no header is present", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers(),
+    env: {
+      ...EUR_ENV,
+      BILLING_DEFAULT_COUNTRY: "AE",
+      BILLING_DEFAULT_LOCALE: "ar-AE",
+    },
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.country, "AE");
+  assert.equal(pricing.currency, "aed");
+  assert.equal(pricing.locale, "ar-AE");
 });
 
 test("currency preferences are validated", () => {
@@ -150,6 +167,29 @@ test("the unsuffixed price keys follow BILLING_CURRENCY", () => {
   assert.equal(pricing.chargeCurrency, "usd");
   assert.equal(pricing.priceId, "price_usd_monthly");
   assert.equal(pricing.fallback, false);
+});
+
+test("legacy amount env overrides the default currency display", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "FR" }),
+    env: { ...EUR_ENV, BILLING_PRO_MONTHLY_AMOUNT: "1299" },
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.chargeCurrency, "eur");
+  assert.equal(pricing.amount, 1299);
+  assert.match(pricing.formatted, /12,99/);
+});
+
+test("a local-currency price is never overridden by the default amount", () => {
+  const pricing = resolvePricingContext({
+    headers: new Headers({ "cf-ipcountry": "US" }),
+    env: { ...USD_ENV, BILLING_PRO_MONTHLY_AMOUNT: "1299" },
+    plan: "pro",
+    interval: "monthly",
+  });
+  assert.equal(pricing.chargeCurrency, "usd");
+  assert.equal(pricing.amount, 1099);
 });
 
 test("a cookie preference overrides the detected country", () => {

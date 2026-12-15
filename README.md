@@ -67,12 +67,12 @@ The app runs on http://localhost:3000.
 | `BILLING_COOKIE_SECRET`    | When billing on | 32+ character HMAC secret for entitlements, quota and licenses. |
 | `BILLING_CURRENCY`         | No              | Default ISO currency (default `eur`).                           |
 | `BILLING_DEFAULT_COUNTRY`  | No              | Country fallback (default `FR`).                                |
-| `BILLING_DEFAULT_LOCALE`   | No              | Locale fallback (default `fr-FR`).                              |
+| `BILLING_DEFAULT_LOCALE`   | No              | Locale fallback when `Accept-Language` is absent (`fr`, `en` or `ar`; default `fr-FR`). |
 | `BILLING_TRIAL_DAYS`       | No              | Free-trial days (default `0`).                                  |
 | `BILLING_GRACE_DAYS`       | No              | Dunning grace days after `past_due` (default `3`).              |
 | `BILLING_SALES_EMAIL`      | No              | Contact address for Business / Enterprise.                      |
-| `BILLING_PRO_MONTHLY_AMOUNT` | No            | Displayed monthly amount in minor units (default `999`).        |
-| `BILLING_PRO_YEARLY_AMOUNT`  | No            | Displayed yearly amount in minor units (default `9900`).        |
+| `BILLING_PRO_MONTHLY_AMOUNT` | No            | Override the displayed monthly amount for the default currency (minor units). |
+| `BILLING_PRO_YEARLY_AMOUNT`  | No            | Override the displayed yearly amount for the default currency (minor units).  |
 | `FREE_DAILY_MESSAGES`      | No              | Free messages per UTC day when enforcement is on (default `5`).|
 | `PRO_DAILY_MESSAGES`       | No              | Pro fair-use messages per UTC day (default `100`).              |
 | `UPSTASH_REDIS_REST_URL`   | No              | Upstash Redis REST URL for the server-side Pro counter.         |

@@ -169,6 +169,26 @@ test("Stripe checkout and dunning events build localized emails", async () => {
   assert.match(failed.text, /Prochain essai :/);
 });
 
+test("an unpaid checkout session does not send a welcome email", async () => {
+  const payload = await buildStripeNotification({
+    event: {
+      type: "checkout.session.completed",
+      data: {
+        object: {
+          customer_details: { email: "client@example.com" },
+          payment_status: "unpaid",
+          metadata: { plan: "pro", interval: "monthly", currency: "eur" },
+        },
+      },
+    },
+    mapped: { action: "checkout_completed", plan: "pro" },
+    billingConfig,
+    emailConfig,
+    env: {},
+  });
+  assert.equal(payload, null);
+});
+
 test("Stripe trial reminders resolve the customer email when the event omits it", async () => {
   let requested = "";
   globalThis.fetch = async (url) => {
@@ -239,16 +259,29 @@ test("Polar order, dunning and cancellation events build emails", () => {
   });
   assert.equal(failed.template, "payment_failed");
 
-  const canceled = buildPolarNotification({
+  assert.equal(
+    buildPolarNotification({
+      event: {
+        type: "subscription.canceled",
+        data: { customer: { email: "polar@example.com" } },
+      },
+      billingConfig,
+      emailConfig,
+      env: {},
+    }),
+    null,
+  );
+
+  const revoked = buildPolarNotification({
     event: {
-      type: "subscription.canceled",
+      type: "subscription.revoked",
       data: { customer: { email: "polar@example.com" } },
     },
     billingConfig,
     emailConfig,
     env: {},
   });
-  assert.equal(canceled.template, "winback");
+  assert.equal(revoked.template, "winback");
 
   assert.equal(
     buildPolarNotification({

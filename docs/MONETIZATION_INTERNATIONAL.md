@@ -162,7 +162,8 @@ arbitraire :
 - à défaut, la région de `Accept-Language`
 
 `x-forwarded-for` n'est pas utilisé pour choisir un pays. Un pays inconnu tombe
-sur `BILLING_DEFAULT_COUNTRY` (FR par défaut).
+sur `BILLING_DEFAULT_COUNTRY` (FR par défaut). Sans `Accept-Language`, la locale
+tombe sur `BILLING_DEFAULT_LOCALE` (`fr-FR` par défaut).
 
 La langue de la page Tarifs est choisie parmi `fr`, `en`, `ar`. L'arabe active
 `dir="rtl"`. Le sélecteur de devise écrit uniquement un cookie de préférence
@@ -247,10 +248,12 @@ fournisseur est injoignable.
 
 Le cookie first-party `dahka_attribution` est lu par `/api/billing/checkout` et
 recopié dans les métadonnées du fournisseur : `utm_source`, `utm_medium`,
-`utm_campaign`, `utm_content`, `utm_term` et `ref`. Stripe les stocke sur la
-session Checkout et l'abonnement ; Polar les stocke sur le checkout. Cela permet
-de rapprocher un abonnement payé d'une campagne TikTok ou d'un affilié sans
-dépendre uniquement du funnel analytics côté navigateur. Les valeurs sont
+`utm_campaign`, `utm_content`, `utm_term` et `ref`. Stripe et Polar reçoivent
+aussi `plan`, `interval`, `currency`, `country`, `product` et `locale`. Stripe
+les stocke sur la session Checkout et l'abonnement ; Polar les stocke sur le
+checkout. Cela permet de rapprocher un abonnement payé d'une campagne TikTok ou
+d'un affilié, et de segmenter le revenu par formule, intervalle, devise et pays
+sans dépendre uniquement du funnel analytics côté navigateur. Les valeurs sont
 nettoyées par `lib/attribution.js` (longueur, caractères, liste de clés) avant
 d'être envoyées au fournisseur.
 
@@ -265,7 +268,10 @@ dans `lib/email/messages.js` :
 - `payment_failed` : `invoice.payment_failed` (Stripe) ou
   `subscription.past_due` (Polar), avec le nombre de jours de grâce ;
 - `trial_ending` : `customer.subscription.trial_will_end` (Stripe) ;
-- `winback` : abonnement supprimé, annulé, révoqué ou remboursé.
+- `winback` : perte immédiate d'accès (`customer.subscription.deleted` Stripe,
+  `subscription.revoked` Polar, remboursement). Polar `subscription.canceled`
+  n'envoie pas de winback : le client peut conserver l'accès jusqu'à la fin de
+  la période.
 
 Une erreur d'e-mail est journalisée et ne fait jamais échouer le webhook
 fournisseur. Sans `EMAILS_ENABLED=true`, `EMAIL_WEBHOOK_URL` et `EMAIL_FROM`,

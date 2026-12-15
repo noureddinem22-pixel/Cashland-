@@ -74,11 +74,24 @@ if (!billingEnabled) {
   if (env.BILLING_DEFAULT_COUNTRY && !/^[A-Za-z]{2}$/.test(env.BILLING_DEFAULT_COUNTRY)) {
     errors.push("BILLING_DEFAULT_COUNTRY must be a two-letter country code");
   }
+  if (
+    env.BILLING_DEFAULT_LOCALE &&
+    !/^(fr|en|ar)([-_][A-Za-z]{2})?$/i.test(env.BILLING_DEFAULT_LOCALE)
+  ) {
+    errors.push("BILLING_DEFAULT_LOCALE must be fr, en or ar (optionally with a region)");
+  }
   for (const name of ["BILLING_TRIAL_DAYS", "BILLING_GRACE_DAYS"]) {
     if (env[name] === undefined) continue;
     const value = Number(env[name]);
     if (!Number.isInteger(value) || value < 0) {
       errors.push(`${name} must be a non-negative integer`);
+    }
+  }
+  for (const name of ["BILLING_PRO_MONTHLY_AMOUNT", "BILLING_PRO_YEARLY_AMOUNT"]) {
+    if (env[name] === undefined) continue;
+    const value = Number(env[name]);
+    if (!Number.isInteger(value) || value < 1) {
+      errors.push(`${name} must be a positive integer in minor units`);
     }
   }
 

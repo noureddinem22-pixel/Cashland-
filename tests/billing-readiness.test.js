@@ -14,6 +14,7 @@ const ENV_KEYS = [
   "STRIPE_PRICE_PRO_MONTHLY",
   "STRIPE_PRICE_PRO_YEARLY",
   "STRIPE_WEBHOOK_SECRET",
+  "STRIPE_AUTOMATIC_TAX",
   "POLAR_ACCESS_TOKEN",
   "POLAR_PRODUCT_PRO_MONTHLY",
   "POLAR_PRODUCT_PRO_YEARLY",
@@ -58,6 +59,7 @@ function configureStripe() {
   process.env.STRIPE_PRICE_PRO_MONTHLY = "price_monthly";
   process.env.STRIPE_PRICE_PRO_YEARLY = "price_yearly";
   process.env.STRIPE_WEBHOOK_SECRET = "whsec_123";
+  process.env.STRIPE_AUTOMATIC_TAX = "true";
   process.env.UPSTASH_REDIS_REST_URL = "https://redis.test";
   process.env.UPSTASH_REDIS_REST_TOKEN = "token";
   process.env.EMAILS_ENABLED = "true";
@@ -100,6 +102,16 @@ test("missing legal identity blocks the launch", () => {
   assert.equal(report.ok, false);
   const legal = report.blockers.find((item) => item.code === "LEGAL_NOT_CONFIGURED");
   assert.ok(legal.message.includes("LEGAL_ENTITY_NAME"));
+});
+
+test("disabled Stripe automatic tax is a warning", () => {
+  configureStripe();
+  delete process.env.STRIPE_AUTOMATIC_TAX;
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.ok(
+    report.warnings.some((item) => item.code === "TAX_AUTOMATIC_DISABLED"),
+  );
 });
 
 test("missing Upstash, sales email and enforcement are warnings", () => {

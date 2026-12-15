@@ -114,12 +114,14 @@ test("subscription deletion revokes access", () => {
   const result = mapStripeEvent(
     event("customer.subscription.deleted", {
       id: "sub_1",
+      customer: "cus_1",
       status: "canceled",
       current_period_end: futureSeconds,
     }),
     { now: NOW }
   );
   assert.equal(result.action, "subscription_deleted");
+  assert.equal(result.customerId, "cus_1");
   assert.equal(result.entitlement.plan, "free");
 });
 
@@ -182,11 +184,13 @@ test("trial reminders and unknown events are mapped safely", () => {
   const trial = mapStripeEvent(
     event("customer.subscription.trial_will_end", {
       id: "sub_1",
+      customer: "cus_1",
       trial_end: futureSeconds,
     }),
     { now: NOW }
   );
   assert.equal(trial.action, "trial_will_end");
+  assert.equal(trial.customerId, "cus_1");
   assert.ok(trial.trialEnd > NOW);
 
   const unknown = mapStripeEvent(event("customer.created", { id: "cus_1" }), {

@@ -259,6 +259,16 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   add `STRIPE_PRICE_PRO_<INTERVAL>_<CUR>` or `POLAR_PRODUCT_PRO_<INTERVAL>_<CUR>` for
   each currency actually sold. Never invent a conversion or charge a local amount
   without a matching provider price.
+- `BILLING_DEFAULT_COUNTRY` and `BILLING_DEFAULT_LOCALE` are applied by
+  `resolvePricingContext` only when no platform country or `Accept-Language` is
+  present. `BILLING_PRO_<INTERVAL>_AMOUNT` overrides the displayed amount only for
+  the default currency; local-currency price points always win.
+- Both providers receive `plan`, `interval`, `currency`, `country`, `product`,
+  `locale` and UTM metadata at checkout. Keep the Stripe and Polar payloads aligned
+  so revenue can be segmented by market and offer.
+- Polar `subscription.canceled` does not revoke access: the customer may keep Pro
+  until period end. Send winback only on `subscription.revoked`; Stripe winback and
+  trial reminders depend on `customerId` being present in `mapStripeEvent`.
 - `BILLING_TRIAL_DAYS` adds a provider trial. `BILLING_GRACE_DAYS` keeps `past_due`
   access alive after a failed payment; after the grace window the entitlement is free.
 - `/api/billing/webhooks` verifies the Stripe HMAC signature and uses Upstash

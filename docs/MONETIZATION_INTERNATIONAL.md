@@ -5,6 +5,18 @@
 > doivent être confirmés par un comptable ou un conseil fiscal dans le pays de
 > l'entité qui facture.
 
+## 0. Décision 2026-12-15 : base France
+
+Le plan de lancement retient la **France** comme pays de l'entité qui facture,
+avec **Stripe** et l'**EUR** par défaut. L'Algérie n'est plus le cadrage par
+défaut : elle devient un marché secondaire servi par Polar (merchant of record)
+ou une entité locale. Les sections suivantes décrivent les options techniques et
+fiscales ; elles ne remplacent pas la décision juridique du propriétaire.
+
+Conséquence sur les prix : les points de prix locaux (dont DZD) restent dans le
+catalogue pour l'affichage, mais aucun paiement DZD ne doit être activé sans un
+prestataire qui l'encaisse réellement.
+
 ## 1. Décision structurante : qui encaisse ?
 
 Stripe n'accepte pas un marchand établi en Algérie. Le code ne peut pas corriger
@@ -432,7 +444,8 @@ taxe et sa politique de remboursement. Ne pas activer une devise sans prix live.
 
 ## 13. Limites et blocages actuels
 
-- Pas d'entité de facturation confirmée : **NO-GO commercial**.
+- Pas d'entité de facturation confirmée : **NO-GO commercial**. Décision
+  2026-12-15 : entité France à immatriculer, Stripe en cible.
 - Stripe n'opère pas en Algérie : **BLOCKED** tant que l'entité ou le MoR n'est
   pas choisi.
 - Polar est intégré côté code, mais le compte, le KYC et les produits live ne

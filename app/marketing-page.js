@@ -131,6 +131,10 @@ export default async function MarketingPage({ pageKey }) {
           {messages.marketing.nav.pricing}
         </Link>
         {" · "}
+        <Link className="foot-link" href="/services">
+          {messages.footer.services}
+        </Link>
+        {" · "}
         <Link className="foot-link" href="/transparence-affiliation">
           {messages.footer.affiliate}
         </Link>

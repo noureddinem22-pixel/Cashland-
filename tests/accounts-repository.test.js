@@ -171,3 +171,112 @@ test("repository surfaces database errors to the caller", async () => {
     /db down/,
   );
 });
+
+function makeTransactionalPool(responses = []) {
+  const calls = [];
+  const client = {
+    query: async (sql, params) => {
+      calls.push({ sql, params });
+      if (/^(begin|commit|rollback)$/i.test(String(sql).trim())) {
+        return { rows: [], rowCount: 0 };
+      }
+      const next = responses.shift();
+      if (next instanceof Error) throw next;
+      return next ?? { rows: [], rowCount: 0 };
+    },
+    release() {
+      calls.push({ release: true });
+    },
+  };
+  return {
+    calls,
+    connect: async () => client,
+  };
+}
+
+test("recordInvoice allocates a gap-free yearly number", async () => {
+  const pool = makeTransactionalPool([
+    { rows: [{ sequence: 7 }], rowCount: 1 },
+    { rows: [], rowCount: 0 },
+    {
+      rows: [{ invoice_number: "DAHKA-2026-0007", sequence: 7 }],
+      rowCount: 1,
+    },
+  ]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const outcome = await repository.recordInvoice({
+    provider: "stripe",
+    providerInvoiceId: "in_1",
+    customerId: "cust_1",
+    status: "paid",
+    currency: "eur",
+    amountPaid: 1200,
+    issuedAt: "2026-12-15T10:00:00.000Z",
+  });
+
+  assert.equal(outcome.created, true);
+  assert.equal(outcome.invoice.invoice_number, "DAHKA-2026-0007");
+  const insert = pool.calls.find((call) =>
+    /insert into dahka_billing\.invoice_ledger/.test(call.sql),
+  );
+  assert.equal(insert.params[3], "DAHKA-2026-0007");
+  assert.equal(insert.params[4], 2026);
+  assert.equal(insert.params[5], 7);
+  assert.ok(pool.calls.some((call) => /^commit$/i.test(call.sql)));
+  assert.ok(pool.calls.some((call) => call.release === true));
+});
+
+test("recordInvoice returns an existing row without consuming a number", async () => {
+  const pool = makeTransactionalPool([
+    { rows: [{ sequence: 8 }], rowCount: 1 },
+    { rows: [{ invoice_number: "DAHKA-2026-0002" }], rowCount: 1 },
+  ]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const outcome = await repository.recordInvoice({
+    provider: "stripe",
+    providerInvoiceId: "in_2",
+    status: "paid",
+  });
+
+  assert.equal(outcome.created, false);
+  assert.equal(outcome.invoice.invoice_number, "DAHKA-2026-0002");
+  assert.ok(pool.calls.some((call) => /^rollback$/i.test(call.sql)));
+  assert.equal(
+    pool.calls.some((call) => /insert into dahka_billing\.invoice_ledger/.test(call.sql)),
+    false,
+  );
+});
+
+test("recordInvoice rolls back when the insert fails", async () => {
+  const pool = makeTransactionalPool([
+    { rows: [{ sequence: 1 }], rowCount: 1 },
+    { rows: [], rowCount: 0 },
+    new Error("insert failed"),
+  ]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  await assert.rejects(
+    () =>
+      repository.recordInvoice({
+        provider: "stripe",
+        providerInvoiceId: "in_3",
+        status: "paid",
+      }),
+    /insert failed/,
+  );
+  assert.ok(pool.calls.some((call) => /^rollback$/i.test(call.sql)));
+});
+
+test("recordInvoice requires a transactional pool and an invoice id", async () => {
+  const repository = createAccountsRepository({ getPool: () => makePool() });
+  await assert.rejects(
+    () => repository.recordInvoice({ provider: "stripe", providerInvoiceId: "in_4" }),
+    /pool\.connect/,
+  );
+  await assert.rejects(
+    () => repository.recordInvoice({ provider: "stripe" }),
+    /provider and providerInvoiceId/,
+  );
+});

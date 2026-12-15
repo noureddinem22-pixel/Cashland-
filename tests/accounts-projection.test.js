@@ -28,6 +28,12 @@ function fakeRepository(overrides = {}) {
       calls.push(["upsertLicenseKey", args]);
       return { id: "key_row_1", ...args };
     },
+    async recordInvoice(args) {
+      calls.push(["recordInvoice", args]);
+      return overrides.invoice === undefined
+        ? { invoice: { id: "inv_row_1", ...args }, created: true }
+        : overrides.invoice;
+    },
   };
 }
 
@@ -148,6 +154,81 @@ test("a paid invoice creates the subscription row when it does not exist yet", a
     repository.calls[2][1].currentPeriodEnd,
     new Date(1_800_000_000 * 1000).toISOString(),
   );
+});
+
+test("a paid invoice is archived in the local ledger", async () => {
+  const repository = fakeRepository();
+  const outcome = await projectStripeEvent({
+    repository,
+    event: {
+      type: "invoice.paid",
+      data: {
+        object: {
+          customer: "cus_123",
+          subscription: "sub_123",
+          customer_email: "buyer@example.com",
+          created: 1_800_000_000,
+          status: "paid",
+        },
+      },
+    },
+    mapped: {
+      action: "invoice_paid",
+      invoiceId: "in_123",
+      subscriptionId: "sub_123",
+      customerId: "cus_123",
+      email: "buyer@example.com",
+      amountPaid: 1200,
+      amountDue: 1200,
+      currency: "eur",
+      periodEnd: 1_800_000_000,
+      status: "paid",
+    },
+  });
+
+  assert.deepEqual(outcome.entities, ["customer", "subscription", "invoice"]);
+  const call = repository.calls.find(([name]) => name === "recordInvoice");
+  assert.equal(call[1].providerInvoiceId, "in_123");
+  assert.equal(call[1].customerId, "cust_row_1");
+  assert.equal(call[1].amountPaid, 1200);
+  assert.equal(call[1].currency, "eur");
+  assert.equal(call[1].status, "paid");
+});
+
+test("a one-off invoice is archived without a subscription row", async () => {
+  const repository = fakeRepository();
+  const outcome = await projectStripeEvent({
+    repository,
+    event: {
+      type: "invoice.paid",
+      data: {
+        object: {
+          customer: "cus_1",
+          customer_email: "buyer@example.com",
+          created: 1_800_000_000,
+          status: "paid",
+        },
+      },
+    },
+    mapped: {
+      action: "invoice_paid",
+      invoiceId: "in_9",
+      customerId: "cus_1",
+      email: "buyer@example.com",
+      amountPaid: 49000,
+      amountDue: 49000,
+      currency: "eur",
+      status: "paid",
+    },
+  });
+
+  assert.deepEqual(outcome.entities, ["customer", "invoice"]);
+  assert.equal(
+    repository.calls.some(([name]) => name === "updateSubscriptionStatus"),
+    false,
+  );
+  const call = repository.calls.find(([name]) => name === "recordInvoice");
+  assert.equal(call[1].amountPaid, 49000);
 });
 
 test("a failed invoice marks the subscription past due without erasing the period", async () => {

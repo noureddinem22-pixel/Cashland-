@@ -57,6 +57,30 @@ test("normalizeLead trims, lowercases and validates required fields", () => {
   const unknownPlan = normalizeLead(validLead({ plan: "unknown" }));
   assert.equal(unknownPlan.ok, false);
   assert.deepEqual(unknownPlan.errors, ["plan"]);
+
+  const serviceQuote = normalizeLead(
+    validLead({ plan: "service", offer: "website", company: "", teamSize: "" }),
+  );
+  assert.equal(serviceQuote.ok, true);
+  assert.equal(serviceQuote.lead.offer, "website");
+
+  const serviceWithoutOffer = normalizeLead(
+    validLead({ plan: "service", company: "", teamSize: "" }),
+  );
+  assert.equal(serviceWithoutOffer.ok, false);
+  assert.deepEqual(serviceWithoutOffer.errors, ["offer"]);
+
+  const serviceWithUnknownOffer = normalizeLead(
+    validLead({ plan: "service", offer: "spaceship" }),
+  );
+  assert.equal(serviceWithUnknownOffer.ok, false);
+  assert.deepEqual(serviceWithUnknownOffer.errors, ["offer"]);
+
+  const planWithStrayOffer = normalizeLead(
+    validLead({ plan: "business", offer: "website" }),
+  );
+  assert.equal(planWithStrayOffer.ok, false);
+  assert.deepEqual(planWithStrayOffer.errors, ["offer"]);
 });
 
 test("normalizeLead treats a filled honeypot as spam", () => {
@@ -139,6 +163,21 @@ test("leads route forwards a Pro manual order", async () => {
   assert.equal(response.status, 200);
   assert.equal(received.plan, "pro");
   assert.equal(received.interval, "yearly");
+});
+
+test("leads route tags service quotes with the services source", async () => {
+  process.env.LEADS_WEBHOOK_URL = "https://hooks.test/leads";
+  let received;
+  globalThis.fetch = async (url, init) => {
+    received = JSON.parse(init.body);
+    return Response.json({ ok: true });
+  };
+  const response = await POST(
+    leadRequest(validLead({ plan: "service", offer: "automation" })),
+  );
+  assert.equal(response.status, 200);
+  assert.equal(received.source, "dahka-services");
+  assert.equal(received.offer, "automation");
 });
 
 test("leads route maps webhook failures to a stable code", async () => {

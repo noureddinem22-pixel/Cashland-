@@ -204,6 +204,9 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         <a className="foot-link" href="/pricing">
           {t.footer.pricing}
         </a>{" "}
+        <a className="foot-link" href="/services">
+          {t.footer.services}
+        </a>{" "}
         {showCatalog ? (
           <>
             <a className="foot-link" href="/produits">

@@ -5,6 +5,7 @@ import { getSiteUrl } from "../lib/site.js";
 const PUBLIC_ROUTES = Object.freeze([
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
+  { path: "/services", priority: 0.8, changeFrequency: "monthly" },
   ...MARKETING_PAGES.map((page) => ({
     path: `/${page.slug}`,
     priority: 0.8,

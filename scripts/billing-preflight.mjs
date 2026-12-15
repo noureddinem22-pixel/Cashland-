@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { getBillingConfig } from "../lib/billing/config.js";
+import { getPrice } from "../lib/billing/pricing.js";
 import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
+import { validateStripePrice } from "../lib/billing/stripe-price-check.js";
 
 const args = new Set(process.argv.slice(2));
 const report = evaluateBillingReadiness();
@@ -30,8 +32,13 @@ async function checkStripe(config) {
         continue;
       }
       const price = await response.json();
-      if (price?.active !== true) {
-        errors.push(`Stripe price ${interval} (${mask(priceId)}) is inactive.`);
+      const amount = getPrice("pro", interval, config.currency);
+      for (const reason of validateStripePrice(price, {
+        interval,
+        currency: config.currency,
+        amount,
+      })) {
+        errors.push(`Stripe price ${interval} (${mask(priceId)}): ${reason}.`);
       }
     } catch {
       errors.push(`Stripe price ${interval} check failed (network).`);

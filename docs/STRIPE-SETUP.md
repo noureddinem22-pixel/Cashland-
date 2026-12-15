@@ -109,7 +109,9 @@ npm run billing:preflight -- --check-provider
 ```
 
 The provider check reads each configured price and fails on an unreadable or
-inactive price. Then run a real test purchase with a Stripe test card:
+inactive price, a one-off price, a wrong recurring interval, a wrong currency, or
+a unit amount that does not match the price book. Then run a real test purchase
+with a Stripe test card:
 
 ```text
 4242 4242 4242 4242

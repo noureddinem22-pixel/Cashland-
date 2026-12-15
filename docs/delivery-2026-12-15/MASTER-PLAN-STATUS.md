@@ -55,6 +55,7 @@ All commands run on `main` at commit `ece557ec159db62b210e5fc3c00d36857b13413a`.
 | --- | --- | --- |
 | Install | `npm ci` | exit 0 |
 | Unit + integration | `npm test` | **480 tests: 478 pass, 0 fail, 2 skipped** |
+| Unit + integration (live DB) | `DATABASE_URL=… npm test` | **480/480 pass, 0 skipped** |
 | Coverage | `npm run test:coverage` | **lines 94.41% / functions 83.63% / branches 93.65%** (thresholds 70/70/60) |
 | Lint | `npm run lint` | clean |
 | Build | `npm run build` | success, 8 static pages, 18 routes |
@@ -63,9 +64,10 @@ All commands run on `main` at commit `ece557ec159db62b210e5fc3c00d36857b13413a`.
 | Repo audit | `npm run audit:repo` | **16/16 checks pass** |
 | E2E | `npm run test:e2e` | **22/22 pass** (Desktop Chrome + Pixel 5) |
 
-The 2 skipped tests are the database integration suites
-(`tests/integration/ai-core-rls.test.js`, `accounts-migration.test.js`). They skip because
-`DATABASE_URL`/`PG*` are not set — expected, not a failure.
+The 2 database integration suites (`tests/integration/ai-core-rls.test.js`,
+`accounts-migration.test.js`) skip without `DATABASE_URL`. They were then run against a
+local **PostgreSQL 17**: both pass, and the full suite is **480/480 with 0 skipped**. The
+reproduction is in `docs/TESTING-WITH-POSTGRES.md`.
 
 No defects were found that required a code change. No repair was invented.
 
@@ -79,6 +81,13 @@ No defects were found that required a code change. No repair was invented.
   branch is therefore **superseded for its security content**, not lost.
 - Branch cleanup (closing superseded branches, reviewing the remainder) is **BLOCKED**
   by the no-merge/no-delete rule. Recommended as a reviewed PR, per branch.
+
+A reproducible, read-only triage is committed: `scripts/branch-triage.mjs` (run with
+`node scripts/branch-triage.mjs`) and its output `docs/delivery-2026-12-15/BRANCH-TRIAGE.md`.
+It classifies **19 SUPERSEDED** (no branch-only file, no unique patch) and **19 REVIEW**
+(branch-only files or unique commits). The branch-only files on the AI Core branches are a
+stale `test/` directory (wrong path) and an older `ai-core-ci.yml`; `main`'s `tests/`
+versions supersede them. Nothing is closed automatically.
 
 No branch was merged or deleted. A local backup tag `backup/pre-plan-2026-12-15`
 points at `ece557e` (not pushed).
@@ -199,13 +208,14 @@ Status **BLOCKED / UNKNOWN**. No financial figures are produced here.
 | Security headers | CSP, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` in `next.config.mjs`; no duplicate HSTS | **TESTED** |
 | Cross-origin POST | `Origin` vs `x-forwarded-host`/`Host`, fails closed | **TESTED** |
 | Body caps / cookie safety | `readJsonBody` 16 KB cap; `lib/cookies.js` returns null on bad escapes | **TESTED** |
-| Tenant isolation | membership + `set_config` + composite filters; 48 AI-core tests pass | **TESTED (code)** / **PREPARED (no DB run)** |
+| Tenant isolation | membership + `set_config` + composite filters; 48 AI-core tests pass | **TESTED (PostgreSQL 17)** |
 | Rate limits | Worker limiter (hard) + Upstash Pro cap | **PREPARED** (Upstash unset → cap degrades open) |
 | Backups / recovery | local tag `backup/pre-plan-2026-12-15`; NEXUS `backups/` + `recovery/` dirs | **PREPARED** (not drill-tested) |
 | GDPR / legal | legal pages gated on `LEGAL_*`, currently 404 | **BLOCKED** (owner identity) |
 
-DB-backed tenant-isolation and RLS tests **did not run** (no `DATABASE_URL`). Tenant isolation
-is verified in code and unit tests only, not against PostgreSQL.
+DB-backed tenant-isolation and RLS tests now **run and pass against PostgreSQL 17**
+(`npm run test:rls` and the full suite with `DATABASE_URL`). They were previously skipped
+only because no database was present in the verification environment.
 
 ---
 
@@ -217,11 +227,14 @@ is verified in code and unit tests only, not against PostgreSQL.
 
 ### Changes made
 - **None to application code.** Verification only.
-- Added: this report, and local tag `backup/pre-plan-2026-12-15`.
+- Added: this report, `docs/TESTING-WITH-POSTGRES.md`, `docs/BILLING-LAUNCH-CHECKLIST.md`,
+  `docs/delivery-2026-12-15/BRANCH-TRIAGE.md`, `scripts/branch-triage.mjs`, and local tag
+  `backup/pre-plan-2026-12-15`.
 
 ### Tests executed / results
-- Cashland-: 480 unit (478 pass, 2 skipped), 22 E2E, coverage 94.4/83.6/93.7, build OK,
-  lint clean, audit 0, secrets clean, repo audit 16/16.
+- Cashland-: 480 unit (478 pass, 2 DB-skipped without a database), then **480/480 with 0
+  skipped** against PostgreSQL 17; 22 E2E; coverage 94.4/83.6/93.7; build OK; lint clean;
+  audit 0; secrets clean; repo audit 16/16.
 - NEXUS: 21/21 self-tests pass (after `build-catalogue`).
 
 ### Security findings
@@ -241,7 +254,7 @@ is verified in code and unit tests only, not against PostgreSQL.
 | ID | Blocker | Status |
 | --- | --- | --- |
 | K1 | Supabase API returns **401** with current token | **BLOCKED** |
-| K2 | No `DATABASE_URL` → DB/RLS integration tests skipped | **BLOCKED** |
+| K2 | No `DATABASE_URL` in this env → DB/RLS tests skipped by default | **RESOLVED locally** — pass on PostgreSQL 17; CI job `ai-core-rls.yml` covers it |
 | K3 | `LEGAL_*` unset → legal pages 404, lead form inactive | **BLOCKED** (owner) |
 | K4 | Billing provider credentials unset; Stripe cannot onboard Algeria | **BLOCKED** (owner) |
 | K5 | CLIC DINO store HTTP 402; delivery/stock unverified | **BLOCKED** (owner) |

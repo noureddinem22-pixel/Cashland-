@@ -65,7 +65,7 @@ Date : 2026-12-15. Cible : `Cashland-` @ `ece557e` (Node v24.22.3, npm 12.2.2).
 
 | Suite | Raison |
 | --- | --- |
-| `npm run test:e2e` (Playwright) | Navigateurs non installés dans le sandbox ; à câbler en CI. |
+| `npm run test:e2e` (Playwright) | Non exécuté en local (navigateurs absents du sandbox) ; **exécuté avec succès en CI sur PR #60** (voir §7ter). |
 | `npm run test:rls` | Pas de `DATABASE_URL`/PG accessible. |
 | Smoke chat live (`--chat`) | Volontairement omis pour ne pas consommer le quota Worker ; `inference=not_probed`. |
 | Tests `-nexus-v4.` | Exécutés cette session via `ci-local.mjs` — voir §7bis (76/76). |
@@ -82,6 +82,20 @@ Dépôt cloné (HEAD `05f5e4b`), suite locale `node scripts/ci-local.mjs` (même
 - Limites : `recovery/` (Bun/TS) non vérifié ; aucun appel provider, aucun déploiement.
 
 > Les runners GitHub de ce dépôt privé ne sont pas alloués (cf. `docs/ci-local.md`) ; ce passage local est une preuve de revue, pas un run CI vert.
+
+## 7ter. CI GitHub sur la PR #60 (branche `docs/one-universe-engineering-2026-12-15`)
+
+Checks sur le commit `cc9f6ee` :
+
+| Check | Statut |
+| --- | --- |
+| `test` | ✅ success |
+| `e2e` (Playwright) | ✅ success |
+| `analyze (javascript-typescript)` (CodeQL) | ✅ success |
+| `CodeQL` | ✅ success |
+| `smoke` | ⏭️ skipped (live worker smoke = push/dispatch uniquement, jamais sur PR) |
+
+→ La PR est **mergeable** (10 fichiers, +648/−0). Le trou E2E local est couvert par la CI.
 
 ## 8. Conclusion tests
 

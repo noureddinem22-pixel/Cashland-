@@ -9,6 +9,7 @@ import {
   breakEvenSubscribers,
   funnel,
   scenario,
+  toMinorUnits,
   unitEconomics,
 } from "../lib/revenue/model.js";
 
@@ -27,11 +28,19 @@ const { values } = parseArgs({
 });
 
 const currency = normalizeCurrency(values.currency) || PRICE_BOOK.defaultCurrency;
-const monthlyAmount = Number(values.monthly ?? getPrice("pro", "monthly", currency) ?? 0);
-const yearlyAmount = Number(values.yearly ?? getPrice("pro", "yearly", currency) ?? 0);
+// Price-book amounts are already in minor units; CLI overrides and costs are
+// entered in major units (e.g. 9.99) and converted to match.
+const monthlyAmount =
+  values.monthly !== undefined
+    ? toMinorUnits(values.monthly, currency)
+    : (getPrice("pro", "monthly", currency) ?? 0);
+const yearlyAmount =
+  values.yearly !== undefined
+    ? toMinorUnits(values.yearly, currency)
+    : (getPrice("pro", "yearly", currency) ?? 0);
 const annualShare = Number(values["annual-share"]);
-const monthlyCost = Number(values.cost);
-const fixedMonthlyCost = Number(values.fixed);
+const monthlyCost = toMinorUnits(values.cost, currency);
+const fixedMonthlyCost = toMinorUnits(values.fixed, currency);
 const visitors = Number(values.visitors);
 const conversionRate = Number(values.conversion);
 const subscriberCounts = String(values.subscribers)

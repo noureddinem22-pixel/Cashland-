@@ -42,7 +42,7 @@ export DATABASE_URL="postgres://postgres:postgres@127.0.0.1:5432/dahka_test"  # 
 npm test
 ```
 
-Expected: 480 tests, 480 pass, 0 fail, 0 skipped.
+Expected: every test passes, with 0 failures and 0 skipped.
 
 ## Notes
 

@@ -191,11 +191,11 @@ test("events route forwards a valid event when configured", async () => {
   const response = await POST(
     eventRequest({
       name: "lead_submitted",
-      props: { plan: "business", email: "user@example.com" },
+      props: { plan: "pro", interval: "yearly", email: "user@example.com" },
       path: "/pricing",
     }),
   );
   assert.equal(response.status, 200);
   assert.equal((await response.json()).recorded, true);
-  assert.deepEqual(body.props, { plan: "business" });
+  assert.deepEqual(body.props, { plan: "pro", interval: "yearly" });
 });

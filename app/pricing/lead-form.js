@@ -15,9 +15,10 @@ export default function LeadForm({ plan, messages }) {
     event.preventDefault();
     if (state === "sending") return;
     const form = new FormData(event.currentTarget);
+    const interval = isOrder ? form.get("interval") : "";
     const payload = {
       plan,
-      interval: isOrder ? form.get("interval") : undefined,
+      interval: isOrder ? interval : undefined,
       name: form.get("name"),
       email: form.get("email"),
       company: form.get("company"),
@@ -42,7 +43,7 @@ export default function LeadForm({ plan, messages }) {
         return;
       }
       setState("sent");
-      trackEvent("lead_submitted", { plan });
+      trackEvent("lead_submitted", { plan, interval });
     } catch {
       setError(messages.error);
       setState("idle");

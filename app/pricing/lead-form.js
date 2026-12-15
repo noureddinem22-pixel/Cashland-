@@ -17,6 +17,7 @@ export default function LeadForm({ plan, messages }) {
     const form = new FormData(event.currentTarget);
     const payload = {
       plan,
+      interval: isOrder ? form.get("interval") : undefined,
       name: form.get("name"),
       email: form.get("email"),
       company: form.get("company"),
@@ -94,7 +95,15 @@ export default function LeadForm({ plan, messages }) {
           autoComplete="email"
         />
       </label>
-      {isOrder ? null : (
+      {isOrder ? (
+        <label>
+          {messages.interval}
+          <select name="interval" defaultValue="yearly">
+            <option value="monthly">{messages.monthly}</option>
+            <option value="yearly">{messages.yearly}</option>
+          </select>
+        </label>
+      ) : (
         <>
           <label>
             {messages.company} <span className="muted">({messages.optional})</span>

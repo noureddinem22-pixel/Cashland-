@@ -45,8 +45,10 @@ carte Pro affiche un formulaire de commande mesuré (`lead_submitted`, plan
 `pro`) ; sinon elle affiche un lien `mailto:`.
 
 En mode manuel, la carte Pro affiche aussi le **prix annuel** et la remise
-calculée depuis le catalogue. C'est le levier de trésorerie : proposez l'annuel
-en premier, puis émettrez une clé de 365 jours avec `license:issue`.
+calculée depuis le catalogue. C'est le levier de trésorerie : le formulaire de
+commande propose mensuel ou annuel, avec l'annuel par défaut, et le webhook
+reçoit `interval` (`monthly`/`yearly`). Émettez ensuite la clé correspondante
+avec `license:issue`.
 
 ```text
 BILLING_COOKIE_SECRET=<32+ caractères aléatoires>

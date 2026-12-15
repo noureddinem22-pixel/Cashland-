@@ -121,7 +121,8 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - The annual discount only compares amounts in the same charge currency. Use
   `annualSavingPercent` from `lib/billing/pricing.js`, never an inline division.
   In manual-only mode, show the annual catalog price and savings too; do not
-  hide the annual prepay lever just because online checkout is closed.
+  hide the annual prepay lever just because online checkout is closed. The Pro
+  order form defaults to yearly and forwards `interval` to `/api/leads`.
 - The home page tracks `landing_view` and exposes a Pro CTA to `/pricing#pro`;
   quota errors link to the same anchor. `pricing_view` carries `billing_ready` and
   `checkout_available` so a closed payment path is visible in the funnel.

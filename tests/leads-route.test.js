@@ -44,8 +44,15 @@ test("normalizeLead trims, lowercases and validates required fields", () => {
   assert.equal(invalid.ok, false);
   assert.deepEqual(invalid.errors.sort(), ["consent", "email"]);
 
-  const proOrder = normalizeLead(validLead({ plan: "pro" }));
+  const proOrder = normalizeLead(validLead({ plan: "pro", interval: "yearly" }));
   assert.equal(proOrder.ok, true);
+  assert.equal(proOrder.lead.interval, "yearly");
+
+  const badInterval = normalizeLead(
+    validLead({ plan: "pro", interval: "weekly" }),
+  );
+  assert.equal(badInterval.ok, false);
+  assert.deepEqual(badInterval.errors, ["interval"]);
 
   const unknownPlan = normalizeLead(validLead({ plan: "unknown" }));
   assert.equal(unknownPlan.ok, false);
@@ -126,9 +133,12 @@ test("leads route forwards a Pro manual order", async () => {
     received = JSON.parse(init.body);
     return Response.json({ ok: true });
   };
-  const response = await POST(leadRequest(validLead({ plan: "pro" })));
+  const response = await POST(
+    leadRequest(validLead({ plan: "pro", interval: "yearly" })),
+  );
   assert.equal(response.status, 200);
   assert.equal(received.plan, "pro");
+  assert.equal(received.interval, "yearly");
 });
 
 test("leads route maps webhook failures to a stable code", async () => {

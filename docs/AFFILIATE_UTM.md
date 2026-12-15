@@ -58,6 +58,9 @@ sous-domaines de l’hôte listé sont autorisés ; les domaines sosies
 - sans `CLIC_DINO_FEED_URL`, la route répond `{"configured":false,"products":[]}`
   sans aucun appel réseau ;
 - le feed doit être en `https:`, peser au plus 512 Kio et répondre en JSON ;
+- les charges Shopify `/products.json` sont normalisées (`handle`, variantes,
+  image, `body_html`) ; `CLIC_DINO_FEED_CURRENCY` est alors obligatoire car
+  Shopify n'expose pas la devise dans ce flux ;
 - chaque produit est validé : `id`, `title`, `url` https, `price` ≥ 0,
   `currency` ISO 4217 ; les champs texte sont tronqués ;
 - 200 produits maximum, identifiants dédupliqués ;
@@ -84,7 +87,9 @@ Avant d’activer un lien réel :
 
 - aucun identifiant de programme d’affiliation ni commission négociée ;
 - aucune intégration API TikTok ;
-- aucun feed produit Clic Dino fourni à ce jour.
+- aucun feed produit Clic Dino exploitable : la boutique
+  `dahka-shop-store-2.myshopify.com` répond `HTTP 402 Unavailable Shop` au
+  2026-12-15 et doit être réactivée.
 
 Ne pas annoncer de revenus, de commissions ou de partenariats tant que ces
 éléments ne sont pas fournis et testés.

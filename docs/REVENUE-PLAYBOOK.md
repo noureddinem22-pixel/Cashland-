@@ -14,7 +14,7 @@ aucun montant : les chiffres sont des hypothèses de modélisation.
 | Pages légales | Oui | Six valeurs `LEGAL_*` manquantes |
 | Analytics de funnel | Oui | `ANALYTICS_WEBHOOK_URL` absent (no-op) |
 | Leads Business/Enterprise | Oui | `LEADS_WEBHOOK_URL` absent (fail-closed) |
-| Affiliation Clic Dino | Oui (`/produits`) | Feed, hôtes autorisés et programme absents |
+| Affiliation Clic Dino | Oui (`/produits`) | Boutique Shopify `dahka-shop-store-2.myshopify.com` en HTTP 402 le 2026-12-15 |
 | SEO acquisition | Oui | `SITE_URL` à confirmer |
 
 ## 2. Préflight avant d'encaisser
@@ -113,6 +113,24 @@ Aucune donnée n'est stockée dans le dépôt.
 CLIC_DINO_FEED_URL=https://<boutique>/feed.json
 AFFILIATE_ALLOWED_HOSTS=<boutique>,<cdn>
 ```
+
+Pour une boutique Shopify, le flux public `/products.json` est accepté
+directement. Shopify n'y expose pas la devise : renseigner
+`CLIC_DINO_FEED_CURRENCY` (EUR pour Clic Dino) sinon tous les produits sont
+ignorés.
+
+```text
+CLIC_DINO_FEED_URL=https://dahka-shop-store-2.myshopify.com/products.json
+CLIC_DINO_FEED_CURRENCY=EUR
+AFFILIATE_ALLOWED_HOSTS=dahka-shop-store-2.myshopify.com
+```
+
+État vérifié le 2026-12-15 : `dahka-shop-store-2.myshopify.com` et l'alias
+`ntuqtu-hc.myshopify.com` répondent **HTTP 402 `Unavailable Shop`** sur
+`/products.json`, `/cart.js` et `/meta.json`. La boutique est donc gelée ou
+impayée. Réactiver le plan Shopify et vérifier la livraison numérique avant de
+configurer le feed : sans boutique joignable, `/produits` reste vide et aucun
+revenu produit n'est possible.
 
 `/produits` lit le feed côté serveur, affiche les produits et n'émet un lien
 sortant que si `affiliateUrl` a pu être construit pour un hôte autorisé. Sans

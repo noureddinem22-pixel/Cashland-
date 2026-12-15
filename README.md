@@ -83,6 +83,7 @@ The app runs on http://localhost:3000.
 | `STRIPE_BILLING_ADDRESS_COLLECTION` | No     | `required` by default; needed for tax calculation.              |
 | `CLIC_DINO_FEED_URL`       | No              | Server-side https product feed; the catalog stays empty when unset. |
 | `AFFILIATE_ALLOWED_HOSTS`  | With a feed     | Comma-separated hosts allowed for tracked links (subdomains included). |
+| `CLIC_DINO_FEED_CURRENCY`  | Shopify feeds   | ISO currency for Shopify `/products.json`, which omits it (for example `EUR`). |
 | `SITE_URL`                 | No              | Canonical public URL for metadata, `robots.txt` and `sitemap.xml`. |
 | `ANALYTICS_WEBHOOK_URL`    | No              | Server-side collector for first-party funnel events; no-op when unset. |
 | `ANALYTICS_WEBHOOK_TOKEN`  | No              | Bearer token sent to the analytics collector.                   |
@@ -120,6 +121,8 @@ are in `docs/AFFILIATE_UTM.md`.
 field checks) and always answers `Cache-Control: no-store`. Without
 `CLIC_DINO_FEED_URL` it returns `{"configured":false,"products":[]}` and performs no
 network call. No tracked link is emitted until the destination host is allowlisted.
+Shopify `/products.json` feeds are normalized automatically; set
+`CLIC_DINO_FEED_CURRENCY` because Shopify omits the currency.
 
 ## Scripts
 

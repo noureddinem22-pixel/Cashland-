@@ -68,6 +68,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `/produits` renders the Clic Dino feed server-side. It 404s without
   `CLIC_DINO_FEED_URL`, only links out through `affiliateUrl`, and stays out of
   the sitemap until the feed is configured.
+- Shopify `/products.json` payloads are accepted directly. They omit the
+  currency, so `CLIC_DINO_FEED_CURRENCY` is required or every product is skipped.
+  The Clic Dino store returned HTTP 402 `Unavailable Shop` on 2026-12-15; do not
+  publish a catalog while the store is frozen.
 - `/api/leads` is fail-closed: without `LEADS_WEBHOOK_URL` it returns
   `LEADS_NOT_CONFIGURED`. It validates plan/name/e-mail/consent and drops
   honeypot submissions without forwarding. No lead is stored in the repo.

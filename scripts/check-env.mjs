@@ -106,6 +106,22 @@ if (env.CLIC_DINO_FEED_URL && !env.AFFILIATE_ALLOWED_HOSTS) {
   );
 }
 
+if (env.CLIC_DINO_FEED_CURRENCY && !normalizeCurrency(env.CLIC_DINO_FEED_CURRENCY)) {
+  errors.push("CLIC_DINO_FEED_CURRENCY must be a supported ISO currency");
+}
+
+if (env.CLIC_DINO_FEED_URL && !env.CLIC_DINO_FEED_CURRENCY) {
+  try {
+    if (new URL(env.CLIC_DINO_FEED_URL).hostname.endsWith(".myshopify.com")) {
+      notes.push(
+        "CLIC_DINO_FEED_CURRENCY is required for Shopify /products.json feeds; products are skipped without it.",
+      );
+    }
+  } catch {
+    // optionalHttps already reports an invalid URL.
+  }
+}
+
 if (Boolean(env.UPSTASH_REDIS_REST_URL) !== Boolean(env.UPSTASH_REDIS_REST_TOKEN)) {
   errors.push("UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN must be set together");
 }

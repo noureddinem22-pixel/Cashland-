@@ -44,6 +44,10 @@ pour les nouveaux acheteurs. Avec le webhook leads et les pages légales, la
 carte Pro affiche un formulaire de commande mesuré (`lead_submitted`, plan
 `pro`) ; sinon elle affiche un lien `mailto:`.
 
+En mode manuel, la carte Pro affiche aussi le **prix annuel** et la remise
+calculée depuis le catalogue. C'est le levier de trésorerie : proposez l'annuel
+en premier, puis émettrez une clé de 365 jours avec `license:issue`.
+
 ```text
 BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
 BILLING_ENFORCEMENT=true

@@ -108,10 +108,15 @@ export default async function PricingPage({ searchParams }) {
   const proPeriod = monthly.checkoutAvailable || !yearly.checkoutAvailable
     ? messages.perMonth
     : messages.perYear;
+  const showYearlyPrice =
+    (monthly.checkoutAvailable && yearly.checkoutAvailable) ||
+    (config.manualReady && Boolean(yearly.formatted));
   const yearlyPrice =
     config.enabled && yearly.checkoutAvailable
       ? yearly.formatted || messages.noPrice
-      : messages.noPrice;
+      : config.manualReady && yearly.formatted
+        ? yearly.formatted
+        : messages.noPrice;
   const taxes = formatTemplate(messages.taxes, {
     currency: chargeCurrencies,
   });
@@ -136,7 +141,7 @@ export default async function PricingPage({ searchParams }) {
     yearlyCurrency: yearly.chargeCurrency,
   });
   const annualSavings =
-    annualSaving > 0 && monthly.checkoutAvailable && yearly.checkoutAvailable
+    annualSaving > 0 && showYearlyPrice
       ? formatTemplate(messages.annualSavings, { percent: annualSaving })
       : "";
   const trialNote =
@@ -245,7 +250,7 @@ export default async function PricingPage({ searchParams }) {
                 {proPrice}
                 <span> {proPeriod}</span>
               </p>
-              {monthly.checkoutAvailable && yearly.checkoutAvailable ? (
+              {showYearlyPrice ? (
                 <p className="muted">
                   {yearlyPrice} {messages.perYear}
                 </p>

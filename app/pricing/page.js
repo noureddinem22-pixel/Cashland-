@@ -261,9 +261,9 @@ export default async function PricingPage({ searchParams }) {
             <li>{proDaily}</li>
             <li>{messages.languages}</li>
             <li>{messages.activationKey}</li>
-            <li>{messages.cancelAnytime}</li>
+            {config.ready ? <li>{messages.cancelAnytime}</li> : null}
             {trialNote ? <li>{trialNote}</li> : null}
-            <li>{securePayment}</li>
+            {config.ready ? <li>{securePayment}</li> : null}
           </ul>
           {config.ready && checkoutAvailable ? (
             <div className="plan-actions">

@@ -3,6 +3,7 @@ import { getBillingConfig } from "../lib/billing/config.js";
 import { getPrice } from "../lib/billing/pricing.js";
 import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
 import { validateStripePrice } from "../lib/billing/stripe-price-check.js";
+import { validatePolarProduct } from "../lib/billing/polar-price-check.js";
 
 const args = new Set(process.argv.slice(2));
 const report = evaluateBillingReadiness();
@@ -63,6 +64,16 @@ async function checkPolar(config) {
         errors.push(
           `Polar product ${interval} (${mask(productId)}) is not readable (${response.status}).`,
         );
+        continue;
+      }
+      const product = await response.json().catch(() => null);
+      const amount = getPrice("pro", interval, config.currency);
+      for (const reason of validatePolarProduct(product, {
+        interval,
+        currency: config.currency,
+        amount,
+      })) {
+        errors.push(`Polar product ${interval} (${mask(productId)}): ${reason}.`);
       }
     } catch {
       errors.push(`Polar product ${interval} check failed (network).`);

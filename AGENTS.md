@@ -75,9 +75,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run billing:preflight` (add `-- --check-provider`) blocks a launch on a
   disabled billing flag, missing provider IDs, missing webhook secret, incomplete
   `LEGAL_*`, or a non-HTTPS site URL. With `--check-provider`, each Stripe price
-  must also be recurring, match its interval, currency and price-book amount. It
-  warns on missing Upstash, disabled enforcement, a test key and missing sales
-  e-mail. `BILLING_TRIAL_DAYS` is sent to both
+  must also be recurring, match its interval, currency and price-book amount; each
+  Polar product must be recurring, unarchived and match its interval, currency and
+  price-book amount. It warns on missing Upstash, disabled enforcement, a test key
+  and missing sales e-mail. `BILLING_TRIAL_DAYS` is sent to both
   Stripe (`trial_period_days`) and Polar (`trial_interval` in days).
 - `/api/events` accepts only same-origin, allowlisted funnel events and strips
   PII-like props. Without `ANALYTICS_WEBHOOK_URL` it is a no-op, never an error.

@@ -270,7 +270,7 @@ export default async function PricingPage({ searchParams }) {
             <li>{messages.onboarding}</li>
             <li>{messages.prioritySupport}</li>
           </ul>
-          {leads.configured ? (
+          {leads.configured && legal.configured ? (
             <LeadForm plan="business" messages={messages.lead} />
           ) : config.salesEmail ? (
             <a
@@ -293,7 +293,7 @@ export default async function PricingPage({ searchParams }) {
             <li>{messages.prioritySupport}</li>
             <li>{messages.languages}</li>
           </ul>
-          {leads.configured ? (
+          {leads.configured && legal.configured ? (
             <LeadForm plan="enterprise" messages={messages.lead} />
           ) : config.salesEmail ? (
             <a

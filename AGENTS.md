@@ -75,6 +75,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `/api/leads` is fail-closed: without `LEADS_WEBHOOK_URL` it returns
   `LEADS_NOT_CONFIGURED`. It validates plan/name/e-mail/consent and drops
   honeypot submissions without forwarding. No lead is stored in the repo.
+  The pricing lead form only renders when both `LEADS_WEBHOOK_URL` and the six
+  `LEGAL_*` values are configured; otherwise it falls back to a `mailto:` link.
+  Do not collect leads while `/confidentialite` is still a 404.
 - Pricing shows the real Pro cap from `PRO_DAILY_MESSAGES`, never "unlimited".
   The annual CTA is primary and the discount is computed from the price book.
 - Business/Enterprise no longer display "API access": no customer-facing API

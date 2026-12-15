@@ -85,6 +85,9 @@ local : `DAHKA-<exercice>-<séquence>`, par exemple `DAHKA-2026-0001`.
   propriétaire : une facture émise ne se réécrit jamais.
 - Les factures ponctuelles sans abonnement sont archivées aussi : c'est le cas
   des prestations vendues hors abonnement.
+- Le fournisseur `manual` couvre les ventes encaissées hors prestataire :
+  `npm run license:issue -- --invoice --amount <centimes> --email <client>`
+  enregistre la vente en `paid` après émission de la clé.
 
 Limites : ce registre n'émet pas de PDF et ne remplace pas la facture du
 fournisseur. La numérotation, les mentions obligatoires et la conservation

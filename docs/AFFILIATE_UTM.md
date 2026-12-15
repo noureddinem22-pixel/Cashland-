@@ -2,8 +2,8 @@
 
 Ce document fixe les conventions de suivi pour les canaux DAHKA (boutique Clic Dino,
 TikTok). Il ne déclare aucun partenariat actif : voir
-`app/transparence-affiliation/page.js`, qui indique qu’aucun lien affilié n’est actif
-aujourd’hui.
+`app/transparence-affiliation/page.js`, qui explique comment les liens actifs sont
+signalés sur `/produits`.
 
 ## 1. Paramètres UTM
 

@@ -65,7 +65,8 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   execute (manual licences, Polar checkout, annual prepay, B2B leads, affiliate,
   dunning) with TESTED/PREPARED/BLOCKED status. `docs/MONETIZATION-ROLLOUT.md`
   sequences the 34-currency rollout; `docs/BILLING-LAUNCH-CHECKLIST.md` lists the
-  owner actions behind each `billing:preflight` blocker.
+  owner actions behind each `billing:preflight` blocker. `docs/REVENUE-FIRST-EURO-48H.md`
+  is the ordered execution runbook from legal identity to the first paid licence.
 - `npm run pricing:coverage` reports which currencies have a provider price ID and
   can be charged locally; `npm run revenue:model` prints unit economics from the
   real price book. Both are planning tools, not reports of actual revenue.

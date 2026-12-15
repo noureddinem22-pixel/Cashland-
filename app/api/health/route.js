@@ -1,3 +1,4 @@
+import { getBillingConfig } from "../../../lib/billing/config.js";
 import { getWorkerConfig } from "../../../lib/config.js";
 
 export const runtime = "nodejs";
@@ -6,6 +7,11 @@ export const maxDuration = 15;
 
 export async function GET() {
   const worker = getWorkerConfig();
+  const billing = getBillingConfig();
+  const billingState = {
+    manualLicenses: billing.manualLicenses,
+    manualReady: billing.manualReady,
+  };
   if (worker.missingPreviewWorker) {
     return Response.json(
       {
@@ -51,6 +57,7 @@ export async function GET() {
         model: data.model || null,
         version: data.version || null,
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
+        billing: billingState,
       },
       {
         status: ready ? 200 : 503,

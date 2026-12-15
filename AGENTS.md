@@ -264,6 +264,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   gap. A trigger blocks `UPDATE` and `DELETE` for every role. Stripe
   `invoice.paid` / `invoice.payment_failed` archive one-off invoices too. It
   stores references and amounts, not PDFs; do not call it a tax invoice system.
+- `npm run accounting:export` reads `invoice_ledger` with `DATABASE_URL` and
+  prints a CSV (optional `--year`, `--sep`, `--out`). It is a ledger export, not
+  a full accounting package; the provider still issues the legal invoice.
 
 ## Legal pages
 

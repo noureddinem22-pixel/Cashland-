@@ -83,9 +83,11 @@ disponibles.
   avec un numéro annuel sans trou, en ajout seul. Il ne produit pas de PDF et ne
   remplace pas la facture du fournisseur ; les mentions obligatoires restent à
   valider par un comptable.
-- **Comptabilité analytique** : non implémentée. Le métadonnée `product` du
-  checkout et les champs `source` / `plan` / `offer` des leads permettent de
-  segmenter les revenus par canal, sans remplacer un outil comptable.
+- **Comptabilité analytique** : partielle. `npm run accounting:export` produit un
+  CSV du registre de factures, filtrable par exercice, à remettre au comptable.
+  Le métadonnée `product` du checkout et les champs `source` / `plan` / `offer`
+  des leads permettent de segmenter les revenus par canal, sans remplacer un
+  outil comptable.
 - **Devis** : le formulaire `/services` collecte la demande ; la validation
   écrite du devis reste une action humaine.
 
@@ -135,7 +137,50 @@ Propriétaire :
 
 Dépôt :
 
-1. Génération et archivage du PDF de facture : **non implémentés** ; le registre
-   local ne stocke que les références et les montants.
-2. Export comptable par activité : **non implémenté**.
+1. PDF de facture : **non généré ici**. La recommandation experte est de laisser
+   le fournisseur émettre la facture (Stripe Invoicing le fait pour les
+   abonnements et les factures ponctuelles) et de garder le registre local comme
+   index et archive. Ne pas fabriquer un PDF maison sans validation comptable.
+2. Export comptable : **implémenté** avec `npm run accounting:export`
+   (`--year 2026`, `--sep ";"`, `--out factures-2026.csv`).
 3. Réponses du modèle en anglais : **non implémentées** (décision D2 ouverte).
+
+## 10. Chemin d'immatriculation le plus court
+
+Information opérationnelle, pas un conseil juridique ou fiscal. Faire valider la
+structure et la TVA par un expert-comptable avant la première facture.
+
+### Décision 1 — où se trouve l'établissement ?
+
+| Situation | Structure à étudier | Raison |
+| --- | --- | --- |
+| Résident fiscal français, prestations de services | micro-entreprise, guichet unique INPI | création en ligne, comptabilité allégée, facturation possible dès le SIRET |
+| Associés, levée de fonds, charges importantes | SASU ou EURL | coûts et formalités supérieurs, mais cadre adapté |
+| Résident algérien sans établissement en France | Polar (merchant of record) pour le numérique | Stripe France exige une entité française ; ne jamais utiliser un compte personnel |
+
+### Décision 2 — TVA
+
+Vérifier le seuil de franchise en base en vigueur sur `impots.gouv.fr` avant
+d'émettre la première facture. En franchise, la facture porte la mention
+« TVA non applicable, art. 293 B du CGI ». Hors franchise, activer
+`STRIPE_AUTOMATIC_TAX=true` et collecter le numéro de TVA du client
+professionnel.
+
+### Séquence, avec la preuve attendue à chaque étape
+
+1. **Immatriculation** — preuve : SIRET et avis de situation.
+2. **Banque** — preuve : IBAN au nom de l'entité, pas du dirigeant.
+3. **Fournisseur de paiement** — preuve : `npm run billing:preflight -- --check-provider`
+   sans blocage.
+4. **Mentions légales** — preuve : `npm run check:env` OK et pages légales en 200.
+5. **Leads** — preuve : une demande `/services` reçue par le propriétaire.
+6. **Sandbox** — preuve : `npm run stripe:setup` en mode test, checkout, webhook
+   et facture visibles.
+7. **Go-live** — `BILLING_ENABLED=true`, puis
+   `npm run verify:prod -- --chat` sans échec.
+
+### Ce que l'IA ne peut pas faire
+
+Signer une déclaration, obtenir un SIRET, ouvrir un compte bancaire, accepter des
+CGV au nom de l'entité ou engager une dépense. Ces actes exigent l'identité du
+propriétaire et restent hors du dépôt.

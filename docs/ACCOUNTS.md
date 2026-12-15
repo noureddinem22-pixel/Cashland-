@@ -90,6 +90,19 @@ Limites : ce registre n'émet pas de PDF et ne remplace pas la facture du
 fournisseur. La numérotation, les mentions obligatoires et la conservation
 doivent être validées par un comptable avant toute vente.
 
+## Export comptable
+
+```bash
+DATABASE_URL=postgres://… npm run accounting:export -- --year 2026 --sep ";" --out factures-2026.csv
+```
+
+Le CSV reprend une ligne par facture : numéro, date d'émission, exercice,
+séquence, fournisseur, identifiant fournisseur, statut, devise, montants payé et
+dû en décimal, identifiant client, date d'enregistrement. Sans `--year`, tous les
+exercices sont exportés. Les dates sont en ISO 8601 et les valeurs qui
+commencent par `=`, `+`, `-` ou `@` sont neutralisées pour éviter l'injection de
+formules dans un tableur.
+
 ## Repli durable
 
 Quand `/api/billing/status` ne peut pas joindre le fournisseur, il lit

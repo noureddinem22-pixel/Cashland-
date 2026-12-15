@@ -1,6 +1,11 @@
 #!/usr/bin/env node
 import { pathToFileURL } from "node:url";
-import { DEFAULT_CURRENCY, getPrice, normalizeCurrency } from "../lib/billing/pricing.js";
+import {
+  DEFAULT_CURRENCY,
+  PRICE_BOOK,
+  getPrice,
+  normalizeCurrency,
+} from "../lib/billing/pricing.js";
 import { encodeParams } from "../lib/billing/stripe.js";
 
 const API = "https://api.stripe.com";
@@ -69,12 +74,37 @@ async function listPrices({ secretKey, productId }) {
   return data.data || [];
 }
 
-function parseCurrency(args, env) {
-  const arg = args.find((item) => item.startsWith("--currency="));
-  const raw = arg ? arg.slice("--currency=".length) : env.BILLING_CURRENCY;
-  const currency = normalizeCurrency(raw || DEFAULT_CURRENCY);
-  if (!currency) throw new Error(`Unsupported currency: ${raw}`);
-  return currency;
+export function resolveCurrencies({ raw, all = false, env = process.env } = {}) {
+  const source = all
+    ? Object.keys(PRICE_BOOK.plans.pro.monthly)
+    : String(raw ?? env.BILLING_CURRENCY ?? DEFAULT_CURRENCY)
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean);
+  const out = [];
+  for (const item of source) {
+    const code = normalizeCurrency(item);
+    if (!code) throw new Error(`Unsupported currency: ${item}`);
+    if (!out.includes(code)) out.push(code);
+  }
+  if (out.length === 0) throw new Error("No currencies selected");
+  return out;
+}
+
+export function planPrices(currencies, defaultCurrency = DEFAULT_CURRENCY) {
+  return currencies.map((currency) => {
+    const monthly = getPrice("pro", "monthly", currency);
+    const yearly = getPrice("pro", "yearly", currency);
+    if (!monthly) throw new Error(`No ${currency.toUpperCase()} price for monthly`);
+    if (!yearly) throw new Error(`No ${currency.toUpperCase()} price for yearly`);
+    return {
+      currency,
+      monthly,
+      yearly,
+      monthlyEnv: priceEnvName("monthly", currency, defaultCurrency),
+      yearlyEnv: priceEnvName("yearly", currency, defaultCurrency),
+    };
+  });
 }
 
 async function main() {
@@ -86,23 +116,28 @@ async function main() {
     console.warn("Stripe test key detected: no real payment will be collected.");
   }
 
-  const currency = parseCurrency([...args], process.env);
+  const all = args.has("--all");
+  const rawCurrencies = [...args]
+    .find((item) => item.startsWith("--currencies="))
+    ?.slice("--currencies=".length);
+  const singleCurrency = [...args]
+    .find((item) => item.startsWith("--currency="))
+    ?.slice("--currency=".length);
+  const currencies = resolveCurrencies({
+    raw: rawCurrencies || singleCurrency,
+    all,
+    env: process.env,
+  });
   const defaultCurrency =
     normalizeCurrency(process.env.BILLING_CURRENCY || DEFAULT_CURRENCY) ||
     DEFAULT_CURRENCY;
-  const amounts = Object.fromEntries(
-    INTERVALS.map((interval) => [interval, getPrice("pro", interval, currency)]),
-  );
-  for (const interval of INTERVALS) {
-    if (!amounts[interval]) {
-      throw new Error(`No ${currency.toUpperCase()} price for ${interval}`);
-    }
-  }
+  const plan = planPrices(currencies, defaultCurrency);
+  const label = currencies.map((currency) => currency.toUpperCase()).join(", ");
 
   console.log(
     apply
-      ? `Stripe setup: apply (${currency.toUpperCase()})`
-      : `Stripe setup: dry run (${currency.toUpperCase()}, pass --apply to create)`,
+      ? `Stripe setup: apply (${label})`
+      : `Stripe setup: dry run (${label}, pass --apply to create)`,
   );
 
   let product = await findProduct(secretKey);
@@ -128,45 +163,48 @@ async function main() {
       ? []
       : await listPrices({ secretKey, productId: product.id });
   const output = {};
-  for (const interval of INTERVALS) {
-    const envName = priceEnvName(interval, currency, defaultCurrency);
-    if (process.env[envName]?.trim()) {
-      output[envName] = process.env[envName].trim();
-      console.log(`${envName} is already set; keeping it.`);
-      continue;
-    }
+  for (const entry of plan) {
+    for (const interval of INTERVALS) {
+      const envName = interval === "monthly" ? entry.monthlyEnv : entry.yearlyEnv;
+      const amount = entry[interval];
+      const cur = entry.currency.toUpperCase();
+      if (process.env[envName]?.trim()) {
+        output[envName] = process.env[envName].trim();
+        console.log(`${envName} is already set; keeping it.`);
+        continue;
+      }
 
-    const amount = amounts[interval];
-    const match = findMatchingPrice(existing, {
-      interval,
-      currency,
-      amount,
-    });
-    if (match) {
-      output[envName] = match.id;
-      console.log(`Reusing ${interval} price ${match.id}.`);
-      continue;
-    }
-
-    if (!apply) {
-      output[envName] = `price_DRY_RUN_${interval.toUpperCase()}`;
-      console.log(`Would create ${interval} price: ${amount} ${currency.toUpperCase()}.`);
-      continue;
-    }
-
-    const price = await stripeRequest({
-      path: "/v1/prices",
-      method: "POST",
-      params: buildPriceParams({
-        productId: product.id,
+      const match = findMatchingPrice(existing, {
         interval,
-        currency,
+        currency: entry.currency,
         amount,
-      }),
-      secretKey,
-    });
-    output[envName] = price.id;
-    console.log(`Created ${interval} price ${price.id}.`);
+      });
+      if (match) {
+        output[envName] = match.id;
+        console.log(`Reusing ${cur} ${interval} price ${match.id}.`);
+        continue;
+      }
+
+      if (!apply) {
+        output[envName] = `price_DRY_RUN_${cur}_${interval.toUpperCase()}`;
+        console.log(`Would create ${cur} ${interval} price: ${amount}.`);
+        continue;
+      }
+
+      const price = await stripeRequest({
+        path: "/v1/prices",
+        method: "POST",
+        params: buildPriceParams({
+          productId: product.id,
+          interval,
+          currency: entry.currency,
+          amount,
+        }),
+        secretKey,
+      });
+      output[envName] = price.id;
+      console.log(`Created ${cur} ${interval} price ${price.id}.`);
+    }
   }
 
   console.log("");

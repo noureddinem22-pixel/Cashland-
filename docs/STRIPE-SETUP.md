@@ -39,6 +39,19 @@ STRIPE_PRICE_PRO_MONTHLY=price_...
 STRIPE_PRICE_PRO_YEARLY=price_...
 ```
 
+### Multiple currencies
+
+Generate prices for several markets in one run:
+
+```bash
+STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup -- --currencies=eur,usd,gbp,aed,dzd --apply
+# every price-book currency:
+STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup -- --all --apply
+```
+
+Each non-default currency gets `STRIPE_PRICE_PRO_<INTERVAL>_<CUR>`; the default
+currency keeps the un-suffixed key. Confirm coverage with `npm run pricing:coverage`.
+
 For another currency:
 
 ```bash

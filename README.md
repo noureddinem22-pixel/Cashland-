@@ -148,6 +148,9 @@ Shopify `/products.json` feeds are normalized automatically; set
 | `npm run billing:preflight` | Block a launch until billing, legal and site URL are ready. |
 | `npm run stripe:setup` | Create the Stripe product and prices from the price book. |
 | `npm run license:issue` | Issue an offline Pro key after a manual payment. |
+| `npm run revenue:model` | Print unit economics from the real price book. |
+| `npm run pricing:coverage` | Report which currencies have a provider price/product ID. |
+| `npm run revenue:readiness` | Audit the revenue stack and the fastest path to the first euro. |
 | `npm run smoke` | Check `/api/health`; add `--chat` for a real chat round-trip. |
 | `npm run agent` | Run the local read-only development agent. |
 | `npm run verify` | Run the full local quality gate. |

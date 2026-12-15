@@ -35,7 +35,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - API routes stay thin: validate, map upstream errors to stable `code` values, and
   return `Cache-Control: no-store`.
 - UI copy is French with proper accents. Public marketing pages (`/`, `/pricing`,
-  `/assistant-darija`, `/chatbot-francais`, `/chatbot-entreprise`,
+  `/services`, `/assistant-darija`, `/chatbot-francais`, `/chatbot-entreprise`,
   `/alternative-chatgpt`, `/transparence-affiliation`, legal pages when configured,
   `/produits` when the feed is configured) are indexable since 2026-12-15; only
   `/api/` and `/organigramme` stay out of the index. Do not re-add a global

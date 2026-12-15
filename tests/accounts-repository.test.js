@@ -280,3 +280,27 @@ test("recordInvoice requires a transactional pool and an invoice id", async () =
     /provider and providerInvoiceId/,
   );
 });
+
+test("listInvoices filters by fiscal year and keeps sequence order", async () => {
+  const pool = makePool([
+    { rows: [{ invoice_number: "DAHKA-2026-0001", sequence: 1 }], rowCount: 1 },
+  ]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const rows = await repository.listInvoices({ fiscalYear: 2026 });
+
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].invoice_number, "DAHKA-2026-0001");
+  const query = pool.calls[0];
+  assert.match(query.sql, /order by fiscal_year, sequence/);
+  assert.deepEqual(query.params, [2026]);
+});
+
+test("listInvoices reads every year when no year is given", async () => {
+  const pool = makePool([{ rows: [], rowCount: 0 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  await repository.listInvoices();
+
+  assert.deepEqual(pool.calls[0].params, [null]);
+});

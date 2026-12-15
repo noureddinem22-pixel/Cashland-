@@ -101,7 +101,7 @@ record(
   "transparence affiliation",
   disclosure.status === 200 &&
     disclosure.text.includes("Transparence affiliation") &&
-    disclosure.text.includes("aucun lien affilié n’est actif"),
+    disclosure.text.includes("aucun lien ne peut être suivi"),
   `HTTP ${disclosure.status}`,
 );
 

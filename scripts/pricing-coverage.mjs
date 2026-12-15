@@ -1,0 +1,55 @@
+#!/usr/bin/env node
+// Reports which currencies can actually be charged, per provider price config.
+// Read-only: inspects env keys, never calls the provider.
+import { parseArgs } from "node:util";
+import { coverageReport } from "../lib/billing/coverage.js";
+import { formatMoney } from "../lib/billing/format.js";
+
+const { values } = parseArgs({
+  options: {
+    provider: { type: "string", default: process.env.BILLING_PROVIDER || "stripe" },
+    currencies: { type: "string" },
+    markets: { type: "string" },
+  },
+});
+
+const provider = String(values.provider).toLowerCase() === "polar" ? "polar" : "stripe";
+const currencies = (values.currencies || values.markets || "")
+  .split(",")
+  .map((c) => c.trim())
+  .filter(Boolean);
+
+const report = coverageReport({ env: process.env, provider, currencies });
+const money = (amount, currency) =>
+  amount ? formatMoney(amount, currency, undefined) : "—";
+
+console.log(
+  `Pricing coverage — provider ${provider}, default currency ${report.defaultCurrency.toUpperCase()}\n`,
+);
+console.log("| Currency | Monthly | Yearly | Monthly ID | Yearly ID | Sellable |");
+console.log("| --- | ---: | ---: | --- | --- | --- |");
+for (const row of report.rows) {
+  console.log(
+    `| ${row.currency.toUpperCase()} | ${money(row.monthlyAmount, row.currency)} | ${money(
+      row.yearlyAmount,
+      row.currency,
+    )} | ${row.sellableMonthly ? "yes" : "no"} | ${row.sellableYearly ? "yes" : "no"} | ${
+      row.sellable ? "YES" : "NO"
+    } |`,
+  );
+}
+
+const { total, sellable, missing, coveragePct } = report.summary;
+console.log(
+  `\nSellable: ${sellable}/${total} currencies (${coveragePct}%). Missing: ${missing}.`,
+);
+console.log(
+  "A currency with no provider ID still displays its price but is charged in the default currency.",
+);
+
+if (missing > 0) {
+  console.log("\nTo make a currency chargeable locally, add these env keys:");
+  for (const row of report.rows.filter((r) => !r.sellable)) {
+    for (const key of row.missingKeys) console.log(`  ${key}=<id>`);
+  }
+}

@@ -1,6 +1,7 @@
 name: AI Core RLS
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "db/migrations/**"

@@ -1,0 +1,123 @@
+# Billing launch checklist
+
+This checklist turns the current `billing:preflight` blockers into an ordered set of owner
+actions. It reflects the code on 2026-12-15; re-run the commands after each change.
+
+Current state (captured 2026-12-15):
+
+```
+Billing provider: stripe
+Enforcement: off
+Billing preflight: BLOCKED
+- BLOCKER BILLING_DISABLED
+- BLOCKER ENTITLEMENT_SECRET_MISSING
+- BLOCKER LEGAL_NOT_CONFIGURED
+- WARNING USAGE_STORE_MISSING
+- WARNING SALES_EMAIL_MISSING
+- WARNING EMAILS_NOT_CONFIGURED
+- WARNING TAX_AUTOMATIC_DISABLED
+```
+
+## 0. Two valid launch paths
+
+Pick one:
+
+- **Online checkout** — `BILLING_ENABLED=true` plus a fully configured provider (Stripe or
+  Polar), a webhook secret and `BILLING_COOKIE_SECRET`.
+- **Manual licenses** — `MANUAL_LICENSES=true` + `BILLING_COOKIE_SECRET` + either
+  `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL`. No provider calls.
+
+Missing both paths is a blocker. Provider and webhook blockers only apply when
+`BILLING_ENABLED=true`.
+
+## 1. Legal identity (blocks every path)
+
+Set all six values. Partial configuration is rejected by `check:env`.
+
+| Variable | Meaning |
+| --- | --- |
+| `LEGAL_ENTITY_NAME` | Legal name of the seller |
+| `LEGAL_ENTITY_ADDRESS` | Registered address |
+| `LEGAL_CONTACT_EMAIL` | Contact e-mail |
+| `LEGAL_PUBLICATION_DIRECTOR` | Publication director |
+| `LEGAL_HOST_NAME` | Hosting provider name |
+| `LEGAL_HOST_ADDRESS` | Hosting provider address |
+
+Optional: `LEGAL_ENTITY_FORM`, `LEGAL_SIRET`, `LEGAL_VAT`, `LEGAL_UPDATED_AT`,
+`LEGAL_COUNTRY`.
+
+Until these are set, `/confidentialite` and the other legal pages return 404 and the lead
+form stays inactive. Do not collect leads before this is done.
+
+## 2. Entitlement secret (blocks every path)
+
+```bash
+# 32+ random characters, stored as a deployment secret, never committed
+openssl rand -hex 32
+```
+
+Set as `BILLING_COOKIE_SECRET`. Rotating it invalidates every manual key and entitlement
+cookie.
+
+## 3. Choose and configure the order path
+
+### Option A — Stripe
+
+```bash
+STRIPE_SECRET_KEY=sk_live_...
+npm run stripe:setup -- --apply          # creates product + monthly/yearly prices
+# copy the printed STRIPE_PRICE_PRO_MONTHLY / STRIPE_PRICE_PRO_YEARLY
+STRIPE_WEBHOOK_SECRET=whsec_...
+SITE_URL=https://<your-https-domain>
+npm run billing:preflight -- --check-provider
+```
+
+Note: Stripe cannot onboard an Algerian merchant entity. Use Polar for Algerian payouts.
+
+### Option B — Polar (merchant of record)
+
+```bash
+BILLING_PROVIDER=polar
+POLAR_ACCESS_TOKEN=polar_oat_...
+POLAR_PRODUCT_PRO_MONTHLY=<product-id>
+POLAR_PRODUCT_PRO_YEARLY=<product-id>
+POLAR_API_BASE=https://sandbox-api.polar.sh   # sandbox first
+POLAR_WEBHOOK_SECRET=whsec_...
+SITE_URL=https://<your-https-domain>
+npm run billing:preflight -- --check-provider
+```
+
+### Option C — Manual licenses
+
+```bash
+MANUAL_LICENSES=true
+BILLING_COOKIE_SECRET=<32+ chars>
+BILLING_SALES_EMAIL=sales@<domain>      # or LEADS_WEBHOOK_URL
+```
+
+Issue a key with `npm run license:issue` after payment is collected.
+
+## 4. Recommended (warnings, not blockers)
+
+- `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` — otherwise the Pro daily cap
+  degrades open and only the Worker limiter is hard.
+- `BILLING_SALES_EMAIL` — fallback contact for Business/Enterprise.
+- `EMAILS_ENABLED=true`, `EMAIL_WEBHOOK_URL`, `EMAIL_FROM` — welcome, dunning, winback.
+- `STRIPE_AUTOMATIC_TAX=true` — cross-border VAT/sales tax collection.
+
+## 5. Verify before selling
+
+```bash
+npm run check:env
+npm run billing:preflight -- --check-provider
+npm run verify:prod -- --expect-commit <sha>
+```
+
+`--check-provider` verifies each price/product is recurring, matches its interval, currency
+and price-book amount. Sandbox only until the tax and legal review is complete.
+
+## 6. Do not claim
+
+Do not market "unlimited" (Pro has a real daily cap), API access, SSO or team seats — none
+are implemented. Do not enable `BILLING_ENABLED` in production until the provider account
+country and tax settings are confirmed.

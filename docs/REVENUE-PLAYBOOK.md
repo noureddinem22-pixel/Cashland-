@@ -130,6 +130,9 @@ le revenu reste à zéro même si le code est correct.
 | `catalog_view` | Affichage de `/produits` |
 | `product_click` | Clic sur un lien produit affilié |
 | `upgrade_clicked` | CTA Pro de l'accueil ou erreur de quota |
+| `quota_reached` | Quota gratuit ou plafond Pro atteint (`plan`, `limit`) |
+| `limit_reached` | 429 du Worker, seul plafond quand Upstash est absent (`source`) |
+| `license_activated` | Clé de licence acceptée par `/api/billing/activate` |
 | `checkout_started` | Clic sur un bouton d'abonnement (`plan`, `interval`, `country`, `amount`) |
 | `checkout_success` | Retour avec `?billing=success` |
 | `checkout_failed` | Erreur de checkout ou retour incomplet (`code`) |

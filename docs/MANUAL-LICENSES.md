@@ -65,9 +65,12 @@ Les six valeurs `LEGAL_*` doivent être complètes avant de vendre : sinon
 `/confidentialite`, `/cgv` et `/mentions-legales` restent en 404 et
 `billing:preflight` bloque avec `LEGAL_NOT_CONFIGURED`.
 
-Le mode manuel exige aussi un chemin de commande : `BILLING_SALES_EMAIL` ou
-`LEADS_WEBHOOK_URL`. Sans les deux, `billing:preflight` bloque avec
-`SALES_EMAIL_MISSING`.
+Le mode manuel exige aussi un chemin de commande, sinon le prix Pro est affiché
+sans aucun moyen d'acheter : `MANUAL_ORDER_URL`, `BILLING_SALES_EMAIL`, ou
+`LEADS_WEBHOOK_URL` **avec** les six valeurs `LEGAL_*` (le formulaire ne rend pas
+sans les pages légales). Sans chemin, `billing:preflight` bloque avec
+`SALES_EMAIL_MISSING` et `/pricing` affiche « paiement disponible
+prochainement » au lieu d'un bouton mort.
 
 `BILLING_ENABLED` peut rester absent : les boutons de paiement en ligne restent
 fermés, mais le panneau « J'ai déjà un abonnement » accepte les clés manuelles.

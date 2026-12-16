@@ -11,6 +11,7 @@ export async function GET() {
   const billingState = {
     manualLicenses: billing.manualLicenses,
     manualReady: billing.manualReady,
+    enforcement: billing.enforcement,
   };
   if (worker.missingPreviewWorker) {
     return Response.json(

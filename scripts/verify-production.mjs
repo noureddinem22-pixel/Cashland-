@@ -16,10 +16,17 @@ const withChat = args.includes("--chat");
 const allowStale = args.includes("--allow-stale");
 
 const results = [];
+const warnings = [];
 
 function record(name, ok, detail) {
   results.push({ name, ok });
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}: ${detail}`);
+}
+
+// A warning reports a degraded but deployable state: it never fails a release.
+function warn(name, detail) {
+  warnings.push({ name, detail });
+  console.log(`WARN  ${name}: ${detail}`);
 }
 
 async function request(pathname, options = {}) {
@@ -160,6 +167,13 @@ record(
   `HTTP ${pricingAr.status}, dir=${pricingAr.text.includes('dir="rtl"') ? "rtl" : "autre"}`,
 );
 
+if (health.data?.billing && health.data.billing.enforcement === false) {
+  warn(
+    "tunnel de conversion",
+    "quota gratuit inactif: aucun visiteur n'atteint la limite, donc l'invite Pro ne s'affiche jamais",
+  );
+}
+
 const billing = await request("/api/billing/status");
 record(
   "facturation",
@@ -189,4 +203,6 @@ const failed = results.filter((result) => !result.ok);
 console.log(
   `\n${results.length - failed.length}/${results.length} contrôles réussis sur ${baseUrl}`,
 );
+if (warnings.length)
+  console.log(`${warnings.length} avertissement(s) à corriger côté configuration`);
 if (failed.length) process.exit(1);

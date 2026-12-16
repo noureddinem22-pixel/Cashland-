@@ -285,3 +285,23 @@ test("a non-https site URL is a blocker", () => {
   assert.equal(report.ok, false);
   assert.ok(codes(report).includes("SITE_URL_NOT_HTTPS"));
 });
+
+test("manual mode without enforcement warns that the funnel is dormant", () => {
+  const pair = generateManualKeyPair();
+  process.env.MANUAL_LICENSES = "true";
+  process.env.MANUAL_LICENSE_PUBLIC_KEY = pair.publicKey;
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  configureLegal();
+
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.ok(report.warnings.some((item) => item.code === "FUNNEL_DORMANT"));
+
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_ENFORCEMENT = "true";
+  const enforced = evaluateBillingReadiness(process.env);
+  assert.equal(
+    enforced.warnings.some((item) => item.code === "FUNNEL_DORMANT"),
+    false,
+  );
+});

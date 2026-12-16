@@ -64,6 +64,10 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
     name: "product_click",
     props: { product: "sku-1" },
   });
+  assert.deepEqual(sanitizeEvent("limit_reached", { source: "worker" }), {
+    name: "limit_reached",
+    props: { source: "worker" },
+  });
   assert.deepEqual(sanitizeEvent("catalog_view", { locale: "fr", count: 3 }), {
     name: "catalog_view",
     props: { locale: "fr", count: 3 },

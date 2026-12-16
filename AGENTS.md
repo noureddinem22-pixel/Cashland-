@@ -168,7 +168,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   hide the annual prepay lever just because online checkout is closed. The Pro
   order form defaults to yearly and forwards `interval` to `/api/leads`.
 - The home page tracks `landing_view` and exposes a Pro CTA to `/pricing#pro`;
-  quota errors link to the same anchor. `pricing_view` carries `billing_ready` and
+  quota errors link to the same anchor. The chat Pro nudge emits
+  `upgrade_nudge_shown` and `upgrade_clicked` (`from: chat_nudge`) so its funnel
+  is measurable. `pricing_view` carries `billing_ready` and
   `checkout_available` so a closed payment path is visible in the funnel.
 - Business/Enterprise no longer display "API access": no customer-facing API
   exists. Do not sell API, SSO or team seats before they are implemented.

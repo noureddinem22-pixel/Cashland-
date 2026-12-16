@@ -54,6 +54,12 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
   }, []);
 
   useEffect(() => {
+    if (showProNudge) {
+      trackEvent("upgrade_nudge_shown", { page: "home", locale });
+    }
+  }, [showProNudge, locale]);
+
+  useEffect(() => {
     const controller = new AbortController();
     fetch("/api/billing/status", {
       cache: "no-store",

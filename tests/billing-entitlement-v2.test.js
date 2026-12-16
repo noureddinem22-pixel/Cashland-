@@ -62,13 +62,13 @@ test("v2 entitlements carry plan, features, limits and geography", () => {
   assert.equal(verified.limits.dailyMessages, 100);
 });
 
-test("business entitlements expose team features and seats", () => {
+test("business entitlements expose team features and seats, not an API", () => {
   const verified = verifyEntitlement(
     signEntitlement(v2({ plan: "business", seats: 5 }), SECRET),
     SECRET,
     NOW
   );
-  assert.equal(verified.features.api, true);
+  assert.equal(verified.features.api, false);
   assert.equal(verified.features.team, true);
   assert.equal(verified.seats, 5);
   assert.equal(verified.limits.seats, 5);

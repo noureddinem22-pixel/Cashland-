@@ -78,14 +78,31 @@ Annual prepay improves cash flow and cuts churn. No code change needed; it activ
 the checkout path. In manual mode, default the Pro order form to **yearly** (already the
 default) and offer a yearly-only "founding member" price point if early cash matters.
 
-## 4. Lever #4 — B2B: Business / Enterprise (PREPARED → BLOCKED on legal)
+## 4. Lever #4 — B2B: Business / Enterprise (TESTED for manual keys, BLOCKED on legal)
 
-Both plans are `contactSales`. `/api/leads` is fail-closed: without `LEADS_WEBHOOK_URL`
-it returns `LEADS_NOT_CONFIGURED`, and the lead form only renders when the six `LEGAL_*`
-values are set. So B2B cannot be sold until the legal identity exists.
+Both plans are `contactSales`, so they have no price in the book and no checkout. They
+*can* be sold today as negotiated manual licenses: `npm run license:issue -- --plan
+business --days 365` was verified on 2026-12-16 to issue a key that grants 500 messages
+per day and 5 seats, and `--plan enterprise` to grant uncapped limits. The amount is
+negotiated per client (`--invoice --amount <cents> --email <buyer>` records it in the
+ledger when `DATABASE_URL` is set), so no price-book entry is needed.
 
-Action for the owner: set `LEGAL_*` + `LEADS_WEBHOOK_URL`, then Business/Enterprise leads
-flow to a CRM webhook. Do not advertise API/SSO/team seats that are not implemented.
+Lead capture still needs `LEGAL_*` + `LEADS_WEBHOOK_URL`; without them the card falls
+back to a `mailto:` when `BILLING_SALES_EMAIL` is set. Do not advertise API/SSO/team
+seats that are not implemented: `api` and `sso` are `false` in every plan since
+2026-12-16, and `tests/billing-plans.test.js` fails if a plan promises them again.
+
+## 4b. Lever #0 — services, the highest ticket the code can sell (PREPARED)
+
+`lib/services/offers.js` prices four one-off or recurring services: diagnostic €49,
+automation €149, website €490, maintenance €49/month. `/services` collects quote requests
+through `/api/leads` with `plan=service` and a validated offer.
+
+Why it ranks first: one €490 website sale equals 49 Pro-months (about four years of one
+Pro subscriber), and a €49/month maintenance contract is 5x the Pro ARPU. A €9.99
+subscription needs 7 paying subscribers just to cover €50 of fixed cost; services need
+one client. The code path is complete; the only missing input is the legal identity plus
+a leads webhook (or a sales e-mail for the `mailto:` fallback).
 
 ## 5. Lever #5 — affiliate / catalogue revenue (BLOCKED on feed + partners)
 
@@ -131,12 +148,16 @@ first euro from the current environment.
 
 | # | Lever | Impact | Effort | Status | Dependency |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Manual Pro licenses | First revenue | Low | **TESTED** | secret + sales email |
-| 2 | Polar online checkout | Scale | Medium | **PREPARED** | Polar account |
-| 3 | Annual prepay | Cash + churn | None | **PREPARED** | checkout path |
-| 4 | B2B leads | High ARPU | Medium | **BLOCKED** | `LEGAL_*` + webhook |
-| 5 | Affiliate catalogue | New stream | High | **BLOCKED** | feed + partner |
-| 6 | Dunning / winback | Protects MRR | Low | **PREPARED** | email webhook |
+| 0 | Services quote (€49–490, €49/mo) | Highest cash per sale | Low | **PREPARED** | `LEGAL_*` + leads or sales e-mail |
+| 1 | Business/Enterprise manual key | High ARPU, recurring | Low | **TESTED** | sales e-mail |
+| 2 | Manual Pro licenses | First revenue | Low | **TESTED** | secret + sales email |
+| 3 | Polar online checkout | Scale | Medium | **PREPARED** | Polar account |
+| 4 | Annual prepay | Cash + churn | None | **PREPARED** | checkout path |
+| 5 | Dunning / winback | Protects MRR | Low | **PREPARED** | email webhook |
+| 6 | Affiliate catalogue | New stream | High | **BLOCKED** | feed + partner |
+
+Ordered by cash per hour of owner effort, not by ARR potential: a single €490 project
+covers the €50 fixed cost for ten months, while Pro needs 7 subscribers to break even.
 
 ## 9. Guardrails (do not break)
 

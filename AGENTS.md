@@ -140,10 +140,16 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   both order paths is a blocker. The Pro order form uses `/api/leads` with plan
   `pro` when leads and legal are configured, else a `mailto:` fallback.
   Provider and webhook blockers apply only when `BILLING_ENABLED=true`.
-- `vercel.json` `env` is the tracked non-secret launch config: site URL,
-  `MANUAL_LICENSES`, the Ed25519 public key and hosting legal values. Fill the
-  owner legal identity and sales e-mail there; no dashboard secret is needed to
-  verify manual keys.
+- `MANUAL_ORDER_URL` (https only) points the Pro "Commander une licence" button
+  at an existing checkout page (a Shopify product, a Polar or PayPal payment
+  link) so the owner takes payment without integrating a provider API; payment
+  happens on that page and the key is delivered manually. When unset, the CTA is
+  the lead form or the `mailto:` fallback.
+- `vercel.json` carries `MANUAL_LICENSES=true` only. Set `BILLING_SITE_URL`, the
+  Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`, the optional `MANUAL_ORDER_URL` and the six
+  `LEGAL_*` in the Vercel dashboard when opening sales; these are non-secret and
+  no dashboard secret is needed to verify manual keys. Keep the payment paths
+  closed (no public key, no order URL) until the legal pages are live.
 - Without `BILLING_COOKIE_SECRET`, `BILLING_ENFORCEMENT` stays off even when
   manual licenses are ready. The Worker limiter remains the hard limit.
 - The annual discount only compares amounts in the same charge currency. Use

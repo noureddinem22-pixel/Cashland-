@@ -301,7 +301,16 @@ export default async function PricingPage({ searchParams }) {
             </div>
           ) : config.manualReady ? (
             <div className="plan-actions">
-              {leads.configured && legal.configured ? (
+              {config.orderUrl ? (
+                <a
+                  className="plan-cta"
+                  href={config.orderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {messages.manualBuy}
+                </a>
+              ) : leads.configured && legal.configured ? (
                 <LeadForm plan="pro" messages={messages.manualOrder} />
               ) : config.salesEmail ? (
                 <a

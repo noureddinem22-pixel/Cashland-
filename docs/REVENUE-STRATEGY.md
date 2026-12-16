@@ -169,9 +169,9 @@ first euro from the current environment.
 | --- | --- | --- | --- | --- | --- |
 | 0 | Services quote (€49–490, €49/mo) | Highest cash per sale | Low | **PREPARED** | `LEGAL_*` + leads or sales e-mail |
 | 1 | Business/Enterprise manual key | High ARPU, recurring | Low | **TESTED** | sales e-mail |
-| 2 | Manual Pro licenses | First revenue | Low | **TESTED** | secret + sales email |
+| 2 | Manual Pro licenses | First revenue | Low | **TESTED** | Ed25519 public key + sales e-mail |
 | 3 | Polar online checkout | Scale | Medium | **PREPARED** | Polar account |
-| 4 | Annual prepay | Cash + churn | None | **PREPARED** | checkout path |
+| 4 | Annual prepay | Cash + churn | None | **TESTED** | manual order or checkout |
 | 5 | Dunning / winback | Protects MRR | Low | **PREPARED** | email webhook |
 | 6 | Affiliate catalogue | New stream | High | **BLOCKED** | feed + partner |
 

@@ -122,6 +122,13 @@ export default async function PricingPage({ searchParams }) {
       : config.manualReady && yearly.formatted
         ? yearly.formatted
         : messages.noPrice;
+  const manualBuyBody = formatTemplate(messages.manualBuyBody, {
+    interval:
+      proPeriod === messages.perYear
+        ? messages.manualOrder.yearly
+        : messages.manualOrder.monthly,
+    price: proPrice,
+  });
   const taxes = formatTemplate(messages.taxes, {
     currency: chargeCurrencies,
   });
@@ -321,7 +328,7 @@ export default async function PricingPage({ searchParams }) {
                     className="plan-cta"
                     href={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
                       messages.manualBuySubject,
-                    )}`}
+                    )}&body=${encodeURIComponent(manualBuyBody)}`}
                   >
                     {messages.manualBuy}
                   </a>

@@ -22,7 +22,7 @@ console.log("Payment paths");
 console.log(`  Online checkout ready: ${yes(r.payment.checkoutReady)}`);
 console.log(`  Manual license ready:  ${yes(r.payment.manualReady)}`);
 console.log(
-  `  Billing enabled: ${yes(r.payment.billingEnabled)} | provider creds: ${yes(r.payment.providerCreds)} | secret 32+: ${yes(r.payment.secretOk)}`,
+  `  Billing enabled: ${yes(r.payment.billingEnabled)} | provider creds: ${yes(r.payment.providerCreds)} | secret 32+: ${yes(r.payment.secretOk)} | public key: ${yes(r.payment.publicKeyOk)}`,
 );
 
 console.log("\nCompliance");
@@ -46,7 +46,7 @@ console.log(`  Affiliate feed: ${yes(r.affiliate.feedConfigured)}`);
 console.log("\nFastest path to the first euro");
 if (r.fastestPath.path === "manual") {
   console.log(
-    "  → Sell a Pro manual license now: npm run license:issue -- --plan pro --days 365",
+    "  → Sell a Pro manual license now: npm run license:issue -- --private-key .secrets/manual-license-private.key --plan pro --days 365",
   );
 } else if (r.fastestPath.path === "checkout") {
   console.log("  → Online checkout is ready: open /pricing and take a real payment.");

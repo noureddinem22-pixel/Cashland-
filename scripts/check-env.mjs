@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isValidManualPublicKey } from "../lib/billing/manual-license-v2.js";
 import { normalizeCurrency } from "../lib/billing/pricing.js";
 
 const env = process.env;
@@ -119,10 +120,25 @@ if (!billingEnabled) {
 }
 
 if (env.MANUAL_LICENSES === "true" && !billingEnabled) {
-  if (!env.BILLING_COOKIE_SECRET) {
-    errors.push("BILLING_COOKIE_SECRET is required when MANUAL_LICENSES=true");
-  } else if (env.BILLING_COOKIE_SECRET.length < 32) {
+  const hasSecret = Boolean(env.BILLING_COOKIE_SECRET);
+  const secretOk = String(env.BILLING_COOKIE_SECRET || "").length >= 32;
+  const hasPublicKey = Boolean(env.MANUAL_LICENSE_PUBLIC_KEY);
+
+  if (!hasSecret && !hasPublicKey) {
+    errors.push(
+      "BILLING_COOKIE_SECRET or MANUAL_LICENSE_PUBLIC_KEY is required when MANUAL_LICENSES=true",
+    );
+  }
+  if (hasSecret && !secretOk) {
     errors.push("BILLING_COOKIE_SECRET must be at least 32 characters");
+  }
+  if (hasPublicKey && !isValidManualPublicKey(env.MANUAL_LICENSE_PUBLIC_KEY)) {
+    errors.push("MANUAL_LICENSE_PUBLIC_KEY is not a valid Ed25519 public key");
+  }
+  if (env.BILLING_ENFORCEMENT === "true" && !secretOk) {
+    notes.push(
+      "Manual licenses verify with a public key, but the free quota and Pro cap need BILLING_COOKIE_SECRET.",
+    );
   }
   if (
     env.BILLING_ENFORCEMENT === "true" &&

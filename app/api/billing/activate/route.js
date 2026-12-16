@@ -1,9 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
-import { entitlementCookie } from "../../../../lib/billing/entitlement.js";
+import {
+  clearEntitlementCookie,
+  entitlementCookie,
+} from "../../../../lib/billing/entitlement.js";
 import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
 import { verifyLicense } from "../../../../lib/billing/license.js";
 import { parseManualLicense } from "../../../../lib/billing/manual-license.js";
+import { verifyManualLicenseV2 } from "../../../../lib/billing/manual-license-v2.js";
+import {
+  manualEntitlement,
+  manualLicenseCookie,
+} from "../../../../lib/billing/manual-session.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
@@ -12,7 +20,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
-function entitlementResponse(entitlement, config, requestId, customerId = null) {
+function entitlementResponse(
+  entitlement,
+  config,
+  requestId,
+  customerId = null,
+  cookie = null
+) {
   const payload = { ...entitlement, customerId };
   const response = jsonOk({
     plan: payload.plan,
@@ -30,7 +44,7 @@ function entitlementResponse(entitlement, config, requestId, customerId = null) 
   });
   response.headers.append(
     "Set-Cookie",
-    entitlementCookie(payload, config.entitlementSecret)
+    cookie || entitlementCookie(payload, config.entitlementSecret)
   );
   return response;
 }
@@ -80,6 +94,28 @@ export async function POST(request) {
       requestId,
       "MISSING_LICENSE"
     );
+  }
+
+  const manualV2 = verifyManualLicenseV2(license, config.manualPublicKey);
+  if (manualV2) {
+    if (!config.manualLicenses) {
+      return jsonError(
+        "Les licences manuelles ne sont pas activées.",
+        503,
+        requestId,
+        "MANUAL_LICENSE_DISABLED"
+      );
+    }
+    const entitlement = manualEntitlement(manualV2, config);
+    const response = entitlementResponse(
+      entitlement,
+      config,
+      requestId,
+      null,
+      manualLicenseCookie(license, manualV2.expiresAt)
+    );
+    response.headers.append("Set-Cookie", clearEntitlementCookie());
+    return response;
   }
 
   const decoded = verifyLicense(license, config.entitlementSecret);

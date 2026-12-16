@@ -1,10 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "env": {
-    "MANUAL_LICENSES": "true",
-    "BILLING_SITE_URL": "https://dahka-chatbot-repaired.vercel.app",
-    "MANUAL_LICENSE_PUBLIC_KEY": "MCowBQYDK2VwAyEARJ_E2DVJfD97FS0j60tu1rWJfS35ch55uoCyIdcjSVg",
-    "LEGAL_HOST_NAME": "Vercel Inc.",
-    "LEGAL_HOST_ADDRESS": "440 N Barranca Ave #4133, Covina, CA 91723, USA"
+    "MANUAL_LICENSES": "true"
   }
 }

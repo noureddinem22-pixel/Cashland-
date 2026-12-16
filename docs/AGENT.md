@@ -16,15 +16,17 @@ publique serait une faille d'exécution de code à distance. Le module est donc 
 
 ## Architecture
 
-| Fichier                   | Rôle                                                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------------------- |
-| `lib/agent/guardrails.js` | Chemins autorisés, liste blanche de commandes, réduction des secrets, limites de taille.          |
-| `lib/agent/memory.js`     | Mémoire bornée : nombre de messages et nombre de caractères.                                      |
-| `lib/agent/tools.js`      | Outils `list_files`, `read_file`, `search_text`, `project_summary`, `propose_patch`, `run_check`. |
-| `lib/agent/llm.js`        | Client OpenAI-compatible, timeout, erreurs stables, aucune clé dans les messages.                 |
-| `lib/agent/planner.js`    | Boucle plan/outil/réponse, JSON strict, nombre d'étapes maximal.                                  |
-| `lib/agent/index.js`      | Façade `createAgent()`.                                                                           |
-| `scripts/agent.mjs`       | CLI `npm run agent`.                                                                              |
+| Fichier                    | Rôle                                                                                              |
+| -------------------------- | ------------------------------------------------------------------------------------------------- |
+| `lib/agent/guardrails.js`  | Chemins autorisés, liste blanche de commandes, réduction des secrets, limites de taille.          |
+| `lib/agent/memory.js`      | Mémoire bornée : nombre de messages et nombre de caractères.                                      |
+| `lib/agent/tools.js`       | Outils `list_files`, `read_file`, `search_text`, `project_summary`, `propose_patch`, `run_check`. |
+| `lib/agent/llm.js`         | Client OpenAI-compatible, timeout, erreurs stables, aucune clé dans les messages.                 |
+| `lib/agent/planner.js`     | Boucle plan/outil/réponse, JSON strict, nombre d'étapes maximal.                                  |
+| `lib/agent/repair-loop.js` | Boucle de réparation bornée : 3 essais, chemins protégés, scan secrets, aucun déploiement.        |
+| `lib/agent/index.js`       | Façade `createAgent()`.                                                                           |
+| `scripts/agent.mjs`        | CLI `npm run agent`.                                                                              |
+| `scripts/repair.mjs`       | CLI `npm run repair` : diagnostics en liste blanche et plan de réparation borné.                  |
 
 ## Outils
 
@@ -53,6 +55,18 @@ npm run agent -- --goal "Propose un correctif pour lib/http.js" --json
 ```
 
 `--checks` active `run_check`. Sans cette option, l'outil est refusé.
+
+## Réparation bornée
+
+`npm run repair` exécute les diagnostics en liste blanche (tests, lint, secrets,
+audit repo, env, build) et imprime un plan de réparation borné. `--json` produit une
+sortie stable pour un pipeline.
+
+`runRepairLoop()` dans `lib/agent/repair-loop.js` applique la politique : trois
+tentatives maximum, refus des chemins protégés (`lib/billing/pricing.js`,
+`lib/billing/plans.js`, `db/migrations/`, `vercel.json`, `.env`, workflows de
+déploiement), rejet des propositions contenant un secret avant tout test, et aucun
+déploiement automatique. Voir `docs/SELF-HEALING-RUNBOOK.md`.
 
 ## Sécurité
 

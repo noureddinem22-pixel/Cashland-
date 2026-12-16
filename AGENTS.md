@@ -27,6 +27,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run revenue:model -- --cost 1.5 --fixed 50 --annual-share 0.5` — unit-economics scenarios from the real price book; `--cost`, `--fixed`, `--monthly` and `--yearly` are entered in major units, and output is planning only, never measured revenue.
 - `npm run pricing:coverage -- --currencies eur,usd --provider polar` — reports which currencies have a provider price/product ID and can actually be charged locally.
 - `npm run agent -- --goal "..."` — local read-only development agent.
+- `npm run repair` — allowlisted diagnostics plus a bounded repair plan (3 attempts, protected paths, no auto-deploy).
 
 ## Conventions
 

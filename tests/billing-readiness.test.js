@@ -2,7 +2,10 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { getBillingConfig } from "../lib/billing/config.js";
 import { generateManualKeyPair } from "../lib/billing/manual-license-v2.js";
-import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
+import {
+  evaluateBillingReadiness,
+  hasManualOrderChannel,
+} from "../lib/billing/readiness.js";
 
 const ENV_KEYS = [
   "BILLING_ENABLED",
@@ -13,6 +16,7 @@ const ENV_KEYS = [
   "MANUAL_LICENSE_PUBLIC_KEY",
   "BILLING_SITE_URL",
   "BILLING_SALES_EMAIL",
+  "MANUAL_ORDER_URL",
   "BILLING_TRIAL_DAYS",
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PRO_MONTHLY",
@@ -144,9 +148,7 @@ test("manual licenses without an order path are blocked", () => {
   configureLegal();
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, false);
-  assert.ok(
-    report.blockers.some((item) => item.code === "SALES_EMAIL_MISSING"),
-  );
+  assert.ok(report.blockers.some((item) => item.code === "SALES_EMAIL_MISSING"));
 });
 
 test("a leads webhook is a valid manual order path", () => {
@@ -158,6 +160,39 @@ test("a leads webhook is a valid manual order path", () => {
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, true);
   assert.ok(report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"));
+});
+
+test("a manual order URL alone is a valid order path", () => {
+  process.env.MANUAL_LICENSES = "true";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.MANUAL_ORDER_URL = "https://pay.dahka.test/pro";
+  configureLegal();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.ok(report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"));
+});
+
+test("a leads webhook without legal pages is not an order path", () => {
+  process.env.MANUAL_LICENSES = "true";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.LEADS_WEBHOOK_URL = "https://hooks.test/leads";
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, false);
+  assert.ok(report.blockers.some((item) => item.code === "SALES_EMAIL_MISSING"));
+  assert.ok(report.blockers.some((item) => item.code === "LEGAL_NOT_CONFIGURED"));
+});
+
+test("the manual order channel predicate matches the pricing page", () => {
+  assert.equal(hasManualOrderChannel({}), false);
+  assert.equal(hasManualOrderChannel({ orderUrl: "https://pay.test" }), true);
+  assert.equal(hasManualOrderChannel({ salesEmail: "sales@test" }), true);
+  assert.equal(hasManualOrderChannel({ leadsConfigured: true }), false);
+  assert.equal(
+    hasManualOrderChannel({ leadsConfigured: true, legalConfigured: true }),
+    true,
+  );
 });
 
 test("a complete Stripe configuration is ready with no warnings", () => {
@@ -175,9 +210,7 @@ test("a monthly-only Stripe configuration is ready with an interval warning", ()
   assert.equal(report.ok, true);
   assert.equal(getBillingConfig(process.env).ready, true);
   assert.deepEqual(report.blockers, []);
-  assert.ok(
-    report.warnings.some((item) => item.code === "INTERVAL_NOT_CONFIGURED"),
-  );
+  assert.ok(report.warnings.some((item) => item.code === "INTERVAL_NOT_CONFIGURED"));
 });
 
 test("missing legal identity blocks the launch", () => {
@@ -194,9 +227,7 @@ test("disabled Stripe automatic tax is a warning", () => {
   delete process.env.STRIPE_AUTOMATIC_TAX;
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, true);
-  assert.ok(
-    report.warnings.some((item) => item.code === "TAX_AUTOMATIC_DISABLED"),
-  );
+  assert.ok(report.warnings.some((item) => item.code === "TAX_AUTOMATIC_DISABLED"));
 });
 
 test("a Stripe test key is a launch warning", () => {
@@ -204,9 +235,7 @@ test("a Stripe test key is a launch warning", () => {
   process.env.STRIPE_SECRET_KEY = "sk_test_123";
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, true);
-  assert.ok(
-    report.warnings.some((item) => item.code === "STRIPE_TEST_MODE"),
-  );
+  assert.ok(report.warnings.some((item) => item.code === "STRIPE_TEST_MODE"));
 });
 
 test("missing Upstash, sales email and enforcement are warnings", () => {

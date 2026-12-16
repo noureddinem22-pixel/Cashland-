@@ -135,9 +135,13 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   `monthly.checkoutAvailable && yearly.checkoutAvailable`: a missing annual price
   must not hide a working monthly checkout.
 - `MANUAL_LICENSES=true` plus either an Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`
-  (recommended, no server secret) or a 32+ char `BILLING_COOKIE_SECRET`, and
-  either `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL`, is a valid launch path
-  without Stripe/Polar. `billing:preflight` passes with `MANUAL_ONLY`; missing
+  (recommended, no server secret) or a 32+ char `BILLING_COOKIE_SECRET`, and a
+  purchase channel: `MANUAL_ORDER_URL`, `BILLING_SALES_EMAIL`, or
+  `LEADS_WEBHOOK_URL` together with the six `LEGAL_*` values, is a valid launch
+  path without Stripe/Polar. `hasManualOrderChannel()` in
+  `lib/billing/readiness.js` is the single predicate used by both
+  `billing:preflight` and `/pricing`; without a channel the Pro price renders
+  with a "coming soon" notice instead of a dead-end action. `billing:preflight` passes with `MANUAL_ONLY`; missing
   both order paths is a blocker. The Pro order form uses `/api/leads` with plan
   `pro` when leads and legal are configured, else a `mailto:` fallback.
   Provider and webhook blockers apply only when `BILLING_ENABLED=true`.

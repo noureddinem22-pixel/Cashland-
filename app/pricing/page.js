@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { getBillingConfig } from "../../lib/billing/config.js";
 import { getPlan } from "../../lib/billing/plans.js";
+import { hasManualOrderChannel } from "../../lib/billing/readiness.js";
 import {
   annualSavingPercent,
   detectCountry,
@@ -17,10 +18,7 @@ import {
 import { LOCALE_COOKIE } from "../../lib/i18n/locales.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
-import {
-  buildFaqJsonLd,
-  serializeJsonLd,
-} from "../../lib/marketing/structured-data.js";
+import { buildFaqJsonLd, serializeJsonLd } from "../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../lib/site.js";
 import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
@@ -68,6 +66,12 @@ export default async function PricingPage({ searchParams }) {
   const config = getBillingConfig();
   const leads = getLeadsConfig();
   const legal = getLegalConfig();
+  const manualOrderChannel = hasManualOrderChannel({
+    orderUrl: config.orderUrl,
+    salesEmail: config.salesEmail,
+    leadsConfigured: leads.configured,
+    legalConfigured: legal.configured,
+  });
   const catalogConfigured = Boolean(process.env.CLIC_DINO_FEED_URL?.trim());
   const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
   const locale = normalizePricingLocale(storedLocale) || undefined;
@@ -105,9 +109,10 @@ export default async function PricingPage({ searchParams }) {
           ? yearly.formatted
           : monthly.formatted) || messages.noPrice
     : messages.noPrice;
-  const proPeriod = monthly.checkoutAvailable || !yearly.checkoutAvailable
-    ? messages.perMonth
-    : messages.perYear;
+  const proPeriod =
+    monthly.checkoutAvailable || !yearly.checkoutAvailable
+      ? messages.perMonth
+      : messages.perYear;
   const showYearlyPrice =
     (monthly.checkoutAvailable && yearly.checkoutAvailable) ||
     (config.manualReady && Boolean(yearly.formatted));
@@ -255,9 +260,7 @@ export default async function PricingPage({ searchParams }) {
                   {yearlyPrice} {messages.perYear}
                 </p>
               ) : null}
-              {annualSavings ? (
-                <p className="savings">{annualSavings}</p>
-              ) : null}
+              {annualSavings ? <p className="savings">{annualSavings}</p> : null}
             </>
           ) : (
             <p className="price">{messages.noPrice}</p>
@@ -301,27 +304,31 @@ export default async function PricingPage({ searchParams }) {
             </div>
           ) : config.manualReady ? (
             <div className="plan-actions">
-              {config.orderUrl ? (
-                <a
-                  className="plan-cta"
-                  href={config.orderUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {messages.manualBuy}
-                </a>
-              ) : leads.configured && legal.configured ? (
-                <LeadForm plan="pro" messages={messages.manualOrder} />
-              ) : config.salesEmail ? (
-                <a
-                  className="plan-cta"
-                  href={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
-                    messages.manualBuySubject,
-                  )}`}
-                >
-                  {messages.manualBuy}
-                </a>
-              ) : null}
+              {manualOrderChannel ? (
+                config.orderUrl ? (
+                  <a
+                    className="plan-cta"
+                    href={config.orderUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {messages.manualBuy}
+                  </a>
+                ) : leads.configured && legal.configured ? (
+                  <LeadForm plan="pro" messages={messages.manualOrder} />
+                ) : (
+                  <a
+                    className="plan-cta"
+                    href={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
+                      messages.manualBuySubject,
+                    )}`}
+                  >
+                    {messages.manualBuy}
+                  </a>
+                )
+              ) : (
+                <p className="notice">{messages.comingSoon}</p>
+              )}
               <a className="plan-cta secondary" href="#license">
                 {messages.manualCta}
               </a>

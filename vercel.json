@@ -2,6 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "env": {
     "MANUAL_LICENSES": "true",
+    "BILLING_ENFORCEMENT": "true",
     "BILLING_SALES_EMAIL": "noureddinem22@gmail.com",
     "ANALYTICS_LOG": "true",
     "BILLING_SITE_URL": "https://dahka-chatbot-repaired.vercel.app",

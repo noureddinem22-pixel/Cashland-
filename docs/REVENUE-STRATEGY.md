@@ -32,6 +32,7 @@ Setup (owner, once):
 npm run license:keygen                       # keep .secrets/manual-license-private.key offline
 # put the printed public key in vercel.json as MANUAL_LICENSE_PUBLIC_KEY
 MANUAL_LICENSES=true
+BILLING_ENFORCEMENT=true                     # soft free quota + upgrade prompt
 BILLING_SALES_EMAIL=sales@<domain>           # optional: falls back to LEGAL_CONTACT_EMAIL
 ```
 
@@ -53,8 +54,10 @@ npm run license:issue -- \
 Why it matters: it turns the product into revenue today, validates willingness to pay,
 and needs no Stripe/Polar account and no shared server secret. Limits: manual keys are
 not individually revocable, not renewable, and rotating the Ed25519 pair invalidates them
-(see `docs/MANUAL-LICENSES.md`). `BILLING_COOKIE_SECRET` remains optional and only adds
-the free quota and Pro daily cap; the Worker limiter is always the hard limit.
+(see `docs/MANUAL-LICENSES.md`). `BILLING_COOKIE_SECRET` remains optional: the free
+quota runs with a public fallback cookie, and the secret only makes that cookie
+tamper-resistant. The Pro daily cap still needs Upstash; the Worker limiter is always the
+hard limit.
 
 ## 2. Lever #2 — open online checkout via Polar (PREPARED → BLOCKED on account)
 

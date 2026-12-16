@@ -68,10 +68,12 @@ Manual licenses have two options:
 - **HMAC** — set the same `BILLING_COOKIE_SECRET` on the server and on the
   issuing machine.
 
-`BILLING_COOKIE_SECRET` is still required for the free quota and Pro daily cap.
-Without it, `BILLING_ENFORCEMENT` stays off and the Worker limiter is the hard
-limit. Rotating an Ed25519 pair invalidates every Ed25519 license; rotating the
-HMAC secret invalidates every HMAC license and entitlement cookie.
+`BILLING_COOKIE_SECRET` is optional for manual Ed25519 licenses.
+`BILLING_ENFORCEMENT=true` applies the soft free quota without it; the quota
+cookie then uses a public fallback and clearing cookies resets it. Set the secret
+to make that cookie tamper-resistant. Online checkout always needs the secret.
+Rotating an Ed25519 pair invalidates every Ed25519 license; rotating the HMAC
+secret invalidates every HMAC license and entitlement cookie.
 
 ## 3. Choose and configure the order path
 

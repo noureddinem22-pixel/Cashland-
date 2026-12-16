@@ -2,6 +2,10 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { POST } from "../app/api/chat/route.js";
 import { signEntitlement } from "../lib/billing/entitlement.js";
+import {
+  generateManualKeyPair,
+  issueManualLicenseV2,
+} from "../lib/billing/manual-license-v2.js";
 
 const ENV_KEYS = [
   "BILLING_ENABLED",
@@ -10,6 +14,8 @@ const ENV_KEYS = [
   "STRIPE_PRICE_PRO_MONTHLY",
   "STRIPE_PRICE_PRO_YEARLY",
   "BILLING_COOKIE_SECRET",
+  "MANUAL_LICENSES",
+  "MANUAL_LICENSE_PUBLIC_KEY",
   "FREE_DAILY_MESSAGES",
 ];
 
@@ -29,6 +35,15 @@ function configure() {
 function reset() {
   for (const key of ENV_KEYS) delete process.env[key];
   globalThis.fetch = originalFetch;
+}
+
+function configureManual() {
+  const pair = generateManualKeyPair();
+  process.env.MANUAL_LICENSES = "true";
+  process.env.MANUAL_LICENSE_PUBLIC_KEY = pair.publicKey;
+  process.env.BILLING_ENFORCEMENT = "true";
+  process.env.FREE_DAILY_MESSAGES = "1";
+  return pair;
 }
 
 afterEach(reset);
@@ -135,4 +150,42 @@ test("a malformed entitlement cookie does not fail the request", async (t) => {
   );
   assert.equal(response.status, 200);
   assert.match(response.headers.get("set-cookie"), /dahka_quota=/);
+});
+
+test("enforces the free quota with a manual public key and no secret", async (t) => {
+  configureManual();
+  globalThis.fetch = async () => reply();
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const first = await POST(request());
+  assert.equal(first.status, 200);
+  const setCookie = first.headers.get("set-cookie");
+  assert.match(setCookie, /dahka_quota=/);
+
+  const second = await POST(request({ cookie: setCookie.split(";")[0] }));
+  assert.equal(second.status, 429);
+  const body = await second.json();
+  assert.equal(body.code, "QUOTA_EXCEEDED");
+  assert.equal(body.limit, 1);
+});
+
+test("a manual license cookie bypasses the free quota without a secret", async (t) => {
+  const pair = configureManual();
+  const issued = issueManualLicenseV2({
+    plan: "pro",
+    days: 30,
+    privateKey: pair.privateKey,
+  });
+  globalThis.fetch = async () => reply();
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await POST(
+    request({ cookie: `dahka_manual_license=${issued.license}` })
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("set-cookie"), null);
 });

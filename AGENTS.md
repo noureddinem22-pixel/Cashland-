@@ -155,15 +155,18 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   happens on that page and the key is delivered manually. When unset, the CTA is
   the lead form or the `mailto:` fallback.
 - `vercel.json` carries the non-secret launch config: `MANUAL_LICENSES`,
-  `BILLING_SALES_EMAIL`, `BILLING_SITE_URL` and the Ed25519
-  `MANUAL_LICENSE_PUBLIC_KEY`. No secret is needed to verify manual keys. The
-  sales address is the owner's public contact; replace it with a domain address
-  when one exists. Set the six `LEGAL_*`, the optional `MANUAL_ORDER_URL` and any
-  secret (`BILLING_COOKIE_SECRET`) in the Vercel dashboard. Set the six `LEGAL_*`
-  together before taking money: partial legal config fails `check:env`, and
-  selling while the legal pages are a 404 is a compliance risk.
-- Without `BILLING_COOKIE_SECRET`, `BILLING_ENFORCEMENT` stays off even when
-  manual licenses are ready. The Worker limiter remains the hard limit.
+  `BILLING_ENFORCEMENT`, `BILLING_SALES_EMAIL`, `BILLING_SITE_URL` and the
+  Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`. No secret is needed to verify manual keys
+  or to run the soft free quota. The sales address is the owner's public contact;
+  replace it with a domain address when one exists. Set the six `LEGAL_*`, the
+  optional `MANUAL_ORDER_URL` and any secret (`BILLING_COOKIE_SECRET`) in the
+  Vercel dashboard. Set the six `LEGAL_*` together before taking money: partial
+  legal config fails `check:env`, and selling while the legal pages are a 404 is
+  a compliance risk.
+- Without `BILLING_COOKIE_SECRET`, the quota cookie is signed with a public
+  fallback: it is a soft per-browser limit that clearing cookies resets. The
+  Worker limiter remains the hard limit. Paid manual keys are unaffected because
+  they are verified from their HttpOnly license cookie.
 - The annual discount only compares amounts in the same charge currency. Use
   `annualSavingPercent` from `lib/billing/pricing.js`, never an inline division.
   In manual-only mode, show the annual catalog price and savings too; do not
@@ -215,15 +218,16 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Preview deployments use the live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set.
   `DAHKA_PREVIEW_STRICT=true` makes chat and health fail closed with
   `PREVIEW_WORKER_NOT_CONFIGURED`; never enable strict mode without a preview Worker.
-- The free quota and the quota-triggered upgrade prompt only exist when
-  `BILLING_ENFORCEMENT=true` and a 32+ char `BILLING_COOKIE_SECRET` are set.
-  Without them production serves unlimited free messages, so the quota prompt
-  never fires. A free visitor still sees an honest, dismissible Pro nudge in the
-  chat after three messages; it is a marketing CTA, not a quota claim.
-  `/api/health` exposes `billing.enforcement`; `billing:preflight` warns
-  `FUNNEL_DORMANT`, `revenue:readiness` prints the funnel state and
-  `verify:prod` prints a WARN. Never turn that warning into a failure: it is an
-  owner configuration gap, not a deployment defect.
+- The free quota and the quota-triggered upgrade prompt exist when
+  `BILLING_ENFORCEMENT=true` and a billing path is ready. Manual Ed25519 keys are
+  verified from their HttpOnly cookie, so no `BILLING_COOKIE_SECRET` is required
+  for paid access. Without that secret the quota cookie uses a public fallback
+  and is a soft per-browser limit (`QUOTA_SOFT`); clearing cookies resets it. A
+  free visitor also sees a dismissible Pro nudge in the chat after three
+  messages. `/api/health` exposes `billing.enforcement`; `billing:preflight`
+  warns `FUNNEL_DORMANT` when enforcement is off, `revenue:readiness` prints the
+  funnel state and `verify:prod` prints a WARN. Never turn that warning into a
+  failure: it is an owner configuration gap, not a deployment defect.
 - The Pro fair-use cap uses Upstash Redis REST (`UPSTASH_REDIS_REST_URL`,
   `UPSTASH_REDIS_REST_TOKEN`). Without it the cap degrades open; keep the Worker
   limiter as the hard limit and alert on the degraded path.
@@ -336,8 +340,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   provider portal instead.
 - `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota
   (`FREE_DAILY_MESSAGES`, default 5) and a server-side Pro cap
-  (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. Clearing cookies
-  resets only the free quota; keep the Worker rate limiter as the hard limit.
+  (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. It no longer
+  requires `BILLING_COOKIE_SECRET`: without it the quota cookie uses a public
+  fallback. Clearing cookies resets only the free quota; keep the Worker rate
+  limiter as the hard limit.
 - Entitlements are signed HttpOnly cookies (v1 and v2); the provider stays the
   source of truth through `/api/billing/status`. Never trust a client-provided plan.
 - Plan features and limits live in `lib/billing/plans.js`. Entitlements carry them

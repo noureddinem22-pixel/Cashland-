@@ -130,6 +130,28 @@ test("manual licenses with a public key and no secret are ready", () => {
   assert.ok(report.warnings.some((item) => item.code === "MANUAL_KEY_ONLY"));
 });
 
+test("manual key enforcement works without a server secret", () => {
+  const pair = generateManualKeyPair();
+  process.env.MANUAL_LICENSES = "true";
+  process.env.MANUAL_LICENSE_PUBLIC_KEY = pair.publicKey;
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  process.env.BILLING_ENFORCEMENT = "true";
+  configureLegal();
+
+  const config = getBillingConfig(process.env);
+  assert.equal(config.enforcement, true);
+  assert.equal(config.quotaSecretPublic, true);
+
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.equal(report.enforcement, true);
+  assert.equal(
+    report.warnings.some((item) => item.code === "FUNNEL_DORMANT"),
+    false,
+  );
+  assert.ok(report.warnings.some((item) => item.code === "QUOTA_SOFT"));
+});
+
 test("the legal contact email doubles as the sales fallback", () => {
   const pair = generateManualKeyPair();
   process.env.MANUAL_LICENSES = "true";

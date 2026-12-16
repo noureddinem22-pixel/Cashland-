@@ -37,17 +37,21 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```json
 {
   "env": {
-    "BILLING_COOKIE_SECRET": "<la valeur imprimée, 32+ caractères>",
     "BILLING_ENFORCEMENT": "true"
   }
 }
 ```
 
+Avec les licences Ed25519, aucun secret n'est nécessaire : les clés Pro sont
+vérifiées depuis leur cookie HttpOnly et le quota gratuit utilise un secret
+public de repli. Ce quota reste un plafond souple par navigateur ; un
+`BILLING_COOKIE_SECRET` de 32+ caractères rend seulement le cookie infalsifiable.
+
 Vérification : `/api/health` doit renvoyer `"billing": {"enforcement": true}`, et
 `npm run verify:prod` ne doit plus afficher l'avertissement
 `tunnel de conversion`. Sans `UPSTASH_*`, le plafond Pro dégrade à ouvert et seul
 le limiteur du Worker reste la limite dure : c'est acceptable, le quota gratuit
-reste, lui, appliqué par cookie signé.
+reste, lui, appliqué par cookie.
 
 ---
 
@@ -93,17 +97,24 @@ npm run license:keygen
 
 ```bash
 MANUAL_LICENSES=true
+BILLING_ENFORCEMENT=true
 MANUAL_LICENSE_PUBLIC_KEY=<clé publique affichée par license:keygen>
 BILLING_SALES_EMAIL=<adresse de vente>
 BILLING_SITE_URL=https://dahka-chatbot-repaired.vercel.app
 ```
 
+En production au 2026-12-16, `MANUAL_LICENSES`, `BILLING_ENFORCEMENT`, la clé
+publique et une adresse de vente sont déjà dans `vercel.json`. Remplacez
+l'adresse par une adresse de domaine quand elle existe.
+
 `BILLING_ENABLED` reste à `false` : le chemin manuel ne fait aucun appel
 prestataire et n'a besoin d'aucune clé Stripe ou Polar.
 
-`BILLING_ENFORCEMENT=true` n'est utile que si `BILLING_COOKIE_SECRET` est aussi
-configuré. Sans ce secret, le quota gratuit et le plafond Pro restent inactifs ;
-le limiteur du Worker est la limite dure.
+`BILLING_ENFORCEMENT=true` suffit avec une clé publique Ed25519 : le quota
+gratuit s'applique et les clés Pro sont reconnues sans secret serveur. Sans
+`BILLING_COOKIE_SECRET`, le cookie de quota utilise un secret public de repli ;
+c'est un plafond souple, remis à zéro en effaçant les cookies. Le limiteur du
+Worker reste la limite dure.
 
 Redéployez pour que Vercel prenne les variables (merge sur `main`, ou
 `vercel --prod`). Les variables d'environnement ne sont pas lues à chaud.
@@ -155,8 +166,9 @@ Deux règles à ne jamais oublier :
 - La clé privée Ed25519 ne doit jamais être commitée ni stockée dans Vercel.
   Pour révoquer toutes les licences, tournez la paire et remplacez la clé
   publique dans `vercel.json`.
-- `BILLING_COOKIE_SECRET` ne concerne que le quota gratuit, le plafond Pro et
-  les anciennes clés HMAC.
+- `BILLING_COOKIE_SECRET` rend le cookie de quota infalsifiable et reste requis
+  pour les anciennes clés HMAC ; il n'est plus requis pour le quota ni pour les
+  clés Ed25519.
 
 ## T+24 → T+48 h — Automatiser avec Polar
 

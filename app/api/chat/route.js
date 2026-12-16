@@ -103,7 +103,7 @@ export async function POST(request) {
     const entitlement = resolveEntitlement(request, billing);
     if (!entitlement || entitlement.plan === "free") {
       const result = consumeQuota(
-        readQuota(request, billing.entitlementSecret),
+        readQuota(request, billing.quotaSecret),
         billing.freeDailyMessages,
       );
       if (!result.allowed) {
@@ -215,7 +215,7 @@ export async function POST(request) {
     if (quota) {
       headers.append(
         "Set-Cookie",
-        quotaCookie(quota.day, quota.count, billing.entitlementSecret),
+        quotaCookie(quota.day, quota.count, billing.quotaSecret),
       );
     }
     return Response.json({ reply: data.reply, requestId }, { headers });

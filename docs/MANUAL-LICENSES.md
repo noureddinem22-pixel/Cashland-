@@ -210,8 +210,10 @@ La réponse doit contenir `"plan":"pro"` et `"source":"manual"`.
 - Pas de webhook ni de rapprochement bancaire automatique : la vente est
   enregistrée manuellement avec `--invoice`.
 - Pas de remboursement automatique.
-- Sans `BILLING_COOKIE_SECRET`, le quota gratuit et le plafond Pro ne sont pas
-  appliqués par l'application ; le limiteur du Worker reste la limite dure.
+- Sans `BILLING_COOKIE_SECRET`, le quota gratuit reste appliqué avec un cookie
+  signé par un secret public de repli : c'est un plafond souple, remis à zéro en
+  effaçant les cookies. Le plafond Pro dégrade à ouvert sans Upstash. Le
+  limiteur du Worker reste la limite dure.
 - Le plan Business/Enterprise reste sur devis manuel.
 
 ## Vérification

@@ -37,12 +37,12 @@ et le préflight le signale. L'annuel reste recommandé pour la trésorerie.
 
 ## 2 bis. Encaisser sans prestataire (licences manuelles)
 
-`MANUAL_LICENSES=true` est déjà déclaré dans `vercel.json`. Il ne manque que le
-secret, les pages légales et un chemin de commande. `BILLING_SALES_EMAIL` ou
-`LEADS_WEBHOOK_URL` est obligatoire : c'est le CTA « Commander une licence »
-pour les nouveaux acheteurs. Avec le webhook leads et les pages légales, la
-carte Pro affiche un formulaire de commande mesuré (`lead_submitted`, plan
-`pro`) ; sinon elle affiche un lien `mailto:`.
+`MANUAL_LICENSES=true` est déjà déclaré dans `vercel.json`. Il ne manque que la
+clé publique Ed25519, les pages légales et un chemin de commande.
+`BILLING_SALES_EMAIL` ou `LEADS_WEBHOOK_URL` est obligatoire : c'est le CTA
+« Commander une licence » pour les nouveaux acheteurs. Avec le webhook leads et
+les pages légales, la carte Pro affiche un formulaire de commande mesuré
+(`lead_submitted`, plan `pro`) ; sinon elle affiche un lien `mailto:`.
 
 En mode manuel, la carte Pro affiche aussi le **prix annuel** et la remise
 calculée depuis le catalogue. C'est le levier de trésorerie : le formulaire de
@@ -51,8 +51,7 @@ reçoit `interval` (`monthly`/`yearly`). Émettez ensuite la clé correspondante
 avec `license:issue`.
 
 ```text
-BILLING_COOKIE_SECRET=<32+ caractères aléatoires>
-BILLING_ENFORCEMENT=true
+MANUAL_LICENSE_PUBLIC_KEY=<clé publique affichée par npm run license:keygen>
 BILLING_SALES_EMAIL=<adresse de vente>
 LEGAL_ENTITY_NAME=...
 LEGAL_ENTITY_ADDRESS=...
@@ -62,16 +61,21 @@ LEGAL_HOST_NAME=...
 LEGAL_HOST_ADDRESS=...
 ```
 
-Le préflight passe alors avec l'avertissement `MANUAL_ONLY`, sans Stripe ni
-Polar. Émettre une clé avec le même secret que Vercel :
+Le préflight passe alors avec les avertissements `MANUAL_ONLY` et
+`MANUAL_KEY_ONLY`, sans Stripe ni Polar. Émettre une clé avec la clé privée
+conservée hors ligne :
 
 ```bash
-BILLING_COOKIE_SECRET=... npm run license:issue -- --plan pro --days 365
+npm run license:issue -- \
+  --private-key .secrets/manual-license-private.key \
+  --plan pro --days 365
 ```
 
 Le client active la clé sur `/pricing`. Une clé manuelle n'est ni renouvelable,
-ni remboursable, ni révocable individuellement ; faire tourner le secret
-invalide toutes les clés et tous les cookies d'accès.
+ni remboursable, ni révocable individuellement ; faire tourner la paire
+Ed25519 invalide toutes les clés. `BILLING_COOKIE_SECRET` reste optionnel et
+n'ajoute que le quota gratuit et le plafond Pro ; sans lui, le limiteur du
+Worker est la limite dure.
 
 ## 3. Mise en service Polar (recommandé hors UE)
 

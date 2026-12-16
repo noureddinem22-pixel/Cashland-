@@ -75,7 +75,7 @@ real chat round-trip.
 
 ## Step 7 — Take the first payment
 
-- Manual: `npm run license:issue -- --plan pro --days 365`, send the key.
+- Manual: `npm run license:issue -- --private-key .secrets/manual-license-private.key --plan pro --days 365`, send the key.
 - Online: open `/pricing`, complete Checkout in the provider dashboard (sandbox first).
 
 ## Current blockers

@@ -15,11 +15,15 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("checking");
   const [readiness, setReadiness] = useState("pending");
+  const [plan, setPlan] = useState("unknown");
+  const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const listRef = useRef(null);
   const formRef = useRef(null);
 
   const greeting = { role: "assistant", content: t.chat.greeting };
   const conversation = [greeting, ...messages];
+  const userTurns = messages.filter((message) => message.role === "user").length;
+  const showProNudge = plan === "free" && userTurns >= 3 && !nudgeDismissed;
 
   useEffect(() => {
     trackEvent("landing_view", { page: "home", locale });
@@ -54,7 +58,12 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
     fetch("/api/billing/status", {
       cache: "no-store",
       signal: controller.signal,
-    }).catch(() => {});
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (typeof data?.plan === "string") setPlan(data.plan);
+      })
+      .catch(() => {});
     return () => controller.abort();
   }, []);
 
@@ -185,6 +194,25 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         ))}
         {busy && <div className="typing">{t.chat.typing}</div>}
       </section>
+      {showProNudge ? (
+        <aside className="pro-nudge" role="status">
+          <span>{t.chat.proNudge}</span>
+          <a
+            className="bubble-cta"
+            href="/pricing#pro"
+            onClick={() => trackEvent("upgrade_clicked", { from: "chat_nudge" })}
+          >
+            {t.errors.upgrade}
+          </a>
+          <button
+            type="button"
+            aria-label={t.chat.dismiss}
+            onClick={() => setNudgeDismissed(true)}
+          >
+            ×
+          </button>
+        </aside>
+      ) : null}
       <form className="form" ref={formRef} onSubmit={send}>
         <label className="sr-only" htmlFor="message">
           {t.form.label}

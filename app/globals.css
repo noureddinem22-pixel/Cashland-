@@ -19,6 +19,11 @@ body { background: radial-gradient(ellipse at 20% 0%, #203a5d 0, transparent 42%
 .bubble.error { border-color: #75404a; background: #40252b; color: #ffd9d6; }
 .speaker { color: #a9c8e8; font-size: 11px; font-weight: 700; }
 .typing { color: #a9b8cb; font-size: 13px; padding: 8px; }
+.pro-nudge { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; border: 1px solid #3e6e8d; border-radius: 12px; padding: 10px 12px; background: #14263b; color: #cfe6fa; font-size: 13px; }
+.pro-nudge span { flex: 1; min-width: 190px; }
+.pro-nudge .bubble-cta { margin-top: 0; }
+.pro-nudge button { border: 0; background: transparent; color: #9bd0ff; font-size: 20px; line-height: 1; cursor: pointer; padding: 2px 6px; }
+.pro-nudge button:focus-visible, .pro-nudge .bubble-cta:focus-visible { outline: 2px solid #9bd0ff; outline-offset: 2px; }
 .form { display: flex; gap: 10px; margin-top: 14px; }
 .form textarea { flex: 1; min-height: 58px; max-height: 150px; resize: vertical; border: 1px solid #344b67; border-radius: 12px; padding: 12px; background: #0d1929; color: #edf4ff; font: inherit; }
 .form button { min-width: 104px; border: 0; border-radius: 12px; padding: 0 18px; background: #72b8e8; color: #08111f; font-weight: 800; cursor: pointer; }

@@ -130,6 +130,27 @@ test("manual licenses with a public key and no secret are ready", () => {
   assert.ok(report.warnings.some((item) => item.code === "MANUAL_KEY_ONLY"));
 });
 
+test("the legal contact email doubles as the sales fallback", () => {
+  const pair = generateManualKeyPair();
+  process.env.MANUAL_LICENSES = "true";
+  process.env.MANUAL_LICENSE_PUBLIC_KEY = pair.publicKey;
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  configureLegal();
+
+  const config = getBillingConfig(process.env);
+  assert.equal(config.salesEmail, "contact@dahka.test");
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.blockers, []);
+});
+
+test("BILLING_SALES_EMAIL overrides the legal contact fallback", () => {
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  configureLegal();
+
+  assert.equal(getBillingConfig(process.env).salesEmail, "sales@dahka.test");
+});
+
 test("an invalid manual public key keeps the launch blocked", () => {
   process.env.MANUAL_LICENSES = "true";
   process.env.MANUAL_LICENSE_PUBLIC_KEY = "not-a-valid-key";
@@ -141,14 +162,14 @@ test("an invalid manual public key keeps the launch blocked", () => {
   assert.ok(codes(report).includes("ENTITLEMENT_SECRET_MISSING"));
 });
 
-test("manual licenses without an order path are blocked", () => {
+test("manual licenses without legal identity or a sales contact are blocked", () => {
   process.env.MANUAL_LICENSES = "true";
   process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
   process.env.BILLING_SITE_URL = "https://dahka.test";
-  configureLegal();
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, false);
-  assert.ok(report.blockers.some((item) => item.code === "SALES_EMAIL_MISSING"));
+  assert.ok(codes(report).includes("LEGAL_NOT_CONFIGURED"));
+  assert.ok(codes(report).includes("SALES_EMAIL_MISSING"));
 });
 
 test("a leads webhook is a valid manual order path", () => {
@@ -159,7 +180,11 @@ test("a leads webhook is a valid manual order path", () => {
   configureLegal();
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, true);
-  assert.ok(report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"));
+  assert.equal(getBillingConfig(process.env).salesEmail, "contact@dahka.test");
+  assert.equal(
+    report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"),
+    false,
+  );
 });
 
 test("a manual order URL alone is a valid order path", () => {
@@ -170,7 +195,10 @@ test("a manual order URL alone is a valid order path", () => {
   configureLegal();
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, true);
-  assert.ok(report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"));
+  assert.equal(
+    report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"),
+    false,
+  );
 });
 
 test("a leads webhook without legal pages is not an order path", () => {
@@ -238,7 +266,7 @@ test("a Stripe test key is a launch warning", () => {
   assert.ok(report.warnings.some((item) => item.code === "STRIPE_TEST_MODE"));
 });
 
-test("missing Upstash, sales email and enforcement are warnings", () => {
+test("missing Upstash and enforcement are warnings", () => {
   configureStripe();
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -249,9 +277,18 @@ test("missing Upstash, sales email and enforcement are warnings", () => {
   assert.equal(report.ok, true);
   const warningCodes = report.warnings.map((item) => item.code);
   assert.ok(warningCodes.includes("USAGE_STORE_MISSING"));
-  assert.ok(warningCodes.includes("SALES_EMAIL_MISSING"));
   assert.ok(warningCodes.includes("ENFORCEMENT_DISABLED"));
   assert.ok(warningCodes.includes("EMAILS_NOT_CONFIGURED"));
+  assert.equal(warningCodes.includes("SALES_EMAIL_MISSING"), false);
+});
+
+test("a missing sales email is flagged when no legal contact exists", () => {
+  configureStripe();
+  delete process.env.BILLING_SALES_EMAIL;
+  delete process.env.LEGAL_CONTACT_EMAIL;
+  const report = evaluateBillingReadiness(process.env);
+  assert.ok(report.blockers.some((item) => item.code === "LEGAL_NOT_CONFIGURED"));
+  assert.ok(report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"));
 });
 
 test("Polar configuration is checked and trial days are applied", () => {

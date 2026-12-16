@@ -73,6 +73,40 @@ test("home exposes an above-the-fold Pro path", async ({ page }) => {
   await expect(cta).toHaveAttribute("href", "/pricing#pro");
 });
 
+test("free visitors get a dismissible Pro nudge after a few messages", async ({
+  page,
+}) => {
+  await page.route("**/api/health", (route) =>
+    route.fulfill({ json: { status: "ok", ready: true } }),
+  );
+  await page.route("**/api/billing/status", (route) =>
+    route.fulfill({ json: { plan: "free", billingEnabled: false } }),
+  );
+  await page.route("**/api/events", (route) =>
+    route.fulfill({ json: { recorded: false } }),
+  );
+  await page.route("**/api/chat", (route) =>
+    route.fulfill({ json: { reply: "E2E_OK" } }),
+  );
+
+  await page.goto("/");
+  const nudge = page.getByText(/Le plan Pro vous donne une clé d'activation/);
+  await expect(nudge).toHaveCount(0);
+
+  for (let index = 1; index <= 3; index += 1) {
+    await page.getByLabel("Votre message").fill(`Message ${index}`);
+    await page.getByRole("button", { name: "Envoyer" }).click();
+    await expect(page.getByText("E2E_OK")).toHaveCount(index);
+  }
+
+  await expect(nudge).toBeVisible();
+  const cta = page.getByRole("link", { name: "Voir les offres Pro" });
+  await expect(cta).toHaveAttribute("href", "/pricing#pro");
+
+  await page.getByRole("button", { name: "Masquer" }).click();
+  await expect(nudge).toHaveCount(0);
+});
+
 test("layout has no horizontal overflow and keeps the composer visible", async ({
   page,
 }) => {

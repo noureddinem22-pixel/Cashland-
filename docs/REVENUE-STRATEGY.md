@@ -32,8 +32,13 @@ Setup (owner, once):
 npm run license:keygen                       # keep .secrets/manual-license-private.key offline
 # put the printed public key in vercel.json as MANUAL_LICENSE_PUBLIC_KEY
 MANUAL_LICENSES=true
-BILLING_SALES_EMAIL=sales@<domain>           # or LEADS_WEBHOOK_URL
+BILLING_SALES_EMAIL=sales@<domain>           # optional: falls back to LEGAL_CONTACT_EMAIL
 ```
+
+`BILLING_SALES_EMAIL` is optional: when it is empty, `lib/billing/config.js` reuses
+`LEGAL_CONTACT_EMAIL`, which is already mandatory. Setting the six legal values is
+therefore enough to turn the Pro "Commander une licence" button and the
+Business/Enterprise cards into working `mailto:` actions.
 
 Sell:
 

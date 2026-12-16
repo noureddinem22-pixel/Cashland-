@@ -138,7 +138,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   (recommended, no server secret) or a 32+ char `BILLING_COOKIE_SECRET`, and a
   purchase channel: `MANUAL_ORDER_URL`, `BILLING_SALES_EMAIL`, or
   `LEADS_WEBHOOK_URL` together with the six `LEGAL_*` values, is a valid launch
-  path without Stripe/Polar. `hasManualOrderChannel()` in
+  path without Stripe/Polar. `BILLING_SALES_EMAIL` falls back to
+  `LEGAL_CONTACT_EMAIL`, so setting the six legal values also enables the
+  `mailto:` order path. `hasManualOrderChannel()` in
   `lib/billing/readiness.js` is the single predicate used by both
   `billing:preflight` and `/pricing`; without a channel the Pro price renders
   with a "coming soon" notice instead of a dead-end action. `billing:preflight` passes with `MANUAL_ONLY`; missing
@@ -208,9 +210,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Preview deployments use the live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set.
   `DAHKA_PREVIEW_STRICT=true` makes chat and health fail closed with
   `PREVIEW_WORKER_NOT_CONFIGURED`; never enable strict mode without a preview Worker.
-- The free quota and the upgrade prompt only exist when `BILLING_ENFORCEMENT=true`
-  and a 32+ char `BILLING_COOKIE_SECRET` are set. Without them production serves
-  unlimited free messages and no visitor ever sees Pro (measured 2026-12-16).
+- The free quota and the quota-triggered upgrade prompt only exist when
+  `BILLING_ENFORCEMENT=true` and a 32+ char `BILLING_COOKIE_SECRET` are set.
+  Without them production serves unlimited free messages, so the quota prompt
+  never fires. A free visitor still sees an honest, dismissible Pro nudge in the
+  chat after three messages; it is a marketing CTA, not a quota claim.
   `/api/health` exposes `billing.enforcement`; `billing:preflight` warns
   `FUNNEL_DORMANT`, `revenue:readiness` prints the funnel state and
   `verify:prod` prints a WARN. Never turn that warning into a failure: it is an

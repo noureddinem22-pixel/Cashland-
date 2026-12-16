@@ -47,7 +47,7 @@ console.log("\nConversion funnel");
 console.log(
   r.funnel.enforcement
     ? `  Free quota + upgrade prompt: ON (${r.funnel.freeDailyMessages}/day)`
-    : "  Free quota + upgrade prompt: OFF — no visitor ever hits the limit, so no visitor sees Pro",
+    : "  Free quota + upgrade prompt: OFF — the quota prompt never fires; the chat nudge and static CTAs still link to Pro",
 );
 
 console.log("\nFastest path to the first euro");

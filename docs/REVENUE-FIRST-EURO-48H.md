@@ -73,6 +73,10 @@ sont déjà dans `vercel.json`.
 }
 ```
 
+`BILLING_SALES_EMAIL` peut rester vide : l'adresse `LEGAL_CONTACT_EMAIL` sert
+automatiquement d'adresse de vente, donc les six `LEGAL_*` suffisent à activer le
+lien de commande et les contacts Business/Enterprise.
+
 Optionnel mais attendu pour une vente B2B en France : `LEGAL_ENTITY_FORM`,
 `LEGAL_SIRET`, `LEGAL_VAT`, `LEGAL_COUNTRY`, `LEGAL_UPDATED_AT`.
 

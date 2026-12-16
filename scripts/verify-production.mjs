@@ -170,7 +170,7 @@ record(
 if (health.data?.billing && health.data.billing.enforcement === false) {
   warn(
     "tunnel de conversion",
-    "quota gratuit inactif: aucun visiteur n'atteint la limite, donc l'invite Pro ne s'affiche jamais",
+    "quota gratuit inactif: l'invite de quota ne s'affiche jamais ; la relance du chat et les CTA statiques mènent toujours à Pro",
   );
 }
 

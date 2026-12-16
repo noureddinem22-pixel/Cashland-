@@ -24,6 +24,7 @@
     "stripe:setup": "node scripts/stripe-setup.mjs",
     "license:issue": "node scripts/issue-license.mjs",
     "license:keygen": "node scripts/issue-license.mjs --keygen",
+    "license:doctor": "node scripts/license-doctor.mjs",
     "accounting:export": "node scripts/accounting-export.mjs",
     "revenue:model": "node scripts/revenue-model.mjs",
     "pricing:coverage": "node scripts/pricing-coverage.mjs",

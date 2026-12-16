@@ -23,3 +23,61 @@ test.describe("english pricing", () => {
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^en/i);
   });
 });
+
+test.describe("manual license order", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("leads with the annual price and activates a key", async ({ page }) => {
+    const events = [];
+    await page.addInitScript(() => {
+      try {
+        Object.defineProperty(Navigator.prototype, "sendBeacon", {
+          value: undefined,
+          configurable: true,
+        });
+      } catch {
+        // The fetch fallback below is enough if the prototype is locked.
+      }
+    });
+    await page.route("**/api/billing/status", (route) =>
+      route.fulfill({ json: { plan: "free" } }),
+    );
+    await page.route("**/api/billing/activate", (route) =>
+      route.fulfill({
+        json: { plan: "pro", interval: "manual", status: "active" },
+      }),
+    );
+    await page.route("**/api/events", async (route) => {
+      events.push(route.request().postDataJSON());
+      await route.fulfill({ json: { recorded: false } });
+    });
+
+    await page.goto("/pricing");
+
+    const pro = page.locator("#pro");
+    await expect(pro.getByText("par an")).toBeVisible();
+    const order = pro.getByRole("link", { name: "Commander une licence" });
+    await expect(order).toHaveAttribute("href", /^mailto:sales@dahka\.test/);
+    await expect(order).toHaveAttribute("href", /Annuelle/);
+
+    const panel = page.locator("#license");
+    await panel.getByLabel("Clé d'activation").fill("DAHKA2-e2e");
+    await panel.getByRole("button", { name: "Activer" }).click();
+    await expect(panel.getByText("Abonnement activé sur cet appareil.")).toBeVisible();
+
+    await expect
+      .poll(() => events.find((event) => event.name === "license_activated"))
+      .toEqual({
+        name: "license_activated",
+        props: { plan: "pro", interval: "manual" },
+        path: "/pricing",
+      });
+
+    await expect
+      .poll(() => events.find((event) => event.name === "pricing_view"))
+      .toBeTruthy();
+    const pricingView = events.find((event) => event.name === "pricing_view");
+    expect(pricingView.props.manual_available).toBe(true);
+    expect(pricingView.props.checkout_available).toBe(false);
+  });
+});

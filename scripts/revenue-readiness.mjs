@@ -53,6 +53,9 @@ console.log(
 console.log("\nFastest path to the first euro");
 if (r.fastestPath.path === "manual") {
   console.log(
+    "  → Verify the pair: npm run license:doctor -- --private-key .secrets/manual-license-private.key",
+  );
+  console.log(
     "  → Sell a Pro manual license now: npm run license:issue -- --private-key .secrets/manual-license-private.key --plan pro --days 365",
   );
 } else if (r.fastestPath.path === "checkout") {

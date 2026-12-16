@@ -31,6 +31,7 @@ Setup (owner, once):
 ```bash
 npm run license:keygen                       # keep .secrets/manual-license-private.key offline
 # put the printed public key in vercel.json as MANUAL_LICENSE_PUBLIC_KEY
+npm run license:doctor -- --private-key .secrets/manual-license-private.key  # Pair: MATCH
 MANUAL_LICENSES=true
 BILLING_ENFORCEMENT=true                     # soft free quota + upgrade prompt
 BILLING_SALES_EMAIL=sales@<domain>           # optional: falls back to LEGAL_CONTACT_EMAIL
@@ -45,11 +46,16 @@ Sell:
 
 ```bash
 # after collecting payment (bank transfer, mobile money, PayPal, etc.)
+npm run license:doctor -- --private-key .secrets/manual-license-private.key
 npm run license:issue -- \
   --private-key .secrets/manual-license-private.key \
   --plan pro --days 365
-# send the printed DAHKA2-… key; the customer pastes it on /pricing (license panel)
+# send the printed DAHKA2-… key and the /pricing#license link
 ```
+
+`license:issue` refuses to print an Ed25519 key that does not verify against
+`MANUAL_LICENSE_PUBLIC_KEY`, so a paid customer cannot receive a key the site
+rejects.
 
 Why it matters: it turns the product into revenue today, validates willingness to pay,
 and needs no Stripe/Polar account and no shared server secret. Limits: manual keys are

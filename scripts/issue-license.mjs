@@ -7,6 +7,21 @@ import {
   generateManualKeyPair,
   issueManualLicenseV2,
 } from "../lib/billing/manual-license-v2.js";
+import {
+  licenseMatchesPublicKey,
+  readPublicKeyFromVercelConfig,
+} from "../lib/billing/license-doctor.js";
+
+function configuredPublicKey() {
+  const fromEnv = (process.env.MANUAL_LICENSE_PUBLIC_KEY || "").trim();
+  if (fromEnv) return fromEnv;
+  try {
+    const config = JSON.parse(readFileSync(resolve("vercel.json"), "utf8"));
+    return readPublicKeyFromVercelConfig(config);
+  } catch {
+    return "";
+  }
+}
 
 const { values } = parseArgs({
   options: {
@@ -19,6 +34,7 @@ const { values } = parseArgs({
     email: { type: "string" },
     keygen: { type: "boolean", default: false },
     "private-key": { type: "string" },
+    "public-key": { type: "string" },
     "public-key-out": { type: "string" },
     force: { type: "boolean", default: false },
   },
@@ -87,6 +103,24 @@ try {
         nonce: values.nonce,
       });
 
+  if (privateKey) {
+    const publicKey = (values["public-key"] || configuredPublicKey()).trim();
+    if (!publicKey) {
+      console.error(
+        "MANUAL_LICENSE_PUBLIC_KEY is required to verify the key before issuing.",
+      );
+      console.error("Set it in vercel.json or pass --public-key.");
+      process.exit(1);
+    }
+    if (!licenseMatchesPublicKey(issued.license, publicKey)) {
+      console.error(
+        "The private key does not match MANUAL_LICENSE_PUBLIC_KEY. No key was issued.",
+      );
+      console.error("Run npm run license:doctor -- --private-key <file>.");
+      process.exit(1);
+    }
+  }
+
   if (values.invoice) {
     const { getAccountsPool } = await import("../lib/accounts/db.js");
     const { recordManualSale } = await import("../lib/accounts/manual-sale.js");
@@ -111,6 +145,12 @@ try {
   console.log(`Plan: ${issued.plan}`);
   console.log(`Expires: ${new Date(issued.expiresAt).toISOString()}`);
   console.log(`License: ${issued.license}`);
+  const site = (
+    process.env.BILLING_SITE_URL ||
+    process.env.SITE_URL ||
+    "https://dahka-chatbot-repaired.vercel.app"
+  ).replace(/\/+$/, "");
+  console.log(`Activate at: ${site}/pricing#license`);
 } catch (error) {
   console.error(error instanceof Error ? error.message : "LICENSE_ISSUE_FAILED");
   process.exit(1);

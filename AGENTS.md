@@ -169,14 +169,18 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   they are verified from their HttpOnly license cookie.
 - The annual discount only compares amounts in the same charge currency. Use
   `annualSavingPercent` from `lib/billing/pricing.js`, never an inline division.
-  In manual-only mode, show the annual catalog price and savings too; do not
-  hide the annual prepay lever just because online checkout is closed. The Pro
-  order form defaults to yearly and forwards `interval` to `/api/leads`.
+  In manual-only mode, show the annual catalog price as the primary price and
+  the monthly price as secondary; do not hide the annual prepay lever just
+  because online checkout is closed. `proPriceView` in
+  `lib/billing/display.js` owns that order. The Pro order form defaults to
+  yearly and forwards `interval` to `/api/leads`.
 - The home page tracks `landing_view` and exposes a Pro CTA to `/pricing#pro`;
   quota errors link to the same anchor. The chat Pro nudge emits
   `upgrade_nudge_shown` and `upgrade_clicked` (`from: chat_nudge`) so its funnel
-  is measurable. `pricing_view` carries `billing_ready` and
-  `checkout_available` so a closed payment path is visible in the funnel.
+  is measurable. `pricing_view` carries `billing_ready`, `checkout_available`
+  and `manual_available` so a closed payment path is visible in the funnel.
+  `license_activated` fires from the license panel after a successful key
+  activation.
 - Business/Enterprise no longer display "API access": no customer-facing API
   exists. Do not sell API, SSO or team seats before they are implemented.
 - `SITE_URL` (fallback `BILLING_SITE_URL`) drives canonical URLs, `robots.txt`
@@ -386,8 +390,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `MANUAL_LICENSES=true` adds an offline key path for manual sales: the owner
   collects payment, runs `npm run license:issue`, and sends the key. Ed25519
   keys (`DAHKA2-...`) are verified with `MANUAL_LICENSE_PUBLIC_KEY`; the private
-  key stays offline (`npm run license:keygen`). HMAC keys (`DAHKA-...`) still
-  use `BILLING_COOKIE_SECRET`. Both carry an expiry and never call the provider.
+  key stays offline (`npm run license:keygen`). `npm run license:doctor --
+  --private-key <file>` checks that the private key matches the public key in
+  the environment or `vercel.json`, and `license:issue` refuses to print a key
+  that does not verify. HMAC keys (`DAHKA-...`) still use
+  `BILLING_COOKIE_SECRET`. Both carry an expiry and never call the provider.
   They are not renewable, refundable or revocable individually; rotating the
   Ed25519 pair or the HMAC secret invalidates every matching key. See
   `docs/MANUAL-LICENSES.md`.

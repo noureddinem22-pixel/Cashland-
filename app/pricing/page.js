@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { getBillingConfig } from "../../lib/billing/config.js";
+import { proPriceView } from "../../lib/billing/display.js";
 import { getPlan } from "../../lib/billing/plans.js";
 import { hasManualOrderChannel } from "../../lib/billing/readiness.js";
 import {
@@ -102,26 +103,21 @@ export default async function PricingPage({ searchParams }) {
     count: config.freeDailyMessages,
   });
   const showProPrice = config.enabled || config.manualReady;
-  const proPrice = showProPrice
-    ? (monthly.checkoutAvailable
-        ? monthly.formatted
-        : yearly.checkoutAvailable
-          ? yearly.formatted
-          : monthly.formatted) || messages.noPrice
-    : messages.noPrice;
-  const proPeriod =
-    monthly.checkoutAvailable || !yearly.checkoutAvailable
-      ? messages.perMonth
-      : messages.perYear;
-  const showYearlyPrice =
-    (monthly.checkoutAvailable && yearly.checkoutAvailable) ||
-    (config.manualReady && Boolean(yearly.formatted));
-  const yearlyPrice =
-    config.enabled && yearly.checkoutAvailable
-      ? yearly.formatted || messages.noPrice
-      : config.manualReady && yearly.formatted
-        ? yearly.formatted
-        : messages.noPrice;
+  const checkoutAvailable = monthly.checkoutAvailable || yearly.checkoutAvailable;
+  const manualOnly = config.manualReady && !checkoutAvailable;
+  const priceView = proPriceView({
+    manualOnly,
+    monthlyFormatted: monthly.formatted,
+    yearlyFormatted: yearly.formatted,
+    showYearlySecondary:
+      (monthly.checkoutAvailable && yearly.checkoutAvailable) ||
+      (config.manualReady && Boolean(yearly.formatted)),
+    messages,
+  });
+  const proPrice = showProPrice ? priceView.amount || messages.noPrice : messages.noPrice;
+  const proPeriod = showProPrice ? priceView.period : "";
+  const secondaryPrice = showProPrice ? priceView.secondaryAmount : "";
+  const secondaryPeriod = showProPrice ? priceView.secondaryPeriod : "";
   const manualBuyBody = formatTemplate(messages.manualBuyBody, {
     interval: yearly.formatted
       ? messages.manualOrder.yearly
@@ -138,7 +134,6 @@ export default async function PricingPage({ searchParams }) {
   const businessSeats = formatTemplate(messages.teamSeats, {
     count: getPlan("business").limits.seats,
   });
-  const checkoutAvailable = monthly.checkoutAvailable || yearly.checkoutAvailable;
   const securePayment = formatTemplate(messages.securePayment, {
     provider: config.provider === "polar" ? "Polar" : "Stripe",
   });
@@ -151,10 +146,15 @@ export default async function PricingPage({ searchParams }) {
     monthlyCurrency: monthly.chargeCurrency,
     yearlyCurrency: yearly.chargeCurrency,
   });
-  const annualSavings =
-    annualSaving > 0 && showYearlyPrice
-      ? formatTemplate(messages.annualSavings, { percent: annualSaving })
-      : "";
+  const showAnnualSaving =
+    annualSaving > 0 &&
+    Boolean(yearly.formatted) &&
+    (manualOnly ||
+      config.manualReady ||
+      (monthly.checkoutAvailable && yearly.checkoutAvailable));
+  const annualSavings = showAnnualSaving
+    ? formatTemplate(messages.annualSavings, { percent: annualSaving })
+    : "";
   const trialNote =
     config.trialDays > 0
       ? formatTemplate(messages.trialNote, { count: config.trialDays })
@@ -204,6 +204,7 @@ export default async function PricingPage({ searchParams }) {
         checkoutStatus={checkoutStatus}
         billingReady={config.ready}
         checkoutAvailable={checkoutAvailable}
+        manualAvailable={config.manualReady}
       />
       <header className="top">
         <Link className="brand" href="/">
@@ -261,9 +262,9 @@ export default async function PricingPage({ searchParams }) {
                 {proPrice}
                 <span> {proPeriod}</span>
               </p>
-              {showYearlyPrice ? (
+              {secondaryPrice ? (
                 <p className="muted">
-                  {yearlyPrice} {messages.perYear}
+                  {secondaryPrice} {secondaryPeriod}
                 </p>
               ) : null}
               {annualSavings ? <p className="savings">{annualSavings}</p> : null}

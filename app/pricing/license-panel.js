@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { trackEvent } from "../../lib/analytics-client.js";
 import { formatMoney } from "../../lib/billing/format.js";
 import {
   invoiceStatusLabel,
@@ -80,6 +81,10 @@ export default function LicensePanel({
       setState("pro");
       setInput("");
       setMessage(copy.activated);
+      trackEvent("license_activated", {
+        plan: data.plan || "pro",
+        interval: data.interval || "manual",
+      });
       if (showKeyEnabled) await loadLicense();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : copy.activationFailed);
@@ -95,15 +100,11 @@ export default function LicensePanel({
       const response = await fetch("/api/billing/portal", { method: "POST" });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || typeof data.url !== "string") {
-        throw new Error(
-          licenseErrorMessage(copy, data?.code, "portalUnavailable")
-        );
+        throw new Error(licenseErrorMessage(copy, data?.code, "portalUnavailable"));
       }
       window.location.assign(data.url);
     } catch (error) {
-      setMessage(
-        error instanceof Error ? error.message : copy.portalUnavailable
-      );
+      setMessage(error instanceof Error ? error.message : copy.portalUnavailable);
       setBusy(false);
     }
   }
@@ -126,14 +127,12 @@ export default function LicensePanel({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          licenseErrorMessage(copy, data?.code, "invoicesUnavailable")
-        );
+        throw new Error(licenseErrorMessage(copy, data?.code, "invoicesUnavailable"));
       }
       setInvoices(Array.isArray(data.invoices) ? data.invoices : []);
     } catch (error) {
       setInvoicesMessage(
-        error instanceof Error ? error.message : copy.invoicesUnavailable
+        error instanceof Error ? error.message : copy.invoicesUnavailable,
       );
     } finally {
       setInvoicesBusy(false);
@@ -143,9 +142,7 @@ export default function LicensePanel({
   return (
     <section className="license" id="license">
       <h2>{state === "pro" ? copy.activeTitle : copy.inactiveTitle}</h2>
-      {state === "loading" ? (
-        <p className="notice">{copy.checking}</p>
-      ) : null}
+      {state === "loading" ? <p className="notice">{copy.checking}</p> : null}
       {state === "pro" ? (
         <>
           <p className="muted">
@@ -210,14 +207,14 @@ export default function LicensePanel({
                             {formatMoney(
                               invoice.amountPaid,
                               invoice.currency || "eur",
-                              locale
+                              locale,
                             )}
                           </span>
                           <span className="muted">
                             {invoice.created
-                              ? new Date(
-                                  invoice.created * 1000
-                                ).toLocaleDateString(locale)
+                              ? new Date(invoice.created * 1000).toLocaleDateString(
+                                  locale,
+                                )
                               : ""}{" "}
                             · {invoiceStatusLabel(copy, invoice.status)}
                           </span>

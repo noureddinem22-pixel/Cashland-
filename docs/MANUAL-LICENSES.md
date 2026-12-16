@@ -95,6 +95,25 @@ MCowBQYDK2VwAyEA...
 - Copier la clé publique dans `vercel.json`, puis redéployer.
 - Sauvegarder la clé privée dans un gestionnaire de secrets ou un support hors
   ligne. `.secrets/` est ignoré par Git.
+- Vérifier que la paire correspond avant de vendre :
+
+```bash
+npm run license:doctor -- --private-key .secrets/manual-license-private.key
+```
+
+Sortie attendue :
+
+```text
+Private key: /…/.secrets/manual-license-private.key (not printed)
+Public key source: vercel.json
+Pair: MATCH
+Activation page: https://dahka-chatbot-repaired.vercel.app/pricing#license
+```
+
+Si la sortie affiche `PAIR_MISMATCH`, la clé privée ne correspond pas à
+`MANUAL_LICENSE_PUBLIC_KEY` : les clés émises seraient refusées par le site.
+Tournez la paire avant d'encaisser.
+
 - Pour tourner la clé : `npm run license:keygen -- --force`, remplacer la clé
   publique dans `vercel.json` et redéployer. Toutes les anciennes licences
   Ed25519 deviennent invalides.
@@ -113,10 +132,18 @@ Sortie :
 Plan: pro
 Expires: 2027-12-16T12:00:00.000Z
 License: DAHKA2-...
+Activate at: https://dahka-chatbot-repaired.vercel.app/pricing#license
 ```
 
-Envoyer la clé au client après réception du paiement. Le client la colle dans
-`/pricing`, section « J'ai déjà un abonnement ».
+La commande refuse d'afficher une clé Ed25519 si elle ne se vérifie pas avec
+`MANUAL_LICENSE_PUBLIC_KEY` (variable d'environnement ou `vercel.json`). Pour
+vérifier une autre clé publique, passez `--public-key <clé>`. Cela évite
+d'envoyer au client une clé que le site rejetterait.
+
+Envoyer la clé et le lien d'activation au client après réception du paiement.
+Le client la colle dans `/pricing`, section « J'ai déjà un abonnement ».
+En mode manuel, la carte Pro affiche d'abord le prix annuel, qui est la formule
+par défaut de la commande.
 
 Pour un accès de 30 jours :
 

@@ -9,11 +9,7 @@ import {
 import { POST } from "../app/api/events/route.js";
 
 const originalFetch = globalThis.fetch;
-const ENV_KEYS = [
-  "ANALYTICS_WEBHOOK_URL",
-  "ANALYTICS_WEBHOOK_TOKEN",
-  "ANALYTICS_LOG",
-];
+const ENV_KEYS = ["ANALYTICS_WEBHOOK_URL", "ANALYTICS_WEBHOOK_TOKEN", "ANALYTICS_LOG"];
 
 function reset() {
   globalThis.fetch = originalFetch;
@@ -33,8 +29,7 @@ function eventRequest(body, headers = {}) {
 test("analytics stays disabled without a valid https webhook", () => {
   assert.equal(getAnalyticsConfig({}).configured, false);
   assert.equal(
-    getAnalyticsConfig({ ANALYTICS_WEBHOOK_URL: "http://analytics.test" })
-      .configured,
+    getAnalyticsConfig({ ANALYTICS_WEBHOOK_URL: "http://analytics.test" }).configured,
     false,
   );
   assert.equal(
@@ -72,13 +67,10 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
     name: "limit_reached",
     props: { source: "worker" },
   });
-  assert.deepEqual(
-    sanitizeEvent("upgrade_nudge_shown", { page: "home", locale: "fr" }),
-    {
-      name: "upgrade_nudge_shown",
-      props: { page: "home", locale: "fr" },
-    },
-  );
+  assert.deepEqual(sanitizeEvent("upgrade_nudge_shown", { page: "home", locale: "fr" }), {
+    name: "upgrade_nudge_shown",
+    props: { page: "home", locale: "fr" },
+  });
   assert.deepEqual(sanitizeEvent("catalog_view", { locale: "fr", count: 3 }), {
     name: "catalog_view",
     props: { locale: "fr", count: 3 },
@@ -89,6 +81,7 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
       currency: "eur",
       billing_ready: false,
       checkout_available: false,
+      manual_available: true,
     }),
     {
       name: "pricing_view",
@@ -97,7 +90,19 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
         currency: "eur",
         billing_ready: false,
         checkout_available: false,
+        manual_available: true,
       },
+    },
+  );
+  assert.deepEqual(
+    sanitizeEvent("license_activated", {
+      plan: "pro",
+      interval: "manual",
+      license: "DAHKA2-secret",
+    }),
+    {
+      name: "license_activated",
+      props: { plan: "pro", interval: "manual" },
     },
   );
   assert.deepEqual(

@@ -16,6 +16,13 @@ export default defineConfig({
     url: "http://127.0.0.1:3100/",
     reuseExistingServer: !process.env.CI,
     timeout: 120000,
+    env: {
+      MANUAL_LICENSES: "true",
+      MANUAL_LICENSE_PUBLIC_KEY:
+        "MCowBQYDK2VwAyEAgl2lPdcYSfITZZHE2y4wQ286x3enswZdnQQPhxCuGfY",
+      BILLING_SALES_EMAIL: "sales@dahka.test",
+      BILLING_ENFORCEMENT: "true",
+    },
   },
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },

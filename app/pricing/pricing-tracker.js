@@ -9,6 +9,7 @@ export default function PricingTracker({
   checkoutStatus,
   billingReady,
   checkoutAvailable,
+  manualAvailable,
 }) {
   useEffect(() => {
     trackEvent("pricing_view", {
@@ -16,13 +17,21 @@ export default function PricingTracker({
       currency,
       billing_ready: Boolean(billingReady),
       checkout_available: Boolean(checkoutAvailable),
+      manual_available: Boolean(manualAvailable),
     });
     if (checkoutStatus === "success") {
       trackEvent("checkout_success", { locale, currency });
     } else if (checkoutStatus) {
       trackEvent("checkout_failed", { locale, currency, code: checkoutStatus });
     }
-  }, [locale, currency, checkoutStatus, billingReady, checkoutAvailable]);
+  }, [
+    locale,
+    currency,
+    checkoutStatus,
+    billingReady,
+    checkoutAvailable,
+    manualAvailable,
+  ]);
 
   return null;
 }

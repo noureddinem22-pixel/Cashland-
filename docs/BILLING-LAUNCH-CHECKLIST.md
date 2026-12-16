@@ -1,22 +1,26 @@
 # Billing launch checklist
 
 This checklist turns the current `billing:preflight` blockers into an ordered set of owner
-actions. It reflects the code on 2026-12-15; re-run the commands after each change.
+actions. It reflects the code on 2026-12-16; re-run the commands after each change.
 
-Current state (captured 2026-12-15):
+Current state (captured 2026-12-16, manual launch path):
 
 ```
 Billing provider: stripe
-Enforcement: off
+Enforcement: on
 Billing preflight: BLOCKED
-- BLOCKER BILLING_DISABLED
-- BLOCKER ENTITLEMENT_SECRET_MISSING
 - BLOCKER LEGAL_NOT_CONFIGURED
+- WARNING MANUAL_ONLY
+- WARNING MANUAL_KEY_ONLY
+- WARNING QUOTA_SOFT
 - WARNING USAGE_STORE_MISSING
-- WARNING SALES_EMAIL_MISSING
 - WARNING EMAILS_NOT_CONFIGURED
 - WARNING TAX_AUTOMATIC_DISABLED
 ```
+
+The only launch blocker is the owner's legal identity. The manual Pro order path,
+the soft free quota and the license activation panel are already live in
+production.
 
 ## 0. Two valid launch paths
 
@@ -26,8 +30,10 @@ Pick one:
   Polar), a webhook secret and `BILLING_COOKIE_SECRET`.
 - **Manual licenses** — `MANUAL_LICENSES=true` + either an Ed25519
   `MANUAL_LICENSE_PUBLIC_KEY` (recommended, no server secret) or
-  `BILLING_COOKIE_SECRET`, plus `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL`.
-  No provider calls.
+  `BILLING_COOKIE_SECRET`, plus an order channel: `MANUAL_ORDER_URL`,
+  `BILLING_SALES_EMAIL` (or the six `LEGAL_*` values, which supply
+  `LEGAL_CONTACT_EMAIL`), or `LEADS_WEBHOOK_URL` together with the six
+  `LEGAL_*` values. No provider calls.
 
 Missing both paths is a blocker. Provider and webhook blockers only apply when
 `BILLING_ENABLED=true`.
@@ -110,6 +116,7 @@ Ed25519, no server secret:
 ```bash
 npm run license:keygen
 # put the printed public key in vercel.json as MANUAL_LICENSE_PUBLIC_KEY
+npm run license:doctor -- --private-key .secrets/manual-license-private.key
 MANUAL_LICENSES=true
 BILLING_SALES_EMAIL=sales@<domain>      # or LEADS_WEBHOOK_URL
 ```
@@ -125,7 +132,8 @@ BILLING_SALES_EMAIL=sales@<domain>      # or LEADS_WEBHOOK_URL
 Issue a key after payment is collected:
 
 ```bash
-# Ed25519
+# Ed25519 (refuses to print a key that does not verify against MANUAL_LICENSE_PUBLIC_KEY)
+npm run license:doctor -- --private-key .secrets/manual-license-private.key
 npm run license:issue -- --private-key .secrets/manual-license-private.key --plan pro --days 365
 # HMAC
 BILLING_COOKIE_SECRET=<32+ chars> npm run license:issue -- --plan pro --days 365

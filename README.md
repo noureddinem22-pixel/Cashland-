@@ -149,6 +149,7 @@ Shopify `/products.json` feeds are normalized automatically; set
 | `npm run billing:preflight` | Block a launch until billing, legal and site URL are ready. |
 | `npm run stripe:setup` | Create the Stripe product and prices from the price book. |
 | `npm run license:issue` | Issue an offline Pro key after a manual payment. |
+| `npm run license:doctor` | Check that the offline private key matches the public key in `vercel.json`. |
 | `npm run revenue:model` | Print unit economics from the real price book. |
 | `npm run pricing:coverage` | Report which currencies have a provider price/product ID. |
 | `npm run revenue:readiness` | Audit the revenue stack and the fastest path to the first euro. |

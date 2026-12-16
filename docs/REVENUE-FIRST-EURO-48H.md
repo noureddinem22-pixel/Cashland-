@@ -93,6 +93,8 @@ ligne) :
 npm run license:keygen
 # copier la clé publique affichée dans vercel.json → MANUAL_LICENSE_PUBLIC_KEY
 # sauvegarder .secrets/manual-license-private.key dans un gestionnaire de secrets
+# vérifier que la clé privée correspond à la clé publique déployée
+npm run license:doctor -- --private-key .secrets/manual-license-private.key
 ```
 
 ## T+30 → T+60 min — Activer le chemin manuel
@@ -123,11 +125,12 @@ Redéployez pour que Vercel prenne les variables (merge sur `main`, ou
 
 ## T+60 → T+90 min — Portes de vérification
 
-Aucune vente avant que ces quatre commandes passent :
+Aucune vente avant que ces cinq commandes passent :
 
 ```bash
 npm run check:env                 # doit accepter les 6 LEGAL_*
 npm run billing:preflight         # doit afficher MANUAL_ONLY, 0 blocker
+npm run license:doctor -- --private-key .secrets/manual-license-private.key  # Pair: MATCH
 npm run revenue:readiness         # "Manual license ready: YES"
 curl -s -o /dev/null -w '%{http_code}\n' https://<domaine>/confidentialite  # 200
 ```
@@ -143,6 +146,7 @@ Le paiement se fait hors plateforme (virement, Wise, PayPal), puis vous émettez
 la clé :
 
 ```bash
+npm run license:doctor -- --private-key .secrets/manual-license-private.key
 npm run license:issue -- \
   --private-key .secrets/manual-license-private.key \
   --plan pro --days 365
@@ -154,13 +158,18 @@ Sortie attendue :
 Plan: pro
 Expires: 2027-12-16T...
 License: DAHKA2-...
+Activate at: https://dahka-chatbot-repaired.vercel.app/pricing#license
 ```
 
-Envoyez la clé au client ; il la colle sur `/pricing` (panneau licence) et
-`/api/billing/activate` la revérifie avant d'accorder l'accès. Sans
-`DATABASE_URL`, la vente n'est pas inscrite au journal de facturation : pour
-tenir une comptabilité, ajoutez `--invoice --amount <centimes> --email <client>`
-avec `DATABASE_URL` configuré, puis exportez avec `npm run accounting:export`.
+`license:issue` refuse d'afficher une clé Ed25519 qui ne se vérifie pas avec
+`MANUAL_LICENSE_PUBLIC_KEY` : une clé émise est donc utilisable sur le site.
+Envoyez la clé et le lien d'activation au client ; il la colle sur `/pricing`
+(panneau licence) et `/api/billing/activate` la revérifie avant d'accorder
+l'accès. En mode manuel, la carte Pro affiche d'abord le prix annuel, la formule
+par défaut de la commande. Sans `DATABASE_URL`, la vente n'est pas inscrite au
+journal de facturation : pour tenir une comptabilité, ajoutez
+`--invoice --amount <centimes> --email <client>` avec `DATABASE_URL` configuré,
+puis exportez avec `npm run accounting:export`.
 
 Deux règles à ne jamais oublier :
 

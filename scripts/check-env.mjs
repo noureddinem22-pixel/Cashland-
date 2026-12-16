@@ -137,7 +137,7 @@ if (env.MANUAL_LICENSES === "true" && !billingEnabled) {
   }
   if (env.BILLING_ENFORCEMENT === "true" && !secretOk) {
     notes.push(
-      "Manual licenses verify with a public key, but the free quota and Pro cap need BILLING_COOKIE_SECRET.",
+      "The free quota uses a public fallback cookie; set BILLING_COOKIE_SECRET to make it tamper-resistant.",
     );
   }
   if (

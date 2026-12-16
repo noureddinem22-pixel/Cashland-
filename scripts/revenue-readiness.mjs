@@ -43,6 +43,13 @@ console.log(
 );
 console.log(`  Affiliate feed: ${yes(r.affiliate.feedConfigured)}`);
 
+console.log("\nConversion funnel");
+console.log(
+  r.funnel.enforcement
+    ? `  Free quota + upgrade prompt: ON (${r.funnel.freeDailyMessages}/day)`
+    : "  Free quota + upgrade prompt: OFF — no visitor ever hits the limit, so no visitor sees Pro",
+);
+
 console.log("\nFastest path to the first euro");
 if (r.fastestPath.path === "manual") {
   console.log(

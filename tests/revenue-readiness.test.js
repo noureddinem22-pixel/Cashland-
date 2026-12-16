@@ -13,7 +13,7 @@ test("empty env: manual setup is the fastest path with 3 steps", () => {
   assert.deepEqual(r.fastestPath.steps, [
     "MANUAL_LICENSES=true",
     "BILLING_COOKIE_SECRET=<32+ chars> or MANUAL_LICENSE_PUBLIC_KEY=<ed25519 public key>",
-    "BILLING_SALES_EMAIL=<sales address>",
+    "MANUAL_ORDER_URL=<https checkout> or BILLING_SALES_EMAIL=<sales address> or LEADS_WEBHOOK_URL with the six LEGAL_* values",
   ]);
   assert.equal(r.legal.ready, false);
   assert.equal(r.legal.present, 0);
@@ -100,4 +100,34 @@ test("polar uses POLAR_ACCESS_TOKEN for checkout readiness", () => {
   });
   assert.equal(r.provider, "polar");
   assert.equal(r.payment.checkoutReady, true);
+});
+
+test("a manual order URL is a channel without a sales e-mail", () => {
+  const r = revenueReadiness({
+    env: {
+      MANUAL_LICENSES: "true",
+      BILLING_COOKIE_SECRET: SECRET,
+      MANUAL_ORDER_URL: "https://pay.example.com/dahka-pro",
+    },
+    currencies: ["eur"],
+  });
+  assert.equal(r.payment.manualReady, true);
+  assert.equal(r.fastestPath.path, "manual");
+});
+
+test("the funnel state is reported, and off by default", () => {
+  const off = revenueReadiness({ env: {}, currencies: ["eur"] });
+  assert.equal(off.funnel.enforcement, false);
+  assert.equal(off.funnel.freeDailyMessages, 5);
+
+  const on = revenueReadiness({
+    env: {
+      MANUAL_LICENSES: "true",
+      BILLING_COOKIE_SECRET: SECRET,
+      BILLING_SALES_EMAIL: "sales@example.com",
+      BILLING_ENFORCEMENT: "true",
+    },
+    currencies: ["eur"],
+  });
+  assert.equal(on.funnel.enforcement, true);
 });

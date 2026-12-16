@@ -87,7 +87,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   and missing sales e-mail. `BILLING_TRIAL_DAYS` is sent to both
   Stripe (`trial_period_days`) and Polar (`trial_interval` in days).
 - `/api/events` accepts only same-origin, allowlisted funnel events and strips
-  PII-like props. Without `ANALYTICS_WEBHOOK_URL` it is a no-op, never an error.
+  PII-like props. Without `ANALYTICS_WEBHOOK_URL` it never errors;
+  `ANALYTICS_LOG=true` prints the sanitized event to the platform logs so the
+  funnel can still be read in the Vercel dashboard.
 - Acquisition pages live under `app/(marketing)/` and share
   `app/marketing-page.js`; their copy is in `lib/i18n/messages.js` under
   `marketing`, with `fr`/`en` parity enforced by `tests/marketing.test.js`.

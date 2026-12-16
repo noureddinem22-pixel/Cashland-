@@ -3,6 +3,7 @@
   "env": {
     "MANUAL_LICENSES": "true",
     "BILLING_SALES_EMAIL": "noureddinem22@gmail.com",
+    "ANALYTICS_LOG": "true",
     "BILLING_SITE_URL": "https://dahka-chatbot-repaired.vercel.app",
     "MANUAL_LICENSE_PUBLIC_KEY": "MCowBQYDK2VwAyEAgl2lPdcYSfITZZHE2y4wQ286x3enswZdnQQPhxCuGfY"
   }

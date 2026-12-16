@@ -9,7 +9,11 @@ import {
 import { POST } from "../app/api/events/route.js";
 
 const originalFetch = globalThis.fetch;
-const ENV_KEYS = ["ANALYTICS_WEBHOOK_URL", "ANALYTICS_WEBHOOK_TOKEN"];
+const ENV_KEYS = [
+  "ANALYTICS_WEBHOOK_URL",
+  "ANALYTICS_WEBHOOK_TOKEN",
+  "ANALYTICS_LOG",
+];
 
 function reset() {
   globalThis.fetch = originalFetch;
@@ -68,6 +72,13 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
     name: "limit_reached",
     props: { source: "worker" },
   });
+  assert.deepEqual(
+    sanitizeEvent("upgrade_nudge_shown", { page: "home", locale: "fr" }),
+    {
+      name: "upgrade_nudge_shown",
+      props: { page: "home", locale: "fr" },
+    },
+  );
   assert.deepEqual(sanitizeEvent("catalog_view", { locale: "fr", count: 3 }), {
     name: "catalog_view",
     props: { locale: "fr", count: 3 },
@@ -120,13 +131,33 @@ test("forwardAnalyticsEvent is a no-op when unconfigured", async () => {
     called = true;
     return Response.json({ ok: true });
   };
+  const lines = [];
   const result = await forwardAnalyticsEvent({
     name: "pricing_view",
     props: { locale: "fr" },
+    log: (...args) => lines.push(args.join(" ")),
   });
   assert.equal(result.recorded, false);
   assert.equal(result.reason, "not_configured");
   assert.equal(called, false);
+  assert.equal(lines.length, 0);
+});
+
+test("ANALYTICS_LOG prints sanitized events without a webhook", async () => {
+  const lines = [];
+  const result = await forwardAnalyticsEvent({
+    name: "upgrade_nudge_shown",
+    props: { page: "home", locale: "fr", email: "user@example.com" },
+    path: "/",
+    env: { ANALYTICS_LOG: "true" },
+    log: (...args) => lines.push(args.join(" ")),
+  });
+  assert.equal(result.recorded, false);
+  assert.equal(result.reason, "not_configured");
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /upgrade_nudge_shown/);
+  assert.match(lines[0], /"page":"home"/);
+  assert.doesNotMatch(lines[0], /user@example\.com/);
 });
 
 test("forwardAnalyticsEvent posts a sanitized payload with auth", async () => {

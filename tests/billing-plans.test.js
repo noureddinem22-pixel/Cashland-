@@ -24,13 +24,22 @@ test("paid plans expose their features and limits", () => {
   assert.equal(hasPlanFeature("free", "chat"), true);
   assert.equal(hasPlanFeature("free", "api"), false);
   assert.equal(hasPlanFeature("pro", "proModels"), true);
-  assert.equal(hasPlanFeature("business", "api"), true);
-  assert.equal(hasPlanFeature("enterprise", "sso"), true);
+  assert.equal(hasPlanFeature("business", "api"), false);
+  assert.equal(hasPlanFeature("enterprise", "sso"), false);
   assert.equal(planLimits("pro").dailyMessages, 100);
   assert.equal(planLimits("business").seats, 5);
   assert.equal(planLimits("enterprise").dailyMessages, null);
   assert.equal(isPaidPlan("pro"), true);
   assert.equal(isPaidPlan("free"), false);
+});
+
+test("no plan promises a capability the product does not ship", () => {
+  // There is no customer-facing API and no SSO. Granting either would turn a
+  // paid entitlement into a promise the product cannot keep.
+  for (const plan of publicPlans()) {
+    assert.equal(plan.features.api, false, `${plan.id} promises an API`);
+    assert.equal(plan.features.sso, false, `${plan.id} promises SSO`);
+  }
 });
 
 test("features and limits are defensive copies", () => {

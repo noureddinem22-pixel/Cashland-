@@ -11,6 +11,11 @@ import {
   getEntitlement,
 } from "../../../../lib/billing/entitlement.js";
 import { deriveEntitlement } from "../../../../lib/billing/lifecycle.js";
+import {
+  manualEntitlement,
+  manualLicenseCookie,
+  readManualLicense,
+} from "../../../../lib/billing/manual-session.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonOk } from "../../../../lib/http.js";
 
@@ -54,6 +59,32 @@ export function createBillingStatusHandler({
 } = {}) {
   return async function GET(request) {
     const config = getBillingConfig(env);
+    const manual = readManualLicense(request, config);
+
+    if (manual) {
+      const manualAccess = manualEntitlement(manual, config);
+      const response = jsonOk({
+        plan: manualAccess.plan,
+        status: manualAccess.status,
+        currentPeriodEnd: manualAccess.currentPeriodEnd,
+        trialEnd: manualAccess.trialEnd,
+        graceUntil: manualAccess.graceUntil,
+        cancelAtPeriodEnd: manualAccess.cancelAtPeriodEnd,
+        interval: manualAccess.interval,
+        currency: manualAccess.currency,
+        country: manualAccess.country,
+        seats: manualAccess.seats,
+        features: manualAccess.features,
+        limits: manualAccess.limits,
+        source: "manual",
+      });
+      response.headers.append(
+        "Set-Cookie",
+        manualLicenseCookie(manual.token, manual.expiresAt)
+      );
+      return response;
+    }
+
     const entitlement = getEntitlement(request, config.entitlementSecret);
 
     if (entitlement?.subscriptionId?.startsWith("manual:")) {

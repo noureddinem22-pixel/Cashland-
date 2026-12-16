@@ -64,7 +64,8 @@ The app runs on http://localhost:3000.
 | `POLAR_PRODUCT_PRO_YEARLY_<CUR>`  | For that currency | Local-currency Polar product ID.                          |
 | `POLAR_API_BASE`           | No              | Polar API base (default `https://api.polar.sh`; use sandbox).   |
 | `POLAR_WEBHOOK_SECRET`     | When Polar webhooks on | `whsec_...` secret for `/api/billing/webhook`.           |
-| `BILLING_COOKIE_SECRET`    | When billing on | 32+ character HMAC secret for entitlements, quota and licenses. |
+| `BILLING_COOKIE_SECRET`    | When billing on | 32+ character HMAC secret for entitlements, quota and legacy manual keys. |
+| `MANUAL_LICENSE_PUBLIC_KEY`| No              | Ed25519 public key that verifies offline manual licenses without a server secret. |
 | `BILLING_CURRENCY`         | No              | Default ISO currency (default `eur`).                           |
 | `BILLING_DEFAULT_COUNTRY`  | No              | Country fallback (default `FR`).                                |
 | `BILLING_DEFAULT_LOCALE`   | No              | Locale fallback when `Accept-Language` is absent (`fr`, `en` or `ar`; default `fr-FR`). |

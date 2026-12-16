@@ -23,14 +23,15 @@ conversions. The annual plan is 10 months for 12 — the primary cash lever.
 ## 1. Lever #1 — sell Pro with a manual license NOW (TESTED)
 
 This is the only revenue path that works **without** a payment provider. It was verified
-end-to-end on 2026-12-15: issue → valid, expired rejected, wrong secret rejected, and
-`/api/billing/activate` accepts `manual:` keys.
+end-to-end on 2026-12-16 with Ed25519 keys: issue → valid, expired rejected, tampered
+rejected, activation and `/api/billing/status` grant Pro without a server secret.
 
 Setup (owner, once):
 
 ```bash
+npm run license:keygen                       # keep .secrets/manual-license-private.key offline
+# put the printed public key in vercel.json as MANUAL_LICENSE_PUBLIC_KEY
 MANUAL_LICENSES=true
-BILLING_COOKIE_SECRET=<32+ random chars>     # openssl rand -hex 32
 BILLING_SALES_EMAIL=sales@<domain>           # or LEADS_WEBHOOK_URL
 ```
 
@@ -38,13 +39,17 @@ Sell:
 
 ```bash
 # after collecting payment (bank transfer, mobile money, PayPal, etc.)
-npm run license:issue -- --plan pro --days 365
-# send the printed DAHKA-… key; the customer pastes it on /pricing (license panel)
+npm run license:issue -- \
+  --private-key .secrets/manual-license-private.key \
+  --plan pro --days 365
+# send the printed DAHKA2-… key; the customer pastes it on /pricing (license panel)
 ```
 
 Why it matters: it turns the product into revenue today, validates willingness to pay,
-and needs no Stripe/Polar account. Limits: manual keys are not individually revocable,
-not renewable, and rotating the secret invalidates them (see `docs/MANUAL-LICENSES.md`).
+and needs no Stripe/Polar account and no shared server secret. Limits: manual keys are
+not individually revocable, not renewable, and rotating the Ed25519 pair invalidates them
+(see `docs/MANUAL-LICENSES.md`). `BILLING_COOKIE_SECRET` remains optional and only adds
+the free quota and Pro daily cap; the Worker limiter is always the hard limit.
 
 ## 2. Lever #2 — open online checkout via Polar (PREPARED → BLOCKED on account)
 

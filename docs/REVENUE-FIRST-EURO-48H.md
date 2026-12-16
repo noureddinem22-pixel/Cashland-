@@ -1,62 +1,75 @@
 # Premier euro en 48 heures — runbook d'exécution
 
 Objectif : encaisser la première vente du chatbot DAHKA sans attendre un compte
-marchand. Ce runbook ne dépend que de trois choses que vous seul pouvez fournir :
-votre identité légale, une adresse de vente et 32 caractères aléatoires.
+marchand. Ce runbook ne dépend que de deux choses que vous seul pouvez fournir :
+votre identité légale et une adresse de vente. Aucun secret serveur n'est
+nécessaire : les licences sont vérifiées avec une clé publique Ed25519.
 
-État mesuré le 2026-12-15 sur `main` (`e190526`) :
+État mesuré le 2026-12-16 sur `main` :
 
 | Contrôle | Résultat |
 | --- | --- |
-| `npm test` | 530 tests, 528 pass, 0 fail, 2 skip (PostgreSQL absent) |
+| `npm test` | 541 tests, 539 pass, 0 fail, 2 skip (PostgreSQL absent) |
 | `npm run lint` | propre |
 | `npm run build` | succès |
 | `npm run verify:prod -- --chat` | 17/17 sur `dahka-chatbot-repaired.vercel.app` |
-| Chemin licence manuelle | validé de bout en bout (clé, mauvais secret, altération, expiration) |
-| `npm run billing:preflight` | BLOCKED (4 blockers, tous côté propriétaire) |
+| Chemin licence manuelle | validé de bout en bout (Ed25519, activation, statut, altération, expiration) |
+| `npm run billing:preflight` | READY avec les valeurs légales ; BLOCKED tant qu'elles manquent |
 
 Rien dans ce runbook n'est une prévision de revenu. Ce sont des actions et des
 portes de vérification.
 
 ---
 
-## T+0 → T+30 min — Identité légale et secret
+## T+0 → T+30 min — Identité légale et clé Ed25519
 
 Les six valeurs `LEGAL_*` sont obligatoires. Tant qu'elles manquent :
 `/confidentialite`, `/cgv` et `/mentions-legales` renvoient 404, le formulaire de
 leads reste inactif, et vendre serait illégal.
 
-```bash
-# À renseigner dans Vercel → Settings → Environment Variables (Production)
-LEGAL_ENTITY_NAME=<raison sociale exacte>
-LEGAL_ENTITY_ADDRESS=<adresse d'immatriculation complète>
-LEGAL_CONTACT_EMAIL=<adresse de contact légale>
-LEGAL_PUBLICATION_DIRECTOR=<nom du directeur de publication>
-LEGAL_HOST_NAME=Vercel Inc.
-LEGAL_HOST_ADDRESS=440 N Barranca Ave #4133, Covina, CA 91723, USA
+Renseignez-les dans `vercel.json` (versionné, non secret) ou dans Vercel →
+Settings → Environment Variables. `LEGAL_HOST_NAME` et `LEGAL_HOST_ADDRESS`
+sont déjà dans `vercel.json`.
+
+```json
+{
+  "env": {
+    "LEGAL_ENTITY_NAME": "<raison sociale exacte>",
+    "LEGAL_ENTITY_ADDRESS": "<adresse d'immatriculation complète>",
+    "LEGAL_CONTACT_EMAIL": "<adresse de contact légale>",
+    "LEGAL_PUBLICATION_DIRECTOR": "<nom du directeur de publication>",
+    "BILLING_SALES_EMAIL": "<adresse de vente>"
+  }
+}
 ```
 
 Optionnel mais attendu pour une vente B2B en France : `LEGAL_ENTITY_FORM`,
 `LEGAL_SIRET`, `LEGAL_VAT`, `LEGAL_COUNTRY`, `LEGAL_UPDATED_AT`.
 
-Générez le secret d'entitlement (une seule fois, puis conservez-le) :
+Générez la paire Ed25519 (une seule fois, puis conservez la clé privée hors
+ligne) :
 
 ```bash
-node -e 'console.log(require("node:crypto").randomBytes(32).toString("base64url"))'
+npm run license:keygen
+# copier la clé publique affichée dans vercel.json → MANUAL_LICENSE_PUBLIC_KEY
+# sauvegarder .secrets/manual-license-private.key dans un gestionnaire de secrets
 ```
 
 ## T+30 → T+60 min — Activer le chemin manuel
 
 ```bash
 MANUAL_LICENSES=true
-BILLING_COOKIE_SECRET=<les 32+ caractères générés ci-dessus>
+MANUAL_LICENSE_PUBLIC_KEY=<clé publique affichée par license:keygen>
 BILLING_SALES_EMAIL=<adresse de vente>
-BILLING_ENFORCEMENT=true
-SITE_URL=https://dahka-chatbot-repaired.vercel.app
+BILLING_SITE_URL=https://dahka-chatbot-repaired.vercel.app
 ```
 
 `BILLING_ENABLED` reste à `false` : le chemin manuel ne fait aucun appel
 prestataire et n'a besoin d'aucune clé Stripe ou Polar.
+
+`BILLING_ENFORCEMENT=true` n'est utile que si `BILLING_COOKIE_SECRET` est aussi
+configuré. Sans ce secret, le quota gratuit et le plafond Pro restent inactifs ;
+le limiteur du Worker est la limite dure.
 
 Redéployez pour que Vercel prenne les variables (merge sur `main`, ou
 `vercel --prod`). Les variables d'environnement ne sont pas lues à chaud.
@@ -83,15 +96,17 @@ Le paiement se fait hors plateforme (virement, Wise, PayPal), puis vous émettez
 la clé :
 
 ```bash
-BILLING_COOKIE_SECRET=<secret> npm run license:issue -- --plan pro --days 365
+npm run license:issue -- \
+  --private-key .secrets/manual-license-private.key \
+  --plan pro --days 365
 ```
 
 Sortie attendue :
 
 ```
 Plan: pro
-Expires: 2027-12-15T...
-License: DAHKA-...
+Expires: 2027-12-16T...
+License: DAHKA2-...
 ```
 
 Envoyez la clé au client ; il la colle sur `/pricing` (panneau licence) et
@@ -103,8 +118,11 @@ avec `DATABASE_URL` configuré, puis exportez avec `npm run accounting:export`.
 Deux règles à ne jamais oublier :
 
 - La clé est un jeton porteur. Ne la publiez pas, ne la loguez pas.
-- Faire tourner `BILLING_COOKIE_SECRET` invalide toutes les clés et tous les
-  cookies d'entitlement déjà émis.
+- La clé privée Ed25519 ne doit jamais être commitée ni stockée dans Vercel.
+  Pour révoquer toutes les licences, tournez la paire et remplacez la clé
+  publique dans `vercel.json`.
+- `BILLING_COOKIE_SECRET` ne concerne que le quota gratuit, le plafond Pro et
+  les anciennes clés HMAC.
 
 ## T+24 → T+48 h — Automatiser avec Polar
 

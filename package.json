@@ -23,6 +23,7 @@
     "billing:preflight": "node scripts/billing-preflight.mjs",
     "stripe:setup": "node scripts/stripe-setup.mjs",
     "license:issue": "node scripts/issue-license.mjs",
+    "license:keygen": "node scripts/issue-license.mjs --keygen",
     "accounting:export": "node scripts/accounting-export.mjs",
     "revenue:model": "node scripts/revenue-model.mjs",
     "pricing:coverage": "node scripts/pricing-coverage.mjs",

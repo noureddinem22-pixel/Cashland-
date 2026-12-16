@@ -3,7 +3,7 @@ import { getWorkerConfig, LIMITS } from "../../../lib/config.js";
 import { jsonError, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 import { getBillingConfig } from "../../../lib/billing/config.js";
-import { getEntitlement } from "../../../lib/billing/entitlement.js";
+import { resolveEntitlement } from "../../../lib/billing/manual-session.js";
 import {
   consumeQuota,
   nextUtcMidnight,
@@ -100,7 +100,7 @@ export async function POST(request) {
   const billing = getBillingConfig();
   let quota = null;
   if (billing.enforcement) {
-    const entitlement = getEntitlement(request, billing.entitlementSecret);
+    const entitlement = resolveEntitlement(request, billing);
     if (!entitlement || entitlement.plan === "free") {
       const result = consumeQuota(
         readQuota(request, billing.entitlementSecret),

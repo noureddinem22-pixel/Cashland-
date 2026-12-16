@@ -1,6 +1,12 @@
 #!/usr/bin/env node
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { issueManualLicense } from "../lib/billing/manual-license.js";
+import {
+  generateManualKeyPair,
+  issueManualLicenseV2,
+} from "../lib/billing/manual-license-v2.js";
 
 const { values } = parseArgs({
   options: {
@@ -11,12 +17,42 @@ const { values } = parseArgs({
     amount: { type: "string" },
     currency: { type: "string", default: "eur" },
     email: { type: "string" },
+    keygen: { type: "boolean", default: false },
+    "private-key": { type: "string" },
+    "public-key-out": { type: "string" },
+    force: { type: "boolean", default: false },
   },
 });
 
+if (values.keygen) {
+  const target = resolve(values["private-key"] || ".secrets/manual-license-private.key");
+  if (existsSync(target) && !values.force) {
+    console.error(
+      `${target} already exists. Move it to a safe place or pass --force to rotate.`,
+    );
+    process.exit(1);
+  }
+  const pair = generateManualKeyPair();
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, pair.privateKey + "\n", { mode: 0o600 });
+  if (values["public-key-out"]) {
+    writeFileSync(resolve(values["public-key-out"]), pair.publicKey + "\n");
+  }
+  console.log(`Private key: ${target}`);
+  console.log("Keep this file offline. It can issue licenses; never commit it.");
+  console.log("Public key for vercel.json / MANUAL_LICENSE_PUBLIC_KEY:");
+  console.log(pair.publicKey);
+  process.exit(0);
+}
+
+const privateKey = values["private-key"]
+  ? readFileSync(resolve(values["private-key"]), "utf8").trim()
+  : "";
 const secret = process.env.BILLING_COOKIE_SECRET?.trim() || "";
-if (secret.length < 32) {
-  console.error("BILLING_COOKIE_SECRET must be set to at least 32 characters.");
+if (!privateKey && secret.length < 32) {
+  console.error(
+    "Set --private-key <file> (Ed25519) or BILLING_COOKIE_SECRET (32+ characters).",
+  );
   process.exit(1);
 }
 
@@ -37,12 +73,19 @@ if (values.invoice) {
 }
 
 try {
-  const issued = issueManualLicense({
-    plan: values.plan,
-    days: Number(values.days),
-    secret,
-    nonce: values.nonce,
-  });
+  const issued = privateKey
+    ? issueManualLicenseV2({
+        plan: values.plan,
+        days: Number(values.days),
+        privateKey,
+        nonce: values.nonce,
+      })
+    : issueManualLicense({
+        plan: values.plan,
+        days: Number(values.days),
+        secret,
+        nonce: values.nonce,
+      });
 
   if (values.invoice) {
     const { getAccountsPool } = await import("../lib/accounts/db.js");

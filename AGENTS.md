@@ -133,12 +133,19 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   independently. Never gate both buttons on
   `monthly.checkoutAvailable && yearly.checkoutAvailable`: a missing annual price
   must not hide a working monthly checkout.
-- `MANUAL_LICENSES=true` plus a 32+ char `BILLING_COOKIE_SECRET` and either
-  `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL` is a valid launch path without
-  Stripe/Polar. `billing:preflight` passes with `MANUAL_ONLY`; missing both
-  order paths is a blocker. The Pro order form uses `/api/leads` with plan
+- `MANUAL_LICENSES=true` plus either an Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`
+  (recommended, no server secret) or a 32+ char `BILLING_COOKIE_SECRET`, and
+  either `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL`, is a valid launch path
+  without Stripe/Polar. `billing:preflight` passes with `MANUAL_ONLY`; missing
+  both order paths is a blocker. The Pro order form uses `/api/leads` with plan
   `pro` when leads and legal are configured, else a `mailto:` fallback.
   Provider and webhook blockers apply only when `BILLING_ENABLED=true`.
+- `vercel.json` `env` is the tracked non-secret launch config: site URL,
+  `MANUAL_LICENSES`, the Ed25519 public key and hosting legal values. Fill the
+  owner legal identity and sales e-mail there; no dashboard secret is needed to
+  verify manual keys.
+- Without `BILLING_COOKIE_SECRET`, `BILLING_ENFORCEMENT` stays off even when
+  manual licenses are ready. The Worker limiter remains the hard limit.
 - The annual discount only compares amounts in the same charge currency. Use
   `annualSavingPercent` from `lib/billing/pricing.js`, never an inline division.
   In manual-only mode, show the annual catalog price and savings too; do not
@@ -342,10 +349,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Users paste it on another device; `/api/billing/activate` re-checks the provider
   before granting access. Treat the key as a bearer token and never post it publicly.
 - `MANUAL_LICENSES=true` adds an offline key path for manual sales: the owner
-  collects payment, runs `npm run license:issue`, and sends the key. Manual keys
-  are HMAC-signed with `BILLING_COOKIE_SECRET`, carry an expiry, and never call
-  the provider. They are not renewable, refundable or revocable individually;
-  rotating the secret invalidates every manual key and entitlement cookie. See
+  collects payment, runs `npm run license:issue`, and sends the key. Ed25519
+  keys (`DAHKA2-...`) are verified with `MANUAL_LICENSE_PUBLIC_KEY`; the private
+  key stays offline (`npm run license:keygen`). HMAC keys (`DAHKA-...`) still
+  use `BILLING_COOKIE_SECRET`. Both carry an expiry and never call the provider.
+  They are not renewable, refundable or revocable individually; rotating the
+  Ed25519 pair or the HMAC secret invalidates every matching key. See
   `docs/MANUAL-LICENSES.md`.
 - Pro users manage or cancel through the provider portal (`/api/billing/portal`),
   which needs `customerId` in the entitlement. Enable the portal in the provider

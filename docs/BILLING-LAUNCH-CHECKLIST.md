@@ -24,8 +24,10 @@ Pick one:
 
 - **Online checkout** — `BILLING_ENABLED=true` plus a fully configured provider (Stripe or
   Polar), a webhook secret and `BILLING_COOKIE_SECRET`.
-- **Manual licenses** — `MANUAL_LICENSES=true` + `BILLING_COOKIE_SECRET` + either
-  `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL`. No provider calls.
+- **Manual licenses** — `MANUAL_LICENSES=true` + either an Ed25519
+  `MANUAL_LICENSE_PUBLIC_KEY` (recommended, no server secret) or
+  `BILLING_COOKIE_SECRET`, plus `BILLING_SALES_EMAIL` or `LEADS_WEBHOOK_URL`.
+  No provider calls.
 
 Missing both paths is a blocker. Provider and webhook blockers only apply when
 `BILLING_ENABLED=true`.
@@ -49,15 +51,27 @@ Optional: `LEGAL_ENTITY_FORM`, `LEGAL_SIRET`, `LEGAL_VAT`, `LEGAL_UPDATED_AT`,
 Until these are set, `/confidentialite` and the other legal pages return 404 and the lead
 form stays inactive. Do not collect leads before this is done.
 
-## 2. Entitlement secret (blocks every path)
+## 2. Entitlement secret or Ed25519 public key
+
+Online checkout always needs `BILLING_COOKIE_SECRET`:
 
 ```bash
 # 32+ random characters, stored as a deployment secret, never committed
 openssl rand -hex 32
 ```
 
-Set as `BILLING_COOKIE_SECRET`. Rotating it invalidates every manual key and entitlement
-cookie.
+Manual licenses have two options:
+
+- **Ed25519 (recommended)** — `npm run license:keygen`, keep the private key
+  offline and set the printed public key as `MANUAL_LICENSE_PUBLIC_KEY` in
+  `vercel.json`. No server secret is needed to activate or verify a key.
+- **HMAC** — set the same `BILLING_COOKIE_SECRET` on the server and on the
+  issuing machine.
+
+`BILLING_COOKIE_SECRET` is still required for the free quota and Pro daily cap.
+Without it, `BILLING_ENFORCEMENT` stays off and the Worker limiter is the hard
+limit. Rotating an Ed25519 pair invalidates every Ed25519 license; rotating the
+HMAC secret invalidates every HMAC license and entitlement cookie.
 
 ## 3. Choose and configure the order path
 
@@ -89,13 +103,31 @@ npm run billing:preflight -- --check-provider
 
 ### Option C — Manual licenses
 
+Ed25519, no server secret:
+
+```bash
+npm run license:keygen
+# put the printed public key in vercel.json as MANUAL_LICENSE_PUBLIC_KEY
+MANUAL_LICENSES=true
+BILLING_SALES_EMAIL=sales@<domain>      # or LEADS_WEBHOOK_URL
+```
+
+HMAC fallback:
+
 ```bash
 MANUAL_LICENSES=true
 BILLING_COOKIE_SECRET=<32+ chars>
 BILLING_SALES_EMAIL=sales@<domain>      # or LEADS_WEBHOOK_URL
 ```
 
-Issue a key with `npm run license:issue` after payment is collected.
+Issue a key after payment is collected:
+
+```bash
+# Ed25519
+npm run license:issue -- --private-key .secrets/manual-license-private.key --plan pro --days 365
+# HMAC
+BILLING_COOKIE_SECRET=<32+ chars> npm run license:issue -- --plan pro --days 365
+```
 
 ## 4. Recommended (warnings, not blockers)
 

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { generateManualKeyPair } from "../lib/billing/manual-license-v2.js";
 import { revenueReadiness } from "../lib/revenue/readiness.js";
 
 const SECRET = "s".repeat(40);
@@ -11,7 +12,7 @@ test("empty env: manual setup is the fastest path with 3 steps", () => {
   assert.equal(r.fastestPath.path, "manual-setup");
   assert.deepEqual(r.fastestPath.steps, [
     "MANUAL_LICENSES=true",
-    "BILLING_COOKIE_SECRET=<32+ chars>",
+    "BILLING_COOKIE_SECRET=<32+ chars> or MANUAL_LICENSE_PUBLIC_KEY=<ed25519 public key>",
     "BILLING_SALES_EMAIL=<sales address>",
   ]);
   assert.equal(r.legal.ready, false);
@@ -28,6 +29,23 @@ test("manual configured: fastest path is manual with no steps", () => {
     currencies: ["eur"],
   });
   assert.equal(r.payment.manualReady, true);
+  assert.equal(r.fastestPath.path, "manual");
+  assert.deepEqual(r.fastestPath.steps, []);
+});
+
+test("a public key makes manual setup ready without a secret", () => {
+  const pair = generateManualKeyPair();
+  const r = revenueReadiness({
+    env: {
+      MANUAL_LICENSES: "true",
+      MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
+      BILLING_SALES_EMAIL: "sales@example.com",
+    },
+    currencies: ["eur"],
+  });
+  assert.equal(r.payment.manualReady, true);
+  assert.equal(r.payment.publicKeyOk, true);
+  assert.equal(r.payment.secretOk, false);
   assert.equal(r.fastestPath.path, "manual");
   assert.deepEqual(r.fastestPath.steps, []);
 });

@@ -80,7 +80,7 @@ export default function LicensePanel({
       setState("pro");
       setInput("");
       setMessage(copy.activated);
-      await loadLicense();
+      if (showKeyEnabled) await loadLicense();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : copy.activationFailed);
     } finally {

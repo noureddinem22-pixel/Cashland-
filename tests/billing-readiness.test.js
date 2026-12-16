@@ -1,6 +1,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { getBillingConfig } from "../lib/billing/config.js";
+import { generateManualKeyPair } from "../lib/billing/manual-license-v2.js";
 import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
 
 const ENV_KEYS = [
@@ -9,6 +10,7 @@ const ENV_KEYS = [
   "BILLING_PROVIDER",
   "BILLING_COOKIE_SECRET",
   "MANUAL_LICENSES",
+  "MANUAL_LICENSE_PUBLIC_KEY",
   "BILLING_SITE_URL",
   "BILLING_SALES_EMAIL",
   "BILLING_TRIAL_DAYS",
@@ -109,6 +111,30 @@ test("manual licenses alone are a valid launch path", () => {
   assert.equal(report.ok, true);
   assert.deepEqual(report.blockers, []);
   assert.ok(report.warnings.some((item) => item.code === "MANUAL_ONLY"));
+});
+
+test("manual licenses with a public key and no secret are ready", () => {
+  const pair = generateManualKeyPair();
+  process.env.MANUAL_LICENSES = "true";
+  process.env.MANUAL_LICENSE_PUBLIC_KEY = pair.publicKey;
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  configureLegal();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.deepEqual(report.blockers, []);
+  assert.ok(report.warnings.some((item) => item.code === "MANUAL_KEY_ONLY"));
+});
+
+test("an invalid manual public key keeps the launch blocked", () => {
+  process.env.MANUAL_LICENSES = "true";
+  process.env.MANUAL_LICENSE_PUBLIC_KEY = "not-a-valid-key";
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.BILLING_SALES_EMAIL = "sales@dahka.test";
+  configureLegal();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, false);
+  assert.ok(codes(report).includes("ENTITLEMENT_SECRET_MISSING"));
 });
 
 test("manual licenses without an order path are blocked", () => {

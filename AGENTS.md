@@ -145,11 +145,13 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   link) so the owner takes payment without integrating a provider API; payment
   happens on that page and the key is delivered manually. When unset, the CTA is
   the lead form or the `mailto:` fallback.
-- `vercel.json` carries `MANUAL_LICENSES=true` only. Set `BILLING_SITE_URL`, the
-  Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`, the optional `MANUAL_ORDER_URL` and the six
-  `LEGAL_*` in the Vercel dashboard when opening sales; these are non-secret and
-  no dashboard secret is needed to verify manual keys. Keep the payment paths
-  closed (no public key, no order URL) until the legal pages are live.
+- `vercel.json` carries the non-secret launch config: `MANUAL_LICENSES`,
+  `BILLING_SITE_URL` and the Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`. No secret is
+  needed to verify manual keys. Set the six `LEGAL_*`, `BILLING_SALES_EMAIL`, the
+  optional `MANUAL_ORDER_URL` and any secret (`BILLING_COOKIE_SECRET`) in the
+  Vercel dashboard. Set the six `LEGAL_*` together before taking money: partial
+  legal config fails `check:env`, and selling while the legal pages are a 404 is
+  a compliance risk.
 - Without `BILLING_COOKIE_SECRET`, `BILLING_ENFORCEMENT` stays off even when
   manual licenses are ready. The Worker limiter remains the hard limit.
 - The annual discount only compares amounts in the same charge currency. Use

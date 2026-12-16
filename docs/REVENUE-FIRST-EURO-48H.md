@@ -1,21 +1,21 @@
 # Premier euro en 48 heures — runbook d'exécution
 
 Objectif : encaisser la première vente du chatbot DAHKA sans attendre un compte
-marchand. Ce runbook ne dépend que de trois choses que vous seul pouvez fournir :
-votre identité légale, une adresse de vente, et un secret de 32 caractères qui
-active le quota gratuit. Les licences elles-mêmes n'ont besoin d'aucun secret
-serveur : elles sont vérifiées avec une clé publique Ed25519.
+marchand. Ce runbook ne dépend que de deux choses que vous seul pouvez fournir :
+votre identité légale et la clé privée Ed25519 qui émet les licences. Le quota
+gratuit et les licences n'ont besoin d'aucun secret serveur.
 
 État mesuré le 2026-12-16 sur `main` :
 
 | Contrôle | Résultat |
 | --- | --- |
-| `npm test` | 569 tests, 567 pass, 0 fail, 2 skip |
+| `npm test` | 576 tests, 574 pass, 0 fail, 2 skip |
 | `npm run lint` | propre |
 | `npm run build` | succès |
-| `npm run verify:prod -- --chat` | 18/18 sur `dahka-chatbot-repaired.vercel.app`, 1 WARN (quota gratuit inactif) |
+| `npm run verify:prod -- --chat` | 17/17 sur `dahka-chatbot-repaired.vercel.app`, 0 WARN |
+| Quota gratuit | actif : 5 messages HTTP 200, 6e HTTP 429 `QUOTA_EXCEEDED` |
 | Chemin licence manuelle | validé de bout en bout (Ed25519, activation, statut, altération, expiration) |
-| `npm run billing:preflight` | READY avec les valeurs légales ; BLOCKED tant qu'elles manquent |
+| `npm run billing:preflight` | BLOCKED uniquement par les six `LEGAL_*` |
 
 Rien dans ce runbook n'est une prévision de revenu. Ce sont des actions et des
 portes de vérification.
@@ -24,13 +24,15 @@ portes de vérification.
 
 ## T+0 → T+5 min — Allumer le tunnel gratuit → payant (0 €, secret gratuit)
 
-Mesuré le 2026-12-16 : sept messages consécutifs depuis le même navigateur
-renvoient tous HTTP 200. Le quota gratuit de 5 messages/jour n'est pas appliqué,
-donc aucun visiteur n'atteint la limite, donc aucun visiteur ne voit l'invite
-Pro. Le tunnel de conversion n'existe pas tant que ces deux valeurs manquent.
+Mesuré le 2026-12-16 après déploiement : cinq messages consécutifs depuis le
+même navigateur renvoient HTTP 200, le sixième renvoie HTTP 429
+`QUOTA_EXCEEDED`. Le quota gratuit est actif sans secret serveur : le cookie de
+quota utilise un secret public de repli, donc c'est un plafond souple qu'un
+visiteur peut remettre à zéro en effaçant ses cookies. Le limiteur du Worker
+reste la limite dure.
 
 ```bash
-# génère un secret localement, sans dépendance
+# optionnel : rend le cookie de quota infalsifiable
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 ```
 

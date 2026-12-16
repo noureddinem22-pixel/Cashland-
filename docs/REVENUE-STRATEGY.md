@@ -59,6 +59,11 @@ quota runs with a public fallback cookie, and the secret only makes that cookie
 tamper-resistant. The Pro daily cap still needs Upstash; the Worker limiter is always the
 hard limit.
 
+État production au 2026-12-16 : le CTA `mailto:` Pro/Business/Enterprise et
+`/services` est en ligne, le quota gratuit renvoie `QUOTA_EXCEEDED` au 6e message,
+et la relance Pro s'affiche après 3 messages. Restent l'identité légale, la clé
+privée Ed25519 et le paiement en ligne.
+
 ## 2. Lever #2 — open online checkout via Polar (PREPARED → BLOCKED on account)
 
 Stripe cannot onboard an Algerian entity. Polar is the merchant of record and handles VAT

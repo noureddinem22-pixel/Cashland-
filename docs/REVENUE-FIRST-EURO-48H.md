@@ -1,23 +1,53 @@
 # Premier euro en 48 heures — runbook d'exécution
 
 Objectif : encaisser la première vente du chatbot DAHKA sans attendre un compte
-marchand. Ce runbook ne dépend que de deux choses que vous seul pouvez fournir :
-votre identité légale et une adresse de vente. Aucun secret serveur n'est
-nécessaire : les licences sont vérifiées avec une clé publique Ed25519.
+marchand. Ce runbook ne dépend que de trois choses que vous seul pouvez fournir :
+votre identité légale, une adresse de vente, et un secret de 32 caractères qui
+active le quota gratuit. Les licences elles-mêmes n'ont besoin d'aucun secret
+serveur : elles sont vérifiées avec une clé publique Ed25519.
 
 État mesuré le 2026-12-16 sur `main` :
 
 | Contrôle | Résultat |
 | --- | --- |
-| `npm test` | 541 tests, 539 pass, 0 fail, 2 skip (PostgreSQL absent) |
+| `npm test` | 569 tests, 567 pass, 0 fail, 2 skip |
 | `npm run lint` | propre |
 | `npm run build` | succès |
-| `npm run verify:prod -- --chat` | 17/17 sur `dahka-chatbot-repaired.vercel.app` |
+| `npm run verify:prod -- --chat` | 18/18 sur `dahka-chatbot-repaired.vercel.app`, 1 WARN (quota gratuit inactif) |
 | Chemin licence manuelle | validé de bout en bout (Ed25519, activation, statut, altération, expiration) |
 | `npm run billing:preflight` | READY avec les valeurs légales ; BLOCKED tant qu'elles manquent |
 
 Rien dans ce runbook n'est une prévision de revenu. Ce sont des actions et des
 portes de vérification.
+
+---
+
+## T+0 → T+5 min — Allumer le tunnel gratuit → payant (0 €, secret gratuit)
+
+Mesuré le 2026-12-16 : sept messages consécutifs depuis le même navigateur
+renvoient tous HTTP 200. Le quota gratuit de 5 messages/jour n'est pas appliqué,
+donc aucun visiteur n'atteint la limite, donc aucun visiteur ne voit l'invite
+Pro. Le tunnel de conversion n'existe pas tant que ces deux valeurs manquent.
+
+```bash
+# génère un secret localement, sans dépendance
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+```json
+{
+  "env": {
+    "BILLING_COOKIE_SECRET": "<la valeur imprimée, 32+ caractères>",
+    "BILLING_ENFORCEMENT": "true"
+  }
+}
+```
+
+Vérification : `/api/health` doit renvoyer `"billing": {"enforcement": true}`, et
+`npm run verify:prod` ne doit plus afficher l'avertissement
+`tunnel de conversion`. Sans `UPSTASH_*`, le plafond Pro dégrade à ouvert et seul
+le limiteur du Worker reste la limite dure : c'est acceptable, le quota gratuit
+reste, lui, appliqué par cookie signé.
 
 ---
 

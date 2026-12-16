@@ -208,6 +208,13 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Preview deployments use the live Worker unless `DAHKA_PREVIEW_WORKER_URL` is set.
   `DAHKA_PREVIEW_STRICT=true` makes chat and health fail closed with
   `PREVIEW_WORKER_NOT_CONFIGURED`; never enable strict mode without a preview Worker.
+- The free quota and the upgrade prompt only exist when `BILLING_ENFORCEMENT=true`
+  and a 32+ char `BILLING_COOKIE_SECRET` are set. Without them production serves
+  unlimited free messages and no visitor ever sees Pro (measured 2026-12-16).
+  `/api/health` exposes `billing.enforcement`; `billing:preflight` warns
+  `FUNNEL_DORMANT`, `revenue:readiness` prints the funnel state and
+  `verify:prod` prints a WARN. Never turn that warning into a failure: it is an
+  owner configuration gap, not a deployment defect.
 - The Pro fair-use cap uses Upstash Redis REST (`UPSTASH_REDIS_REST_URL`,
   `UPSTASH_REDIS_REST_TOKEN`). Without it the cap degrades open; keep the Worker
   limiter as the hard limit and alert on the degraded path.

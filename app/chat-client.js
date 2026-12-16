@@ -89,6 +89,11 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
           quotaError.chatCode = plan === "free" ? "quota" : "proQuota";
           throw quotaError;
         }
+        if (data?.code === "UPSTREAM_RATE_LIMIT") {
+          // The Worker limiter is the hard cap when Upstash is not configured,
+          // so this event measures demand the plan cannot absorb yet.
+          trackEvent("limit_reached", { source: "worker" });
+        }
         throw new Error(t.errors.unavailable);
       }
       setMessages((current) => [...current, { role: "assistant", content: data.reply }]);

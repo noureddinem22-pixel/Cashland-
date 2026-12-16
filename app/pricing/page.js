@@ -123,11 +123,10 @@ export default async function PricingPage({ searchParams }) {
         ? yearly.formatted
         : messages.noPrice;
   const manualBuyBody = formatTemplate(messages.manualBuyBody, {
-    interval:
-      proPeriod === messages.perYear
-        ? messages.manualOrder.yearly
-        : messages.manualOrder.monthly,
-    price: proPrice,
+    interval: yearly.formatted
+      ? messages.manualOrder.yearly
+      : messages.manualOrder.monthly,
+    price: yearly.formatted || proPrice,
   });
   const taxes = formatTemplate(messages.taxes, {
     currency: chargeCurrencies,

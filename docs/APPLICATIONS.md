@@ -83,12 +83,12 @@ Contrôle manuel effectué sur un serveur local (`next start`, port 3100) :
 `POST /api/apps` → résultat DREAMING correct, `POST /api/apps/export` → pièce jointe
 CSV/JSON, origine croisée → 403.
 
-Production : PR #78 fusionnée dans `main` (`b432573`), Vercel a déployé le
-commit. `npm run verify:prod -- --expect-commit b432573 --chat` → **18/18
+Production : PR #80 fusionnée dans `main` (`d2ddadb`), Vercel a déployé le
+commit. `npm run verify:prod -- --expect-commit d2ddadb --chat` → **18/18
 contrôles réussis** sur `https://dahka-chatbot-repaired.vercel.app`. Contrôles
 directs en production : `/apps` 200, `/apps/dreaming` 200, `/apps/nope` 404,
-`GET /api/apps` 200 avec 12 applications, `POST /api/apps` correct, origine
-croisée 403.
+`GET /api/apps` 200 avec 12 applications, `POST /api/apps` correct,
+`POST /api/apps/export` renvoie une pièce jointe JSON ou CSV, origine croisée 403.
 
 ## Hors périmètre
 

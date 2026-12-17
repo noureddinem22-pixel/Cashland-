@@ -13,6 +13,7 @@ existing Cloudflare Worker that owns the AI model and rate limiting.
 - Funnel events: `app/api/events/route.js` (same-origin, PII-stripped)
 - DAHKA ONE applications: `/apps` and `/apps/<slug>` (twelve deterministic modules)
 - Applications API: `app/api/apps/route.js` (same-origin, 64 KB body cap)
+- Applications export: `app/api/apps/export/route.js` (JSON/CSV attachment, same-origin)
 - AI gateway: `lib/ai/gateway.js` (Cloudflare Worker primary, OpenAI-compatible fallback)
 - Retrieval: `lib/retrieval/retriever.js` (BM25 + citations; DREAMING returns citations)
 - Darija evaluation: `lib/ai/eval/darija.js` and `npm run eval:darija`

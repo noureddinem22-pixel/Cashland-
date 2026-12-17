@@ -51,23 +51,37 @@ et aucun e-mail sortant.
   null` et l'avertissement `MARGIN_REQUIRES_EUR`.
 - Aucune donnée n'est persistée : le résultat est calculé pour la requête.
 
+## Export
+
+Chaque résultat peut être téléchargé depuis l'espace de travail :
+
+- **JSON** : métadonnées (`app`, `action`, `generatedAt`), entrée et résultat.
+- **CSV** : table aplatie `champ,valeur`, UTF-8 avec BOM, plafonnée à 10 000 lignes.
+
+`POST /api/apps/export` applique les mêmes contrôles que `/api/apps` : même origine,
+corps limité à 64 KB, `Cache-Control: no-store`, codes d'erreur stables. Aucun fichier
+n'est stocké côté serveur. Le funnel expose `app_view`, `app_run` et `app_export`.
+
 ## Vérification
 
 ```bash
 npm run lint
 npm test
 npm run eval:darija
+npm run test:e2e -- tests/e2e/apps.spec.js
 npm run build
 ```
 
-Résultats au 2026-12-17 : lint propre ; `npm test` → 613 tests, 611 pass, 0 fail,
+Résultats au 2026-12-17 : lint propre ; `npm test` → 645 tests, 643 pass, 0 fail,
 2 skipped (suites PostgreSQL sans `DATABASE_URL`) ; `npm run eval:darija` →
-42/42 (100 %) sur le jeu d'or de détection ; `npm run build` → succès avec
-`/apps`, `/apps/[slug]` et `/api/apps`.
+42/42 (100 %) sur le jeu d'or de détection ; E2E apps → 4/4 sur desktop et mobile ;
+`npm run build` → succès avec `/apps`, `/apps/[slug]`, `/api/apps` et
+`/api/apps/export`.
 
 Contrôle manuel effectué sur un serveur local (`next start`, port 3100) :
 `/apps` → 200, `/apps/dreaming` → 200, `/apps/nope` → 404, `GET /api/apps` → 200,
-`POST /api/apps` → résultat DREAMING correct, origine croisée → 403.
+`POST /api/apps` → résultat DREAMING correct, `POST /api/apps/export` → pièce jointe
+CSV/JSON, origine croisée → 403.
 
 Production : PR #78 fusionnée dans `main` (`b432573`), Vercel a déployé le
 commit. `npm run verify:prod -- --expect-commit b432573 --chat` → **18/18

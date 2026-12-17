@@ -334,9 +334,12 @@ Cette livraison ajoute les trois fondations qui ne dépendent d'aucun secret :
 - `lib/ai/gateway.js` : passerelle multi-fournisseur, fallback et erreurs stables.
 - `lib/retrieval/retriever.js` : découpage, BM25 et citations, branché sur DREAMING.
 - `lib/ai/eval/darija.js` + `npm run eval:darija` : jeu d'or `arq` et mesure.
+- `app/api/apps/export` : livrables JSON/CSV et funnel `app_view`, `app_run`,
+  `app_export`, sans stockage serveur.
 
 Résultats de cette livraison : passerelle 10/10, recherche 5/5, évaluation Darija
-42/42, repli d'inférence 11/11. La détection a aussi été corrigée : les marqueurs
+42/42, repli d'inférence 11/11, export 8/8, E2E apps 4/4, suite complète
+645 tests / 643 pass / 0 fail. La détection a aussi été corrigée : les marqueurs
 arabes sont désormais comparés sur des mots entiers, sinon `راك` matchait dans
 `الاشتراك`. Le score de 42/42 est une baseline de non-régression sur un jeu
 d'or interne, pas une preuve de qualité conversationnelle.

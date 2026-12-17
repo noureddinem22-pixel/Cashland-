@@ -189,9 +189,13 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 ## DAHKA ONE applications
 
 - `/apps` lists the twelve named products and `/apps/<slug>` opens one workspace.
-  `app/api/apps/route.js` is the only entry point: `GET` returns the registry with a
-  status, `POST` runs one application. It is same-origin, body-capped (64 KB) and
-  returns `Cache-Control: no-store`.
+  `app/api/apps/route.js` runs one application: `GET` returns the registry with a
+  status, `POST` runs it. It is same-origin, body-capped (64 KB) and returns
+  `Cache-Control: no-store`.
+- `app/api/apps/export/route.js` returns the same result as a JSON or CSV
+  attachment. It re-runs the pure handler, uses the same 64 KB cap and same-origin
+  check, and never writes a file server-side. CSV is a flattened `champ,valeur`
+  table, UTF-8 with BOM, capped at 10 000 rows (`_truncated`).
 - `lib/apps/registry.js` is the single source of truth for slugs, categories,
   actions and input fields. `lib/apps/run.js` maps each slug to one pure handler.
   Adding an application means adding a registry entry, a domain module and one
@@ -206,9 +210,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Status is honest, not aspirational: `getAppStatus` in `lib/apps/status.js` marks
   CLIC DINO `degraded` until `CLIC_DINO_FEED_URL` is set. Do not claim BOALEM or
   DziriGPT generate replies: they detect language and prepare a prompt/brief only.
-- Tests live in `tests/apps-registry.test.js`, `tests/apps-domains.test.js` and
-  `tests/apps-route.test.js`. `docs/APPLICATIONS.md` records what each application
-  really computes and what remains out of scope.
+- Tests live in `tests/apps-registry.test.js`, `tests/apps-domains.test.js`,
+  `tests/apps-route.test.js`, `tests/apps-export.test.js`,
+  `tests/apps-export-route.test.js` and `tests/e2e/apps.spec.js`.
+  `docs/APPLICATIONS.md` records what each application really computes and what
+  remains out of scope.
+- `app_view`, `app_run` and `app_export` are allowlisted in `lib/analytics.js`.
+  Their props stay limited to `app`, `category`, `format` and `status`; never add
+  a free-text field or an e-mail.
 
 ## Gotchas
 

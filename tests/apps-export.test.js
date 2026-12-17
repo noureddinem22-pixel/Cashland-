@@ -37,7 +37,7 @@ test("CSV export flattens nested values and escapes quotes", () => {
     result: {
       total: 1,
       tags: ["a", "b"],
-      nested: { text: 'a "quoted", value\nline', empty: null },
+      nested: { text: 'a "quoted", value\nline', empty: null, formula: "=SUM(A1)" },
       list: [],
     },
     format: "csv",
@@ -50,6 +50,7 @@ test("CSV export flattens nested values and escapes quotes", () => {
   assert.match(exported.body, /"total","1"/);
   assert.match(exported.body, /"tags\[0\]","a"/);
   assert.match(exported.body, /"nested\.empty",""/);
+  assert.match(exported.body, /"nested\.formula","'=SUM\(A1\)"/);
   assert.match(exported.body, /"list","\[\]"/);
   assert.match(exported.body, /"a ""quoted"", value\nline"/);
 });

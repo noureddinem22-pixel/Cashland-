@@ -195,7 +195,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `app/api/apps/export/route.js` returns the same result as a JSON or CSV
   attachment. It re-runs the pure handler, uses the same 64 KB cap and same-origin
   check, and never writes a file server-side. CSV is a flattened `champ,valeur`
-  table, UTF-8 with BOM, capped at 10 000 rows (`_truncated`).
+  table, UTF-8 with BOM, capped at 10 000 rows (`_truncated`). Cells starting with
+  `=`, `+`, `-`, `@`, tab or CR are prefixed with an apostrophe to block formula
+  injection.
 - `lib/apps/registry.js` is the single source of truth for slugs, categories,
   actions and input fields. `lib/apps/run.js` maps each slug to one pure handler.
   Adding an application means adding a registry entry, a domain module and one

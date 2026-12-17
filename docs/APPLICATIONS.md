@@ -57,6 +57,8 @@ Chaque résultat peut être téléchargé depuis l'espace de travail :
 
 - **JSON** : métadonnées (`app`, `action`, `generatedAt`), entrée et résultat.
 - **CSV** : table aplatie `champ,valeur`, UTF-8 avec BOM, plafonnée à 10 000 lignes.
+  Les cellules commençant par `=`, `+`, `-`, `@`, tabulation ou retour chariot sont
+  préfixées par une apostrophe pour bloquer l'injection de formules.
 
 `POST /api/apps/export` applique les mêmes contrôles que `/api/apps` : même origine,
 corps limité à 64 KB, `Cache-Control: no-store`, codes d'erreur stables. Aucun fichier

@@ -239,3 +239,26 @@ test("events route forwards a valid event when configured", async () => {
   assert.equal((await response.json()).recorded, true);
   assert.deepEqual(body.props, { plan: "pro", interval: "yearly" });
 });
+
+test("app funnel events are allowlisted and PII-stripped", () => {
+  assert.deepEqual(
+    sanitizeEvent("app_export", {
+      app: "dreaming",
+      category: "search",
+      format: "csv",
+      status: "ok",
+      email: "user@example.com",
+    }),
+    {
+      name: "app_export",
+      props: {
+        app: "dreaming",
+        category: "search",
+        format: "csv",
+        status: "ok",
+      },
+    },
+  );
+  assert.equal(sanitizeEvent("app_view", { app: "dreaming" }).name, "app_view");
+  assert.equal(sanitizeEvent("app_run", { app: "dreaming" }).name, "app_run");
+});

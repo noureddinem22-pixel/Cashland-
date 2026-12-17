@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { trackEvent } from "../../../lib/analytics-client.js";
 
 function initialValues(fields) {
   return Object.fromEntries(
@@ -13,11 +14,31 @@ function initialValues(fields) {
   );
 }
 
+function readInput(app, values) {
+  const input = {};
+  for (const field of app.fields) {
+    const raw = values[field.name];
+    if (field.type === "json") {
+      input[field.name] = JSON.parse(raw);
+    } else if (field.type === "number") {
+      input[field.name] = Number(raw);
+    } else {
+      input[field.name] = raw;
+    }
+  }
+  return input;
+}
+
 export default function AppWorkspace({ app, copy }) {
   const [values, setValues] = useState(() => initialValues(app.fields));
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    trackEvent("app_view", { app: app.slug, category: app.category });
+  }, [app.slug, app.category]);
 
   function update(name, value) {
     setValues((current) => ({ ...current, [name]: value }));
@@ -30,19 +51,14 @@ export default function AppWorkspace({ app, copy }) {
 
     let input;
     try {
-      input = {};
-      for (const field of app.fields) {
-        const raw = values[field.name];
-        if (field.type === "json") {
-          input[field.name] = JSON.parse(raw);
-        } else if (field.type === "number") {
-          input[field.name] = Number(raw);
-        } else {
-          input[field.name] = raw;
-        }
-      }
+      input = readInput(app, values);
     } catch {
       setError(copy.invalidInput);
+      trackEvent("app_run", {
+        app: app.slug,
+        category: app.category,
+        status: "invalid",
+      });
       return;
     }
 
@@ -56,13 +72,94 @@ export default function AppWorkspace({ app, copy }) {
       const payload = await response.json().catch(() => null);
       if (!response.ok) {
         setError(payload?.error || copy.error);
+        trackEvent("app_run", {
+          app: app.slug,
+          category: app.category,
+          status: "error",
+        });
         return;
       }
       setResult(payload?.result ?? null);
+      trackEvent("app_run", {
+        app: app.slug,
+        category: app.category,
+        status: "ok",
+      });
     } catch {
       setError(copy.error);
+      trackEvent("app_run", {
+        app: app.slug,
+        category: app.category,
+        status: "error",
+      });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleExport(format) {
+    setError("");
+    let input;
+    try {
+      input = readInput(app, values);
+    } catch {
+      setError(copy.invalidInput);
+      trackEvent("app_export", {
+        app: app.slug,
+        category: app.category,
+        format,
+        status: "invalid",
+      });
+      return;
+    }
+
+    setExporting(format);
+    try {
+      const response = await fetch("/api/apps/export", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ app: app.slug, input, format }),
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        setError(payload?.error || copy.exportError);
+        trackEvent("app_export", {
+          app: app.slug,
+          category: app.category,
+          format,
+          status: "error",
+        });
+        return;
+      }
+
+      const blob = await response.blob();
+      const disposition = response.headers.get("content-disposition") || "";
+      const match = /filename="([^"]+)"/.exec(disposition);
+      const filename = match?.[1] || `dahka-${app.slug}.${format}`;
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = filename;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(url);
+      trackEvent("app_export", {
+        app: app.slug,
+        category: app.category,
+        format,
+        status: "ok",
+      });
+    } catch {
+      setError(copy.exportError);
+      trackEvent("app_export", {
+        app: app.slug,
+        category: app.category,
+        format,
+        status: "error",
+      });
+    } finally {
+      setExporting("");
     }
   }
 
@@ -120,6 +217,24 @@ export default function AppWorkspace({ app, copy }) {
           <h2>{copy.result}</h2>
           <p className="app-hint">{copy.resultHint}</p>
           <pre className="app-result">{JSON.stringify(result, null, 2)}</pre>
+          <div className="app-export-actions">
+            <button
+              type="button"
+              className="app-export"
+              disabled={Boolean(exporting)}
+              onClick={() => handleExport("json")}
+            >
+              {exporting === "json" ? copy.exporting : copy.downloadJson}
+            </button>
+            <button
+              type="button"
+              className="app-export"
+              disabled={Boolean(exporting)}
+              onClick={() => handleExport("csv")}
+            >
+              {exporting === "csv" ? copy.exporting : copy.downloadCsv}
+            </button>
+          </div>
         </section>
       ) : null}
     </section>

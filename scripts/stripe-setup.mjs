@@ -7,6 +7,7 @@ import {
   normalizeCurrency,
 } from "../lib/billing/pricing.js";
 import { encodeParams } from "../lib/billing/stripe.js";
+import { normalizeTaxBehavior } from "../lib/billing/stripe-price-check.js";
 
 const API = "https://api.stripe.com";
 const PRODUCT_NAME = "DAHKA Pro";
@@ -19,7 +20,11 @@ export function priceEnvName(interval, currency, defaultCurrency = DEFAULT_CURRE
   return code === fallback ? base : `${base}_${code.toUpperCase()}`;
 }
 
-export function findMatchingPrice(prices, { interval, currency, amount } = {}) {
+export function findMatchingPrice(
+  prices,
+  { interval, currency, amount, taxBehavior } = {},
+) {
+  const expectedTax = normalizeTaxBehavior(taxBehavior);
   return (
     prices.find(
       (price) =>
@@ -27,18 +32,21 @@ export function findMatchingPrice(prices, { interval, currency, amount } = {}) {
         price?.type === "recurring" &&
         price?.currency === currency &&
         price?.unit_amount === amount &&
-        price?.recurring?.interval === interval,
+        price?.recurring?.interval === interval &&
+        (!expectedTax || (price?.tax_behavior || "unspecified") === expectedTax),
     ) || null
   );
 }
 
-export function buildPriceParams({ productId, interval, currency, amount }) {
+export function buildPriceParams({ productId, interval, currency, amount, taxBehavior }) {
+  const tax = normalizeTaxBehavior(taxBehavior);
   return {
     product: productId,
     currency,
     unit_amount: amount,
     nickname: `DAHKA Pro ${interval}`,
     recurring: { interval },
+    ...(tax ? { tax_behavior: tax } : {}),
   };
 }
 
@@ -131,6 +139,7 @@ async function main() {
   const defaultCurrency =
     normalizeCurrency(process.env.BILLING_CURRENCY || DEFAULT_CURRENCY) ||
     DEFAULT_CURRENCY;
+  const taxBehavior = normalizeTaxBehavior(process.env.STRIPE_TAX_BEHAVIOR);
   const plan = planPrices(currencies, defaultCurrency);
   const label = currencies.map((currency) => currency.toUpperCase()).join(", ");
 
@@ -139,6 +148,7 @@ async function main() {
       ? `Stripe setup: apply (${label})`
       : `Stripe setup: dry run (${label}, pass --apply to create)`,
   );
+  if (taxBehavior) console.log(`Tax behavior: ${taxBehavior}`);
 
   let product = await findProduct(secretKey);
   if (!product) {
@@ -178,6 +188,7 @@ async function main() {
         interval,
         currency: entry.currency,
         amount,
+        taxBehavior,
       });
       if (match) {
         output[envName] = match.id;
@@ -199,6 +210,7 @@ async function main() {
           interval,
           currency: entry.currency,
           amount,
+          taxBehavior,
         }),
         secretKey,
       });

@@ -48,6 +48,25 @@ test("price matching requires the exact recurring interval and amount", () => {
     }),
     null,
   );
+  const inclusive = [{ ...prices[0], tax_behavior: "inclusive" }];
+  assert.equal(
+    findMatchingPrice(inclusive, {
+      interval: "month",
+      currency: "eur",
+      amount: 999,
+      taxBehavior: "inclusive",
+    })?.id,
+    "price_monthly",
+  );
+  assert.equal(
+    findMatchingPrice(inclusive, {
+      interval: "month",
+      currency: "eur",
+      amount: 999,
+      taxBehavior: "exclusive",
+    }),
+    null,
+  );
 });
 
 test("price creation payload uses Stripe recurring fields", () => {
@@ -65,6 +84,26 @@ test("price creation payload uses Stripe recurring fields", () => {
       nickname: "DAHKA Pro year",
       recurring: { interval: "year" },
     },
+  );
+  assert.equal(
+    buildPriceParams({
+      productId: "prod_123",
+      interval: "year",
+      currency: "eur",
+      amount: 9900,
+      taxBehavior: "inclusive",
+    }).tax_behavior,
+    "inclusive",
+  );
+  assert.equal(
+    buildPriceParams({
+      productId: "prod_123",
+      interval: "year",
+      currency: "eur",
+      amount: 9900,
+      taxBehavior: "vat",
+    }).tax_behavior,
+    undefined,
   );
 });
 

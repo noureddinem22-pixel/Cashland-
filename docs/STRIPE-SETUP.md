@@ -61,6 +61,21 @@ STRIPE_SECRET_KEY=sk_test_... npm run stripe:setup -- --apply --currency=usd
 This prints `STRIPE_PRICE_PRO_MONTHLY_USD` and `STRIPE_PRICE_PRO_YEARLY_USD`.
 `BILLING_CURRENCY` remains the default currency.
 
+### Tax-inclusive or tax-exclusive prices
+
+Set `STRIPE_TAX_BEHAVIOR` before creating prices:
+
+```bash
+# Prices include VAT/sales tax (common for EU B2C display)
+STRIPE_TAX_BEHAVIOR=inclusive npm run stripe:setup -- --currencies=eur --apply
+# Prices exclude tax; Stripe Tax adds it at checkout
+STRIPE_TAX_BEHAVIOR=exclusive npm run stripe:setup -- --currencies=usd --apply
+```
+
+The setup script only reuses an existing price whose `tax_behavior` matches.
+`billing:preflight -- --check-provider` verifies the same value on every configured
+price. Leave the variable unset to keep Stripe's `unspecified` default.
+
 ## 3. Create the webhook
 
 In Stripe, add an endpoint:

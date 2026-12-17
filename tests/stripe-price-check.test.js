@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   expectedStripeInterval,
+  normalizeTaxBehavior,
   validateStripePrice,
 } from "../lib/billing/stripe-price-check.js";
 
@@ -77,6 +78,45 @@ test("a missing amount skips the amount comparison", () => {
       interval: "monthly",
       currency: "eur",
       amount: null,
+    }),
+    [],
+  );
+});
+
+test("tax behavior normalization accepts the three Stripe values", () => {
+  assert.equal(normalizeTaxBehavior("inclusive"), "inclusive");
+  assert.equal(normalizeTaxBehavior(" EXCLUSIVE "), "exclusive");
+  assert.equal(normalizeTaxBehavior("unspecified"), "unspecified");
+  assert.equal(normalizeTaxBehavior("vat"), "");
+  assert.equal(normalizeTaxBehavior(undefined), "");
+});
+
+test("tax behavior is checked only when requested", () => {
+  const inclusive = { ...PRICE, tax_behavior: "inclusive" };
+  assert.deepEqual(
+    validateStripePrice(inclusive, {
+      interval: "monthly",
+      currency: "eur",
+      amount: 999,
+      taxBehavior: "inclusive",
+    }),
+    [],
+  );
+  assert.deepEqual(
+    validateStripePrice(inclusive, {
+      interval: "monthly",
+      currency: "eur",
+      amount: 999,
+      taxBehavior: "exclusive",
+    }),
+    ["tax behavior is inclusive, expected exclusive"],
+  );
+  assert.deepEqual(
+    validateStripePrice(PRICE, {
+      interval: "monthly",
+      currency: "eur",
+      amount: 999,
+      taxBehavior: "unspecified",
     }),
     [],
   );

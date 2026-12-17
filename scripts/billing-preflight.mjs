@@ -2,7 +2,10 @@
 import { getBillingConfig } from "../lib/billing/config.js";
 import { getPrice } from "../lib/billing/pricing.js";
 import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
-import { validateStripePrice } from "../lib/billing/stripe-price-check.js";
+import {
+  normalizeTaxBehavior,
+  validateStripePrice,
+} from "../lib/billing/stripe-price-check.js";
 import { validatePolarProduct } from "../lib/billing/polar-price-check.js";
 
 const args = new Set(process.argv.slice(2));
@@ -15,6 +18,11 @@ function mask(value) {
 
 async function checkStripe(config) {
   const errors = [];
+  const rawTaxBehavior = process.env.STRIPE_TAX_BEHAVIOR?.trim() || "";
+  const taxBehavior = normalizeTaxBehavior(rawTaxBehavior);
+  if (rawTaxBehavior && !taxBehavior) {
+    errors.push("STRIPE_TAX_BEHAVIOR must be inclusive, exclusive or unspecified.");
+  }
   const auth = Buffer.from(`${config.secretKey}:`).toString("base64");
   for (const [interval, priceId] of Object.entries(config.prices)) {
     if (!priceId) continue;
@@ -38,6 +46,7 @@ async function checkStripe(config) {
         interval,
         currency: config.currency,
         amount,
+        taxBehavior,
       })) {
         errors.push(`Stripe price ${interval} (${mask(priceId)}): ${reason}.`);
       }

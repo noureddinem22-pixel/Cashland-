@@ -91,6 +91,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   price-book amount. It warns on missing Upstash, disabled enforcement, a test key
   and missing sales e-mail. `BILLING_TRIAL_DAYS` is sent to both
   Stripe (`trial_period_days`) and Polar (`trial_interval` in days).
+  `STRIPE_TAX_BEHAVIOR=inclusive|exclusive` makes `stripe:setup` create prices
+  with that tax behavior and makes `billing:preflight --check-provider` reject a
+  price whose `tax_behavior` differs. Leave it unset for Stripe's `unspecified`
+  default.
 - `/api/events` accepts only same-origin, allowlisted funnel events and strips
   PII-like props. Without `ANALYTICS_WEBHOOK_URL` it never errors;
   `ANALYTICS_LOG=true` prints the sanitized event to the platform logs so the

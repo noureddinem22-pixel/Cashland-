@@ -76,7 +76,9 @@ confirmed. Status: **UNKNOWN** until validated per market.
 
 ## Go-live sequence per market
 
-1. Create the provider price for the currency/interval (sandbox first).
+1. Create the provider price for the currency/interval (sandbox first):
+   - Stripe: `npm run stripe:setup -- --currencies=<cur> --apply`
+   - Polar: `npm run polar:setup -- --currencies=<cur> --apply`
 2. Add `STRIPE_PRICE_PRO_MONTHLY_<CUR>` / `_YEARLY_<CUR>` (or `POLAR_PRODUCT_…`).
 3. `npm run pricing:coverage -- --currencies <cur>` → must show **YES**.
 4. `npm run billing:preflight -- --check-provider` → provider IDs verified live.

@@ -22,6 +22,7 @@
     "check:env": "node scripts/check-env.mjs",
     "billing:preflight": "node scripts/billing-preflight.mjs",
     "stripe:setup": "node scripts/stripe-setup.mjs",
+    "polar:setup": "node scripts/polar-setup.mjs",
     "license:issue": "node scripts/issue-license.mjs",
     "license:keygen": "node scripts/issue-license.mjs --keygen",
     "license:doctor": "node scripts/license-doctor.mjs",

@@ -52,4 +52,7 @@ if (missing > 0) {
   for (const row of report.rows.filter((r) => !r.sellable)) {
     for (const key of row.missingKeys) console.log(`  ${key}=<id>`);
   }
+  console.log(
+    `\nCreate them with: npm run ${provider}:setup -- --currencies=<cur> --apply`,
+  );
 }

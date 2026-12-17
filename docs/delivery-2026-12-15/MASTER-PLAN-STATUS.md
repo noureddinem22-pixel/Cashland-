@@ -322,3 +322,19 @@ revenue model, pricing coverage, readiness and multi-currency setup helpers.
 - **Production is BLOCKED**: no `VERCEL_TOKEN`/`ORG_ID`/`PROJECT_ID` in this environment, and
   production deploys from `main` after merge. Merging is an owner decision and was not done.
 - `origin/main` remains `ece557e`.
+
+---
+
+## 13. Addendum 2026-12-17 — applications livrées
+
+Les douze applications nommées dans la section 5 (CLIC DINO, NEXUS Business AI,
+NEXUS Repair AI, BOALEM AI, DziriGPT Infinity, AURA Automation Hub, DAHKA OS,
+DREAMING, DAHKA FIN-LOG, INNOVATEPRO, PROOFFLOW, PROJECTFLOW) sont désormais
+implémentées dans `Cashland-` comme modules déterministes sous `/apps`, avec
+`GET/POST /api/apps`, tests et documentation dans `docs/APPLICATIONS.md`.
+
+Preuves : PR #78 fusionnée dans `main` (`b432573`), production déployée,
+`verify:prod --expect-commit b432573 --chat` → 18/18 contrôles réussis. Les
+constats historiques ci-dessus restent valables pour la date du 2026-12-15 ; les
+blocages propriétaire (identité légale, compte marchand, flux Clic Dino) sont
+inchangés.

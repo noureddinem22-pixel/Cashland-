@@ -67,9 +67,17 @@ Contrôle manuel effectué sur un serveur local (`next start`, port 3100) :
 `/apps` → 200, `/apps/dreaming` → 200, `/apps/nope` → 404, `GET /api/apps` → 200,
 `POST /api/apps` → résultat DREAMING correct, origine croisée → 403.
 
+Production : PR #78 fusionnée dans `main` (`b432573`), Vercel a déployé le
+commit. `npm run verify:prod -- --expect-commit b432573 --chat` → **18/18
+contrôles réussis** sur `https://dahka-chatbot-repaired.vercel.app`. Contrôles
+directs en production : `/apps` 200, `/apps/dreaming` 200, `/apps/nope` 404,
+`GET /api/apps` 200 avec 12 applications, `POST /api/apps` correct, origine
+croisée 403.
+
 ## Hors périmètre
 
 - Pas de génération de réponse IA propre à BOALEM ou DziriGPT.
 - Pas d'embeddings ni de recherche sémantique.
 - Pas de données de marché, de stock ou de facturation réelles injectées.
-- Pas de déploiement : la mise en production reste une décision propriétaire.
+- Les blocages propriétaire restants sont inchangés : identité légale
+  (`LEGAL_*`), compte marchand (Polar pour l'Algérie) et flux CLIC DINO.

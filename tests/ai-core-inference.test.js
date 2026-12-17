@@ -139,3 +139,59 @@ test("maps upstream failures to stable codes", async () => {
   assert.equal(down.status, 503);
   assert.equal((await down.json()).code, "PROVIDER_UNAVAILABLE");
 });
+
+const fallbackEnv = {
+  ...baseEnv,
+  AI_GATEWAY_OPENAI_BASE_URL: "https://llm.example/v1",
+  AI_GATEWAY_OPENAI_API_KEY: "fallback-key",
+  AI_GATEWAY_OPENAI_MODEL: "fallback-model",
+};
+
+test("falls back to an OpenAI-compatible provider when the worker fails", async () => {
+  const calls = [];
+  const response = await handleInference(req(messages), {
+    env: fallbackEnv,
+    fetchImpl: async (url) => {
+      calls.push(String(url));
+      if (String(url).endsWith("/api/chat")) return upstreamJson({}, 500);
+      return upstreamJson({
+        id: "chat-1",
+        choices: [{ message: { content: "Repli" } }],
+      });
+    },
+  });
+
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.status, "ok");
+  assert.equal(body.provider, "openai-compatible");
+  assert.equal(body.reply, "Repli");
+  assert.equal(body.fallback, true);
+  assert.equal(calls.length, 2);
+});
+
+test("keeps the original error when the fallback also fails", async () => {
+  const response = await handleInference(req(messages), {
+    env: fallbackEnv,
+    fetchImpl: async (url) => {
+      if (String(url).endsWith("/api/chat")) return upstreamJson({}, 500);
+      return upstreamJson({}, 503);
+    },
+  });
+
+  assert.equal(response.status, 502);
+  assert.equal((await response.json()).code, "UPSTREAM_ERROR");
+});
+
+test("falls back after a network failure", async () => {
+  const response = await handleInference(req(messages), {
+    env: fallbackEnv,
+    fetchImpl: async (url) => {
+      if (String(url).endsWith("/api/chat")) throw new Error("network");
+      return upstreamJson({ choices: [{ message: { content: "Repli réseau" } }] });
+    },
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).provider, "openai-compatible");
+});

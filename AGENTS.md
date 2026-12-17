@@ -186,6 +186,30 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `SITE_URL` (fallback `BILLING_SITE_URL`) drives canonical URLs, `robots.txt`
   and `sitemap.xml`. Set it at build time on Vercel.
 
+## DAHKA ONE applications
+
+- `/apps` lists the twelve named products and `/apps/<slug>` opens one workspace.
+  `app/api/apps/route.js` is the only entry point: `GET` returns the registry with a
+  status, `POST` runs one application. It is same-origin, body-capped (64 KB) and
+  returns `Cache-Control: no-store`.
+- `lib/apps/registry.js` is the single source of truth for slugs, categories,
+  actions and input fields. `lib/apps/run.js` maps each slug to one pure handler.
+  Adding an application means adding a registry entry, a domain module and one
+  line in `HANDLERS`; never branch on the slug inside the route.
+- Every handler is deterministic and side-effect free: no network call, no
+  database write, no payment, no outbound e-mail. AURA explicitly returns
+  `dryRun: true`; CLIC DINO never builds a tracked link; FIN-LOG never converts
+  a currency (margin is `null` outside EUR).
+- `lib/apps/messages.js` holds FR/EN copy for the hub, categories, field labels,
+  select options and every application. `tests/apps-registry.test.js` enforces key
+  parity and completeness, so add both locales together.
+- Status is honest, not aspirational: `getAppStatus` in `lib/apps/status.js` marks
+  CLIC DINO `degraded` until `CLIC_DINO_FEED_URL` is set. Do not claim BOALEM or
+  DziriGPT generate replies: they detect language and prepare a prompt/brief only.
+- Tests live in `tests/apps-registry.test.js`, `tests/apps-domains.test.js` and
+  `tests/apps-route.test.js`. `docs/APPLICATIONS.md` records what each application
+  really computes and what remains out of scope.
+
 ## Gotchas
 
 - The chat route accepts at most 20 messages and forwards only the last 8. The client

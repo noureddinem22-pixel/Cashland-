@@ -1,5 +1,6 @@
 import { getLegalConfig } from "../lib/legal/config.js";
 import { MARKETING_PAGES } from "../lib/marketing/pages.js";
+import { APP_SLUGS } from "../lib/apps/registry.js";
 import { getSiteUrl } from "../lib/site.js";
 
 const PUBLIC_ROUTES = Object.freeze([
@@ -9,6 +10,12 @@ const PUBLIC_ROUTES = Object.freeze([
   ...MARKETING_PAGES.map((page) => ({
     path: `/${page.slug}`,
     priority: 0.8,
+    changeFrequency: "monthly",
+  })),
+  { path: "/apps", priority: 0.8, changeFrequency: "monthly" },
+  ...APP_SLUGS.map((slug) => ({
+    path: `/apps/${slug}`,
+    priority: 0.6,
     changeFrequency: "monthly",
   })),
   {

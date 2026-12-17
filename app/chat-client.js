@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "../lib/analytics-client.js";
 import { buildChatHistory } from "../lib/chat-history.js";
@@ -256,6 +257,9 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         <a className="foot-link" href="/organigramme">
           {t.footer.org}
         </a>{" "}
+        <Link className="foot-link" href="/apps">
+          {t.footer.apps}
+        </Link>{" "}
         <a className="foot-link" href="/transparence-affiliation">
           {t.footer.affiliate}
         </a>{" "}

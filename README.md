@@ -11,6 +11,8 @@ existing Cloudflare Worker that owns the AI model and rate limiting.
 - Catalog API: `app/api/catalog/route.js` (inactive until `CLIC_DINO_FEED_URL` is set)
 - Affiliate disclosure: `/transparence-affiliation` (public, FR/EN)
 - Funnel events: `app/api/events/route.js` (same-origin, PII-stripped)
+- DAHKA ONE applications: `/apps` and `/apps/<slug>` (twelve deterministic modules)
+- Applications API: `app/api/apps/route.js` (same-origin, 64 KB body cap)
 - Business / Enterprise leads: `app/api/leads/route.js` (fail-closed)
 - Affiliate catalog: `/produits` (only when `CLIC_DINO_FEED_URL` is set)
 - SEO: `app/robots.js`, `app/sitemap.js`, canonical metadata

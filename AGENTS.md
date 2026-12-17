@@ -78,6 +78,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run stripe:setup -- --apply` creates the Stripe product and monthly/yearly
   prices from the price book, then prints the `STRIPE_PRICE_PRO_*` values. See
   `docs/STRIPE-SETUP.md`.
+- `npm run polar:setup -- --currencies eur,usd` (or `--all`) creates one recurring
+  Polar product per currency and interval from the same price book, with
+  `dahka_plan`, `dahka_interval`, `dahka_currency` and `dahka_price_book` metadata.
+  It is a dry run unless `--apply` is passed, reuses existing products and
+  environment IDs, and prints the `POLAR_PRODUCT_PRO_*` values.
 - `npm run billing:preflight` (add `-- --check-provider`) blocks a launch on a
   disabled billing flag, missing provider IDs, missing webhook secret, incomplete
   `LEGAL_*`, or a non-HTTPS site URL. With `--check-provider`, each Stripe price

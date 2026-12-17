@@ -387,6 +387,20 @@ POLAR_API_BASE=https://sandbox-api.polar.sh
 POLAR_WEBHOOK_SECRET=whsec_...
 ```
 
+Créer les produits et prix Polar par devise depuis le price book :
+
+```bash
+npm run polar:setup -- --currencies=eur,usd,dzd          # dry run
+npm run polar:setup -- --currencies=eur,usd,dzd --apply  # crée les produits
+npm run polar:setup -- --all --apply                     # les 34 devises
+```
+
+Le script est idempotent : il réutilise un produit existant via les métadonnées
+`dahka_plan`, `dahka_interval`, `dahka_currency` et ne réécrit jamais un ID déjà
+présent dans l'environnement. Il imprime les clés `POLAR_PRODUCT_PRO_*` à reporter
+dans Vercel. `billing:preflight -- --check-provider` reste l'autorité pour vérifier
+que chaque produit est récurrent, non archivé et aligné sur le prix affiché.
+
 Ne jamais committer ces valeurs. Le dépôt ne doit contenir aucune clé de
 paiement.
 
@@ -477,5 +491,6 @@ Les tests couvrent notamment :
 - `tests/billing-webhook-route.test.js`
 - `tests/billing-checkout-international.test.js`
 - `tests/billing-polar-international.test.js`
+- `tests/polar-setup.test.js`
 - `tests/billing-pricing-messages.test.js`
 - `tests/billing-status-fallback.test.js`

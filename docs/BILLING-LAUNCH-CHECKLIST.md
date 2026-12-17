@@ -101,13 +101,17 @@ Note: Stripe cannot onboard an Algerian merchant entity. Use Polar for Algerian 
 ```bash
 BILLING_PROVIDER=polar
 POLAR_ACCESS_TOKEN=polar_oat_...
-POLAR_PRODUCT_PRO_MONTHLY=<product-id>
-POLAR_PRODUCT_PRO_YEARLY=<product-id>
 POLAR_API_BASE=https://sandbox-api.polar.sh   # sandbox first
+npm run polar:setup -- --currencies=eur,usd,dzd          # dry run
+npm run polar:setup -- --currencies=eur,usd,dzd --apply  # create products
+# copy the printed POLAR_PRODUCT_PRO_MONTHLY / _YEARLY and _<CUR> values
 POLAR_WEBHOOK_SECRET=whsec_...
 SITE_URL=https://<your-https-domain>
 npm run billing:preflight -- --check-provider
 ```
+
+`polar:setup --all` covers the full 34-currency book. It reuses existing products by
+`dahka_*` metadata and never prints the access token.
 
 ### Option C — Manual licenses
 

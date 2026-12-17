@@ -311,6 +311,25 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Preview or CI database only. Do not apply it to the production database.
 - `dahka.tasks` needs `UNIQUE (tenant_id,id)` for the composite foreign keys in
   `approvals` and `agent_runs`; without it the migration fails on PostgreSQL.
+- `lib/ai/gateway.js` is the provider-neutral chat gateway. `AI_GATEWAY_ORDER`
+  defaults to `cloudflare-worker,openai-compatible`; the fallback activates only
+  when `AI_GATEWAY_OPENAI_BASE_URL`, `AI_GATEWAY_OPENAI_API_KEY` and
+  `AI_GATEWAY_OPENAI_MODEL` are all set. It returns stable codes
+  (`RATE_LIMITED`, `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`,
+  `INVALID_PROVIDER_RESPONSE`, `ALL_PROVIDERS_FAILED`) and never puts a secret in
+  an error. `handleInference` keeps the Cloudflare Worker as primary and uses the
+  gateway only as a fallback; the original upstream error is preserved when the
+  fallback also fails.
+- `lib/retrieval/retriever.js` provides deterministic BM25 retrieval with
+  citations. DREAMING attaches up to three `citations` per result. Do not replace
+  the existing DREAMING score without updating `tests/apps-domains.test.js`.
+- `lib/ai/eval/darija.js` is the Algerian Darija gold set (42 phrases, `arq`,
+  Arabic and Arabizi) and `npm run eval:darija` prints accuracy and fails below
+  0.9. It measures language detection only; it is not proof of reply quality.
+  Public "Darija" models such as DarijaBERT (`ary`) and Atlas-Chat/GemMaroc are
+  Moroccan: do not assume they transfer to Algerian `arq` without evaluation.
+- `detectLanguage` matches Arabic Darija markers on whole words. Do not revert to
+  `includes()` or `راك` will match inside `الاشتراك`.
 - Do not claim the AI Core is running until real provider inference, persistent tasks,
   audit writes and approval enforcement each have passing tests and evidence.
 

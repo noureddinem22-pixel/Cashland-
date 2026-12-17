@@ -20,7 +20,7 @@ et aucun e-mail sortant.
 | `dzirigpt-infinity` | DziriGPT Infinity | Nettoyage de l'historique, détection de langue, prompt système, garde-fous, fenêtre de 8 messages | Prête (prépare le prompt, ne génère pas la réponse) |
 | `aura-automation-hub` | AURA Automation Hub | Validation d'un scénario (déclencheur, étapes), détection des effets externes, approbation requise, simulation horodatée en mode sec | Prête (simulation uniquement) |
 | `dahka-os` | DAHKA OS | Agrégation de l'état des services, score de disponibilité, disponibilité moyenne, blocages | Prête (signaux fournis manuellement) |
-| `dreaming` | DREAMING | Recherche lexicale pondérée (titre ×3, tags ×2, corps ×1), extraits, classement | Prête (pas d'embeddings) |
+| `dreaming` | DREAMING | Recherche lexicale pondérée (titre ×3, tags ×2, corps ×1), extraits, classement et citations par extrait | Prête (pas d'embeddings) |
 | `dahka-fin-log` | DAHKA FIN-LOG | Total payé/ouvert/échoué, MRR, ARR, marge brute, marge %, piste de trésorerie | Prête (marge en EUR seulement) |
 | `innovatepro` | INNOVATEPRO | Score d'idée pondéré, quadrant, recommandation, prochaine étape | Prête |
 | `proofflow` | PROOFFLOW | Preuves exigées par livrable, preuves présentes/manquantes, porte pass/blocked | Prête (présence, pas validité juridique) |
@@ -56,11 +56,13 @@ et aucun e-mail sortant.
 ```bash
 npm run lint
 npm test
+npm run eval:darija
 npm run build
 ```
 
 Résultats au 2026-12-17 : lint propre ; `npm test` → 613 tests, 611 pass, 0 fail,
-2 skipped (suites PostgreSQL sans `DATABASE_URL`) ; `npm run build` → succès avec
+2 skipped (suites PostgreSQL sans `DATABASE_URL`) ; `npm run eval:darija` →
+42/42 (100 %) sur le jeu d'or de détection ; `npm run build` → succès avec
 `/apps`, `/apps/[slug]` et `/api/apps`.
 
 Contrôle manuel effectué sur un serveur local (`next start`, port 3100) :

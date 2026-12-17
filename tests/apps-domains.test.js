@@ -64,7 +64,10 @@ test("CLIC DINO refuses mixed currencies and empty catalogues", () => {
   assert.equal(empty.count, 0);
   assert.equal(empty.readyToPublish, false);
   assert.ok(empty.warnings.includes("EMPTY_CATALOG"));
-  assert.throws(() => summarizeCatalog({ products: [{ price: 10 }] }), hasCode("INVALID_INPUT"));
+  assert.throws(
+    () => summarizeCatalog({ products: [{ price: 10 }] }),
+    hasCode("INVALID_INPUT"),
+  );
 });
 
 test("NEXUS Business AI scores and routes a lead", () => {
@@ -146,7 +149,10 @@ test("BOALEM AI detects French, Arabic, Darija and English", () => {
   assert.equal(detectLanguage("Bonjour, comment suivre ma commande ?").language, "fr");
   assert.equal(detectLanguage("أريد معرفة حالة الطلب").language, "ar");
   assert.equal(detectLanguage("واش راك؟ كيفاش نقدر نعاونك اليوم؟").language, "darija");
-  assert.equal(detectLanguage("Explique-moi, wach kayen chi problème ?").language, "darija");
+  assert.equal(
+    detectLanguage("Explique-moi, wach kayen chi problème ?").language,
+    "darija",
+  );
   const english = detectLanguage("Hello, how can I track my order please?");
   assert.equal(english.language, "en");
   assert.throws(() => detectLanguage("   "), hasCode("INVALID_INPUT"));
@@ -284,15 +290,14 @@ test("DREAMING ranks documents lexically", () => {
   assert.equal(first.total, 1);
   assert.equal(first.results[0].score, 12);
   assert.ok(first.results[0].snippet.length > 0);
+  assert.ok(first.results[0].citations.length > 0);
+  assert.match(first.results[0].citations[0].text.toLowerCase(), /darija/);
 
   const second = search({ query: "pro business", documents });
   assert.equal(second.results[0].title, "Tarifs Pro et Business");
   assert.equal(second.results[0].score, 12);
 
-  assert.throws(
-    () => search({ query: "!!!", documents }),
-    hasCode("INVALID_INPUT"),
-  );
+  assert.throws(() => search({ query: "!!!", documents }), hasCode("INVALID_INPUT"));
 });
 
 test("DAHKA FIN-LOG computes payments, MRR, margin and runway", () => {
@@ -402,8 +407,20 @@ test("PROJECTFLOW orders tasks and detects cycles", () => {
   const plan = planProject({
     tasks: [
       { id: "brief", title: "Cadrer", status: "done", estimate: 2, dependsOn: [] },
-      { id: "build", title: "Construire", status: "todo", estimate: 8, dependsOn: ["brief"] },
-      { id: "proof", title: "Prouver", status: "todo", estimate: 3, dependsOn: ["build"] },
+      {
+        id: "build",
+        title: "Construire",
+        status: "todo",
+        estimate: 8,
+        dependsOn: ["brief"],
+      },
+      {
+        id: "proof",
+        title: "Prouver",
+        status: "todo",
+        estimate: 3,
+        dependsOn: ["build"],
+      },
     ],
   });
   assert.deepEqual(plan.order, ["brief", "build", "proof"]);

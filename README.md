@@ -13,6 +13,9 @@ existing Cloudflare Worker that owns the AI model and rate limiting.
 - Funnel events: `app/api/events/route.js` (same-origin, PII-stripped)
 - DAHKA ONE applications: `/apps` and `/apps/<slug>` (twelve deterministic modules)
 - Applications API: `app/api/apps/route.js` (same-origin, 64 KB body cap)
+- AI gateway: `lib/ai/gateway.js` (Cloudflare Worker primary, OpenAI-compatible fallback)
+- Retrieval: `lib/retrieval/retriever.js` (BM25 + citations; DREAMING returns citations)
+- Darija evaluation: `lib/ai/eval/darija.js` and `npm run eval:darija`
 - Business / Enterprise leads: `app/api/leads/route.js` (fail-closed)
 - Affiliate catalog: `/produits` (only when `CLIC_DINO_FEED_URL` is set)
 - SEO: `app/robots.js`, `app/sitemap.js`, canonical metadata
@@ -50,6 +53,10 @@ The app runs on http://localhost:3000.
 | `DAHKA_WORKER_URL`         | No              | Overrides the upstream Cloudflare Worker base URL.              |
 | `DAHKA_PREVIEW_WORKER_URL` | No              | Dedicated Worker for Vercel Preview deployments.                |
 | `DAHKA_PREVIEW_STRICT`     | No              | Set to `true` to refuse the live Worker in Preview.             |
+| `AI_GATEWAY_ORDER`         | No              | Provider order (default `cloudflare-worker,openai-compatible`). |
+| `AI_GATEWAY_OPENAI_BASE_URL` | No            | OpenAI-compatible base URL for the fallback.                    |
+| `AI_GATEWAY_OPENAI_API_KEY` | With fallback  | Fallback API key (server-side only).                            |
+| `AI_GATEWAY_OPENAI_MODEL`  | With fallback   | Fallback model name.                                            |
 | `BILLING_ENABLED`          | No              | Set to `true` to expose paid plans.                             |
 | `BILLING_PROVIDER`         | No              | `stripe` (default) or `polar` (merchant of record).             |
 | `BILLING_ENFORCEMENT`      | No              | Set to `true` to apply quotas (free cookie + Pro server cap).   |
@@ -141,6 +148,7 @@ Shopify `/products.json` feeds are normalized automatically; set
 | `npm start` | Serve the production build. |
 | `npm test` | Run the unit tests. |
 | `npm run test:coverage` | Run tests with line/function/branch thresholds. |
+| `npm run eval:darija` | Measure Algerian Darija language detection against the gold set. |
 | `npm run test:e2e` | Run the Playwright browser tests on desktop and mobile. |
 | `npm run lint` | Lint JavaScript, JSX and React hooks. |
 | `npm run format` | Format the new agent, scripts and docs. |

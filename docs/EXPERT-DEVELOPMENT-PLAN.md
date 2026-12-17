@@ -341,5 +341,9 @@ arabes sont désormais comparés sur des mots entiers, sinon `راك` matchait d
 `الاشتراك`. Le score de 42/42 est une baseline de non-régression sur un jeu
 d'or interne, pas une preuve de qualité conversationnelle.
 
+Déploiement : PR #79 fusionnée dans `main` (`2d68ba9`).
+`npm run verify:prod -- --expect-commit 2d68ba9 --chat` → 18/18 contrôles
+réussis. En production, `POST /api/apps` sur DREAMING renvoie bien les citations.
+
 Le reste de la feuille de route est séquencé ci-dessus ; les éléments marqués
 « propriétaire » ne peuvent pas être exécutés sans données réelles.

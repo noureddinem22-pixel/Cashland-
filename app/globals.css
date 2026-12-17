@@ -162,3 +162,30 @@ body { background: radial-gradient(ellipse at 20% 0%, #203a5d 0, transparent 42%
 .faq p { margin: 8px 0 0; color: #c6d5e6; line-height: 1.6; }
 .plan[id] { scroll-margin-top: 18px; }
 .foot-guides { display: inline; }
+
+.apps .hero { padding-bottom: 8px; }
+.apps-summary { margin: 6px 0 0; color: #9be3b8; font-size: 13px; font-weight: 700; }
+.apps-grid { list-style: none; margin: 18px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.app-card { display: flex; flex-direction: column; gap: 8px; border: 1px solid #293d58; border-radius: 16px; padding: 18px; background: #111f32; }
+.app-card h2 { margin: 0; font-size: 18px; }
+.app-card p { margin: 0; color: #c6d5e6; font-size: 13px; line-height: 1.5; }
+.app-category { color: #9bd0ff; font-size: 11px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.app-card .plan-cta { margin-top: auto; }
+.app-status { margin: 0; font-size: 12px; font-weight: 800; color: #a9b8cb; }
+.app-status[data-status="ready"] { color: #9cddc2; }
+.app-status[data-status="degraded"] { color: #f0c987; }
+.app-status[data-status="blocked"] { color: #ff9f9a; }
+.app-capability { margin: 10px 0 18px; border: 1px solid #293d58; border-radius: 16px; padding: 16px 18px; background: #111f32; }
+.app-capability p { margin: 0 0 8px; color: #c6d5e6; line-height: 1.6; }
+.app-capability .notice { margin: 0; }
+.app-workspace { display: flex; flex-direction: column; gap: 16px; }
+.app-form { display: flex; flex-direction: column; gap: 12px; border: 1px solid #293d58; border-radius: 16px; padding: 18px; background: #111f32; }
+.app-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #c6d5e6; }
+.app-field input, .app-field select, .app-field textarea { border: 1px solid #344b67; border-radius: 10px; padding: 9px 11px; background: #0d1929; color: #edf4ff; font: inherit; }
+.app-field textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+.app-form .plan-cta { align-self: flex-start; }
+.app-hint { color: #a9b8cb; font-size: 11px; }
+.app-error { margin: 0; border: 1px solid #75404a; border-radius: 12px; padding: 12px 14px; background: #40252b; color: #ffd9d6; font-size: 14px; }
+.app-result-block { border: 1px solid #293d58; border-radius: 16px; padding: 18px; background: #111f32; }
+.app-result-block h2 { margin: 0 0 4px; font-size: 18px; }
+.app-result { margin: 10px 0 0; padding: 14px; border-radius: 12px; background: #08111f; color: #d7e6f7; overflow: auto; font-size: 12px; line-height: 1.5; }

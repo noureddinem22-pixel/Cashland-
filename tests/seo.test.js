@@ -2,6 +2,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import robots from "../app/robots.js";
 import sitemap from "../app/sitemap.js";
+import { APP_SLUGS } from "../lib/apps/registry.js";
 import { getSiteUrl } from "../lib/site.js";
 
 const ENV_KEYS = [
@@ -57,6 +58,8 @@ test("sitemap lists the revenue pages and skips legal pages until configured", (
     "https://dahka.test/chatbot-francais",
     "https://dahka.test/chatbot-entreprise",
     "https://dahka.test/alternative-chatgpt",
+    "https://dahka.test/apps",
+    ...APP_SLUGS.map((slug) => `https://dahka.test/apps/${slug}`),
     "https://dahka.test/transparence-affiliation",
   ]);
 });

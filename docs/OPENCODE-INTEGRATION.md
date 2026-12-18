@@ -52,7 +52,7 @@ This repository's OpenCode configuration is committed as a project-level pilot, 
 
 ## Deployment and cost control
 
-This pilot is a Git branch only. It intentionally does not open a pull request or trigger a Vercel preview deployment. The connected Vercel Hobby project has previously reported its daily deployment limit, so avoid repeated or speculative deployments. Open a reviewed PR only after local validation and confirmation that preview deployment capacity is available.
+This pilot is a Git branch only and does not change production. A push to this branch automatically queued a Vercel Preview deployment; that queued deployment was canceled before completion to preserve the project's limited deployment quota. Branch pushes can therefore trigger previews even without opening a pull request. Avoid repeated or speculative pushes. Open a reviewed PR only after local validation and confirmation that preview deployment capacity is available.
 
 ## Evidence status
 
@@ -61,4 +61,4 @@ This pilot is a Git branch only. It intentionally does not open a pull request o
 - Provider authentication: not configured or verified.
 - Agent execution: not tested.
 - GitHub CI: not run for this branch.
-- Vercel preview/production deployment: not triggered.
+- Vercel Preview: automatically queued by the branch push, then canceled while queued. Production deployment: not triggered.

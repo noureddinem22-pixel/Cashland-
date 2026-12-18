@@ -477,7 +477,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 Tests mock `globalThis.fetch` and restore it in `afterEach`. Test real route code paths;
 do not mock the route module itself. Agent tests inject a fake LLM client and use a
 temporary project root; E2E tests intercept HTTP routes in the browser and run on
-Desktop Chrome and Pixel 5.
+Desktop Chrome and Pixel 5. A fresh sandbox needs `npx playwright install chromium`
+before `npx playwright test`; the suite starts its own `next start` on port 3100, so
+build first and kill a leftover `next-server` before re-running.
 
 Open pull requests are triaged in `docs/PR-TRIAGE-2026-12-13.md`. Do not close or merge
 a PR without the owner's explicit decision.

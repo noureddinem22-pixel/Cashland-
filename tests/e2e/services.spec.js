@@ -20,6 +20,12 @@ test("the services page lists the four offers and the quote section", async ({
   }
 
   await expect(page.getByRole("heading", { name: "Demander un devis" })).toBeVisible();
+
+  await expect(page.getByRole("link", { name: "Ouvrir dans Gmail" })).toHaveAttribute(
+    "href",
+    /^https:\/\/mail\.google\.com\/mail\/\?/,
+  );
+  await expect(page.getByRole("button", { name: "Copier le message" })).toBeVisible();
 });
 
 test("the services page follows the stored English locale", async ({ page }) => {

@@ -67,6 +67,18 @@ test("sanitizeEvent keeps allowlisted events and strips PII keys", () => {
     name: "limit_reached",
     props: { source: "worker" },
   });
+  assert.deepEqual(
+    sanitizeEvent("order_intent", {
+      channel: "gmail",
+      from: "pricing_pro",
+      interval: "yearly",
+      email: "buyer@example.com",
+    }),
+    {
+      name: "order_intent",
+      props: { channel: "gmail", from: "pricing_pro", interval: "yearly" },
+    },
+  );
   assert.deepEqual(sanitizeEvent("upgrade_nudge_shown", { page: "home", locale: "fr" }), {
     name: "upgrade_nudge_shown",
     props: { page: "home", locale: "fr" },

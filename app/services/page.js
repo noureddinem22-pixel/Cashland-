@@ -11,6 +11,7 @@ import {
   SERVICE_OFFERS,
 } from "../../lib/services/offers.js";
 import LocaleSwitcher from "../locale-switcher.js";
+import ManualOrderCta from "../manual-order-cta.js";
 import MarketingTracker from "../marketing-tracker.js";
 import ServiceLeadForm from "./lead-form.js";
 
@@ -106,14 +107,23 @@ export default async function ServicesPage() {
           {canRequest ? (
             <ServiceLeadForm offers={offers} messages={messages.services.lead} />
           ) : billing.salesEmail ? (
-            <a
-              className="plan-cta"
-              href={`mailto:${billing.salesEmail}?subject=${encodeURIComponent(
+            <ManualOrderCta
+              mailto={`mailto:${billing.salesEmail}?subject=${encodeURIComponent(
                 messages.services.cta,
-              )}`}
-            >
-              {messages.services.contactCta}
-            </a>
+              )}&body=${encodeURIComponent(messages.services.contactBody)}`}
+              email={billing.salesEmail}
+              subject={messages.services.cta}
+              body={messages.services.contactBody}
+              label={messages.services.contactCta}
+              gmailLabel={messages.services.openInGmail}
+              copyLabel={messages.services.copyOrder}
+              copiedLabel={messages.services.copiedOrder}
+              help={messages.services.contactHelp.replace(
+                "{email}",
+                billing.salesEmail,
+              )}
+              source="services"
+            />
           ) : (
             <p className="notice">{messages.services.pending}</p>
           )}

@@ -10,6 +10,7 @@ export default function PricingTracker({
   billingReady,
   checkoutAvailable,
   manualAvailable,
+  whatsappAvailable,
 }) {
   useEffect(() => {
     trackEvent("pricing_view", {
@@ -18,6 +19,7 @@ export default function PricingTracker({
       billing_ready: Boolean(billingReady),
       checkout_available: Boolean(checkoutAvailable),
       manual_available: Boolean(manualAvailable),
+      whatsapp_available: Boolean(whatsappAvailable),
     });
     if (checkoutStatus === "success") {
       trackEvent("checkout_success", { locale, currency });
@@ -31,6 +33,7 @@ export default function PricingTracker({
     billingReady,
     checkoutAvailable,
     manualAvailable,
+    whatsappAvailable,
   ]);
 
   return null;

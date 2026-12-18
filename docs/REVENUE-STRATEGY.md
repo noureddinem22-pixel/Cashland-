@@ -10,12 +10,12 @@ number comes from the price book or from an explicit assumption passed to
 
 A subscription chatbot (FR + Algerian Darija) with four plans in `lib/billing/plans.js`:
 
-| Plan | Price | Daily messages | Seats | Path |
-| --- | --- | ---: | ---: | --- |
-| Free | 0 | 5 | 1 | self-serve |
-| Pro | €9.99/mo, €99/yr (17% off) | 100 | 1 | checkout or manual key |
-| Business | quote | 500 | 5 | contact sales |
-| Enterprise | quote | unlimited | unlimited | contact sales |
+| Plan       | Price                      | Daily messages |     Seats | Path                   |
+| ---------- | -------------------------- | -------------: | --------: | ---------------------- |
+| Free       | 0                          |              5 |         1 | self-serve             |
+| Pro        | €9.99/mo, €99/yr (17% off) |            100 |         1 | checkout or manual key |
+| Business   | quote                      |            500 |         5 | contact sales          |
+| Enterprise | quote                      |      unlimited | unlimited | contact sales          |
 
 Prices are **local price points** in `lib/billing/pricing.js` (34 currencies), not FX
 conversions. The annual plan is 10 months for 12 — the primary cash lever.
@@ -109,7 +109,7 @@ default) and offer a yearly-only "founding member" price point if early cash mat
 ## 4. Lever #4 — B2B: Business / Enterprise (TESTED for manual keys, BLOCKED on legal)
 
 Both plans are `contactSales`, so they have no price in the book and no checkout. They
-*can* be sold today as negotiated manual licenses: `npm run license:issue -- --plan
+_can_ be sold today as negotiated manual licenses: `npm run license:issue -- --plan
 business --days 365` was verified on 2026-12-16 to issue a key that grants 500 messages
 per day and 5 seats, and `--plan enterprise` to grant uncapped limits. The amount is
 negotiated per client (`--invoice --amount <cents> --email <buyer>` records it in the
@@ -174,15 +174,15 @@ Start here: `npm run revenue:readiness` audits the whole stack (payment paths, l
 international coverage, retention, B2B, affiliate) and prints the fastest path to the
 first euro from the current environment.
 
-| # | Lever | Impact | Effort | Status | Dependency |
-| --- | --- | --- | --- | --- | --- |
-| 0 | Services quote (€49–490, €49/mo) | Highest cash per sale | Low | **PREPARED** | `LEGAL_*` + leads or sales e-mail |
-| 1 | Business/Enterprise manual key | High ARPU, recurring | Low | **TESTED** | sales e-mail |
-| 2 | Manual Pro licenses | First revenue | Low | **TESTED** | Ed25519 public key + sales e-mail |
-| 3 | Polar online checkout | Scale | Medium | **PREPARED** | Polar account |
-| 4 | Annual prepay | Cash + churn | None | **TESTED** | manual order or checkout |
-| 5 | Dunning / winback | Protects MRR | Low | **PREPARED** | email webhook |
-| 6 | Affiliate catalogue | New stream | High | **BLOCKED** | feed + partner |
+| #   | Lever                            | Impact                | Effort | Status       | Dependency                        |
+| --- | -------------------------------- | --------------------- | ------ | ------------ | --------------------------------- |
+| 0   | Services quote (€49–490, €49/mo) | Highest cash per sale | Low    | **PREPARED** | `LEGAL_*` + leads or sales e-mail |
+| 1   | Business/Enterprise manual key   | High ARPU, recurring  | Low    | **TESTED**   | sales e-mail                      |
+| 2   | Manual Pro licenses              | First revenue         | Low    | **TESTED**   | Ed25519 public key + sales e-mail |
+| 3   | Polar online checkout            | Scale                 | Medium | **PREPARED** | Polar account                     |
+| 4   | Annual prepay                    | Cash + churn          | None   | **TESTED**   | manual order or checkout          |
+| 5   | Dunning / winback                | Protects MRR          | Low    | **PREPARED** | email webhook                     |
+| 6   | Affiliate catalogue              | New stream            | High   | **BLOCKED**  | feed + partner                    |
 
 Ordered by cash per hour of owner effort, not by ARR potential: a single €490 project
 covers the €50 fixed cost for ten months, while Pro needs 7 subscribers to break even.

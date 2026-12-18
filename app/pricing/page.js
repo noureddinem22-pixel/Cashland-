@@ -209,6 +209,7 @@ export default async function PricingPage({ searchParams }) {
         billingReady={config.ready}
         checkoutAvailable={checkoutAvailable}
         manualAvailable={config.manualReady}
+        whatsappAvailable={config.whatsapp}
       />
       <header className="top">
         <Link className="brand" href="/">

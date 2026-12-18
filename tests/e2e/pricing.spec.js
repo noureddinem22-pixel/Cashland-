@@ -65,6 +65,10 @@ test.describe("manual license order", () => {
       /^https:\/\/mail\.google\.com\/mail\/\?/,
     );
 
+    await expect(
+      pro.getByRole("link", { name: "Commander sur WhatsApp" }),
+    ).toHaveAttribute("href", /^https:\/\/wa\.me\/213555123456\?text=/);
+
     const copyOrder = pro.getByRole("button", { name: "Copier la commande" });
     await expect(copyOrder).toBeVisible();
     await copyOrder.click();

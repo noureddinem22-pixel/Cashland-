@@ -21,6 +21,7 @@ export default defineConfig({
       MANUAL_LICENSE_PUBLIC_KEY:
         "MCowBQYDK2VwAyEAgl2lPdcYSfITZZHE2y4wQ286x3enswZdnQQPhxCuGfY",
       BILLING_SALES_EMAIL: "sales@dahka.test",
+      BILLING_WHATSAPP_NUMBER: "213555123456",
       BILLING_ENFORCEMENT: "true",
     },
   },

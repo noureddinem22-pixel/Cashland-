@@ -10,6 +10,13 @@ function gmailCompose({ to, subject, body }) {
   return `https://mail.google.com/mail/?${params.toString()}`;
 }
 
+function whatsappCompose({ number, text }) {
+  const params = new URLSearchParams();
+  if (text) params.set("text", text);
+  const query = params.toString();
+  return `https://wa.me/${number}${query ? `?${query}` : ""}`;
+}
+
 async function copyText(text) {
   try {
     if (navigator.clipboard) {
@@ -43,6 +50,8 @@ export default function ManualOrderCta({
   gmailLabel,
   copyLabel,
   copiedLabel,
+  whatsapp,
+  whatsappLabel,
   help,
   source = "pricing",
   interval,
@@ -83,6 +92,20 @@ export default function ManualOrderCta({
         <button className="plan-cta secondary" type="button" onClick={onCopy}>
           {copied ? copiedLabel : copyLabel}
         </button>
+      ) : null}
+      {whatsapp && whatsappLabel ? (
+        <a
+          className="plan-cta secondary"
+          href={whatsappCompose({
+            number: whatsapp,
+            text: body || subject,
+          })}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={() => track("whatsapp")}
+        >
+          {whatsappLabel}
+        </a>
       ) : null}
       {help ? <p className="notice">{help}</p> : null}
       <span className="sr-only" role="status">

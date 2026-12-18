@@ -3,6 +3,7 @@
 // fastest path to the first euro. Read-only.
 import { parseArgs } from "node:util";
 import { revenueReadiness } from "../lib/revenue/readiness.js";
+import { applyVercelEnv } from "../lib/deploy-env.js";
 
 const { values } = parseArgs({
   options: { currencies: { type: "string", default: "eur,usd,gbp,aed,dzd" } },
@@ -13,10 +14,16 @@ const currencies = String(values.currencies)
   .map((c) => c.trim())
   .filter(Boolean);
 
+const deployEnv = applyVercelEnv();
 const r = revenueReadiness({ env: process.env, currencies });
 const yes = (v) => (v ? "YES" : "NO");
 
 console.log(`Revenue readiness — provider ${r.provider}\n`);
+if (deployEnv.applied > 0) {
+  console.log(
+    `Config: process.env + ${deployEnv.source} (${deployEnv.applied} variable${deployEnv.applied > 1 ? "s" : ""})\n`,
+  );
+}
 
 console.log("Payment paths");
 console.log(`  Online checkout ready: ${yes(r.payment.checkoutReady)}`);

@@ -72,3 +72,18 @@ test("BILLING_CURRENCY moves the default and its un-suffixed key", () => {
     "STRIPE_PRICE_PRO_YEARLY_EUR",
   ]);
 });
+
+test("manual keys are sellable in every price-book currency", () => {
+  const off = coverageReport({ env: {}, currencies: ["eur", "usd"] });
+  assert.equal(off.summary.manualEnabled, false);
+  assert.equal(off.summary.manualSellable, 2);
+  assert.equal(off.rows.find((x) => x.currency === "usd").manualSellable, true);
+
+  const on = coverageReport({
+    env: { MANUAL_LICENSES: "true" },
+    currencies: ["eur", "usd"],
+  });
+  assert.equal(on.summary.manualEnabled, true);
+  assert.equal(on.summary.sellable, 0);
+  assert.equal(on.summary.manualSellable, 2);
+});

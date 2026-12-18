@@ -26,8 +26,13 @@ const money = (amount, currency) =>
 console.log(
   `Pricing coverage — provider ${provider}, default currency ${report.defaultCurrency.toUpperCase()}\n`,
 );
-console.log("| Currency | Monthly | Yearly | Monthly ID | Yearly ID | Sellable |");
-console.log("| --- | ---: | ---: | --- | --- | --- |");
+const manualLabel = (row) =>
+  !row.manualSellable ? "no" : report.summary.manualEnabled ? "YES" : "opt-in";
+
+console.log(
+  "| Currency | Monthly | Yearly | Monthly ID | Yearly ID | Checkout | Manual |",
+);
+console.log("| --- | ---: | ---: | --- | --- | --- | --- |");
 for (const row of report.rows) {
   console.log(
     `| ${row.currency.toUpperCase()} | ${money(row.monthlyAmount, row.currency)} | ${money(
@@ -35,13 +40,22 @@ for (const row of report.rows) {
       row.currency,
     )} | ${row.sellableMonthly ? "yes" : "no"} | ${row.sellableYearly ? "yes" : "no"} | ${
       row.sellable ? "YES" : "NO"
-    } |`,
+    } | ${manualLabel(row)} |`,
   );
 }
 
-const { total, sellable, missing, coveragePct } = report.summary;
+const { total, sellable, missing, coveragePct, manualSellable, manualEnabled } =
+  report.summary;
 console.log(
-  `\nSellable: ${sellable}/${total} currencies (${coveragePct}%). Missing: ${missing}.`,
+  `\nCheckout: ${sellable}/${total} currencies (${coveragePct}%). Missing: ${missing}.`,
+);
+console.log(
+  `Manual key: ${manualSellable}/${total} currencies at the price-book amount, ${
+    manualEnabled ? "enabled" : "disabled (set MANUAL_LICENSES=true)"
+  }.`,
+);
+console.log(
+  "A manual key is currency-agnostic: charge the displayed amount and issue the key with license:issue.",
 );
 console.log(
   "A currency with no provider ID still displays its price but is charged in the default currency.",

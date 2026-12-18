@@ -25,7 +25,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run check` — tests + build.
 - `npm run verify` — format, lint, secret scan, repo audit, env check, tests, build.
 - `npm run revenue:model -- --cost 1.5 --fixed 50 --annual-share 0.5` — unit-economics scenarios from the real price book; `--cost`, `--fixed`, `--monthly` and `--yearly` are entered in major units, and output is planning only, never measured revenue.
-- `npm run pricing:coverage -- --currencies eur,usd --provider polar` — reports which currencies have a provider price/product ID and can actually be charged locally.
+- `npm run pricing:coverage -- --currencies eur,usd --provider polar` — reports which currencies have a provider price/product ID and can actually be charged locally, plus which can be sold with a manual key in any price-book currency.
 - `npm run agent -- --goal "..."` — local read-only development agent.
 - `npm run repair` — allowlisted diagnostics plus a bounded repair plan (3 attempts, protected paths, no auto-deploy).
 
@@ -69,8 +69,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   owner actions behind each `billing:preflight` blocker. `docs/REVENUE-FIRST-EURO-48H.md`
   is the ordered execution runbook from legal identity to the first paid licence.
 - `npm run pricing:coverage` reports which currencies have a provider price ID and
-  can be charged locally; `npm run revenue:model` prints unit economics from the
-  real price book. Both are planning tools, not reports of actual revenue.
+  can be charged locally, and which can be sold with a manual key (any price-book
+  currency, since a manual key is not tied to a provider price); `npm run
+  revenue:model` prints unit economics from the real price book. Both are planning
+  tools, not reports of actual revenue.
+- `billing:preflight` and `revenue:readiness` merge the non-secret `env` block of
+  `vercel.json` into `process.env` before auditing, and print the source. Without
+  that, a local run reported every manual path as blocked while production was
+  already selling. Explicit environment values always win.
 - `/services` sells the owner's digital services as quote requests, never as
   online payments. Offers live in `lib/services/offers.js`; `/api/leads` accepts
   `plan=service` with a validated `offer`. Prices are indicative "à partir de"

@@ -32,7 +32,8 @@ environnement. Les scripts qui en dépendent ont donc été lus, pas exécutés 
 | Contrôle | Commande | Résultat |
 | --- | --- | --- |
 | Dépendances | `npm ci` | 267 paquets, 0 vulnérabilité bloquante |
-| Tests unitaires | `npm test` | 657 tests, 655 réussis, 0 échec, 2 ignorés (PostgreSQL absent) |
+| Tests unitaires | `npm test` | 657 tests, 655 réussis, 0 échec, 2 ignorés sans base |
+| Intégration PostgreSQL | `npm run test:rls` sur PostgreSQL 16 | 2/2 réussis, 0 ignoré |
 | Couverture | `npm run test:coverage` | 94,41 % lignes, 84,38 % branches, 94,35 % fonctions (seuils 70/70/60) |
 | Build production | `npm run build` | réussi, toutes les routes attendues générées |
 | Lint | `npm run lint` | 0 erreur |
@@ -46,9 +47,11 @@ environnement. Les scripts qui en dépendent ont donc été lus, pas exécutés 
 Branche `main`, commit `757b365` (« feat(billing): support Stripe tax-inclusive and
 tax-exclusive prices »). Arbre de travail propre, aucun fichier non suivi.
 
-Les 2 tests ignorés sont les tests d'intégration PostgreSQL (`tests/integration/`) : ils
-exigent `DATABASE_URL` ou les variables `PG*`. Ce n'est pas une régression, c'est une
-absence de base dans cet environnement.
+Les 2 tests ignorés par `npm test` sont les tests d'intégration PostgreSQL
+(`tests/integration/`) : ils exigent `DATABASE_URL` ou les variables `PG*`. Exécutés
+contre un PostgreSQL 16 local, `npm run test:rls` passe 2/2 et vérifie l'isolation RLS
+multi-tenant ainsi que l'idempotence de la migration de facturation. Aucune couche de
+persistance ne reste non vérifiée.
 
 ---
 
@@ -63,7 +66,7 @@ Extrait de `/api/health` :
  "engine":"cloudflare-workers-ai","engineConfigured":true,
  "rateLimiterConfigured":true,"inference":"not_probed",
  "model":"@cf/qwen/qwen3.8-27b","version":"2.1",
- "commit":"f2782e9191826c1f724682cbcc74ef870235904c",
+ "commit":"f5937a44c675a5e68fc0adbf9e0c48cbd72c7cf5",
  "billing":{"manualLicenses":true,"manualReady":true,"enforcement":true}}
 ```
 
@@ -72,14 +75,13 @@ Contrôles réussis : santé, environnement, Worker, CSP, `nosniff`, absence de
 (`configured=false`), `robots.txt`, `sitemap.xml`, tarifs FR/EN/AR (AR en RTL),
 facturation (`plan=free`).
 
-### Écart de déploiement
+### Écart de déploiement — fermé
 
-La production sert `f2782e9`. `main` est à `757b365`, soit **un commit d'avance**. Le
-commit en attente ne touche que l'outillage Stripe (`scripts/stripe-setup.mjs`,
-`scripts/billing-preflight.mjs`, `lib/billing/stripe-price-check.js`) et sa
-documentation. Il ne modifie aucun chemin d'exécution public : le site n'a pas besoin
-d'être redéployé pour fonctionner. Le prochain push ou le prochain déploiement manuel
-réalignera l'ensemble.
+Au moment de l'audit, la production servait `f2782e9` et `main` était à `757b365`, soit
+un commit d'avance (outillage Stripe `tax_behavior` uniquement, sans impact sur les
+chemins publics). L'écart a été fermé le 18 décembre 2026 : la pull request #84 a été
+fusionnée et Vercel a déployé `f5937a4`. La production, le smoke test réel de chat et
+`verify:prod` (16/16) confirment ce commit.
 
 ---
 
@@ -100,6 +102,15 @@ Chaîne vérifiée par les tests et par la production :
    vérifie contre `MANUAL_LICENSE_PUBLIC_KEY` (déjà présente dans `vercel.json`) et pose
    un cookie HttpOnly.
 6. `/api/billing/status` renvoie `plan=pro` sans secret serveur.
+
+Preuve locale exécutée sur le build de production, avec une paire Ed25519 jetable :
+
+| Requête | Réponse |
+| --- | --- |
+| `POST /api/billing/activate` avec une clé `DAHKA2-…` valide | `plan: "pro"`, `dailyMessages: 100` |
+| `GET /api/billing/status` avec le cookie de licence | `plan: "pro"`, `source: "manual"` |
+| Même clé modifiée d'un caractère | `INVALID_LICENSE` (400) |
+| Activation depuis `https://evil.example` | `CROSS_ORIGIN_FORBIDDEN` (403) |
 
 Le quota gratuit (`BILLING_ENFORCEMENT=true`) renvoie `QUOTA_EXCEEDED` au 6ᵉ message et
 la relance Pro apparaît après 3 messages. Ces deux comportements sont couverts par les
@@ -216,7 +227,8 @@ commercialement : il faut créer les produits avant d'annoncer ces devises.
    `POLAR_WEBHOOK_SECRET`, `BILLING_ENABLED=true`.
 8. `npm run polar:setup -- --all --apply`, puis reporter les identifiants.
 9. `npm run billing:preflight -- --check-provider` doit passer.
-10. Déployer `main` (réaligne la production sur `757b365`) et relancer `verify:prod`.
+10. Après chaque changement, `npm run verify:prod` doit rester à 16/16. La production
+    sert déjà `f5937a4` : aucun déploiement de rattrapage n'est en attente.
 
 Aucune de ces étapes ne demande d'écrire du code applicatif : le code est prêt et testé.
 
@@ -226,7 +238,8 @@ Aucune de ces étapes ne demande d'écrire du code applicatif : le code est prê
 
 ```bash
 npm ci
-npm test                     # 655 réussis, 2 ignorés (PostgreSQL)
+npm test                     # 655 réussis, 2 ignorés sans base
+DATABASE_URL=postgres://... npm run test:rls   # 2/2 avec PostgreSQL 16
 npm run test:coverage        # 94,41 % lignes
 npm run build
 npm run lint
@@ -246,7 +259,9 @@ npm run verify:prod          # 16/16
 
 ## 11. Verdict
 
-Le logiciel est terminé, testé et en ligne. Ce qui reste n'est pas du développement :
+Le logiciel est terminé, testé et en ligne. Au 18 décembre 2026, toutes les couches sont
+vérifiées, y compris PostgreSQL/RLS et le chemin d'activation payant ; la production
+sert `f5937a4` et `verify:prod` reste à 16/16. Ce qui reste n'est pas du développement :
 c'est l'identité légale, la garde de la clé privée, et l'ouverture d'un fournisseur de
 paiement. Tant que ces trois points ne sont pas faits, le produit peut encaisser en
 licence manuelle mais ne peut pas vendre en self-service.

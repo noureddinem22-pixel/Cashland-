@@ -339,6 +339,8 @@ export default async function PricingPage({ searchParams }) {
                     gmailLabel={messages.openInGmail}
                     copyLabel={messages.copyOrder}
                     copiedLabel={messages.copiedOrder}
+                    whatsapp={config.whatsapp}
+                    whatsappLabel={messages.openInWhatsApp}
                     help={orderHelp}
                     source="pricing_pro"
                     interval={yearly.formatted ? "yearly" : "monthly"}
@@ -383,6 +385,8 @@ export default async function PricingPage({ searchParams }) {
               subject="DAHKA Business"
               label={messages.contactSales}
               gmailLabel={messages.openInGmail}
+              whatsapp={config.whatsapp}
+              whatsappLabel={messages.openInWhatsApp}
               source="pricing_business"
             />
           ) : (
@@ -408,6 +412,8 @@ export default async function PricingPage({ searchParams }) {
               subject="DAHKA Enterprise"
               label={messages.contactSales}
               gmailLabel={messages.openInGmail}
+              whatsapp={config.whatsapp}
+              whatsappLabel={messages.openInWhatsApp}
               source="pricing_enterprise"
             />
           ) : (

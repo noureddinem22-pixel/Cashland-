@@ -57,6 +57,15 @@ npm run license:issue -- \
 `MANUAL_LICENSE_PUBLIC_KEY`, so a paid customer cannot receive a key the site
 rejects.
 
+Channel: e-mail alone loses buyers on mobile, where a `mailto:` silently does
+nothing when no mail client is configured. Set `BILLING_WHATSAPP_NUMBER` (country
+code, digits only) and the Pro, Business, Enterprise and `/services` CTAs add a
+`wa.me` button that opens the conversation with the order text already written.
+WhatsApp is the dominant business channel in Algeria and common in France, so it
+is the cheapest conversion gain available without a payment provider. Every click
+emits `order_intent` with `channel: whatsapp`, next to `mailto`, `gmail` and
+`copy`, so the owner can compare channels instead of guessing.
+
 Why it matters: it turns the product into revenue today, validates willingness to pay,
 and needs no Stripe/Polar account and no shared server secret. Limits: manual keys are
 not individually revocable, not renewable, and rotating the Ed25519 pair invalidates them

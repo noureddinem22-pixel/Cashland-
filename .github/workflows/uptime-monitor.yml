@@ -26,6 +26,27 @@ jobs:
             "$BASE_URL/api/health" -o health.json
           node -e 'const h=require("./health.json"); if(h.status!=="ok" || h.ready!==true) { console.error(h); process.exit(1); } console.log("Health OK; commit:", h.commit, "version:", h.version);'
 
+      - name: Report deployment drift
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f health.json ]; then
+            echo "::warning::health.json is missing; deployment drift check skipped."
+            exit 0
+          fi
+          deployed=$(node -p 'require("./health.json").commit || ""')
+          expected=$(gh api "repos/${{ github.repository }}/commits/main" --jq .sha 2>/dev/null || true)
+          echo "deployed=${deployed:-unknown} main=${expected:-unknown}"
+          if [ -z "$deployed" ] || [ -z "$expected" ]; then
+            echo "::warning::Deployment drift check incomplete."
+            exit 0
+          fi
+          case "$expected" in
+            "$deployed"*) echo "Production serves main ($deployed)." ;;
+            *) echo "::warning::Production serves $deployed but main is $expected." ;;
+          esac
+
       - name: Billing status responds with a known plan
         run: |
           curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 30 \

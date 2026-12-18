@@ -116,6 +116,8 @@ export default async function ServicesPage() {
               body={messages.services.contactBody}
               label={messages.services.contactCta}
               gmailLabel={messages.services.openInGmail}
+              whatsapp={billing.whatsapp}
+              whatsappLabel={messages.services.openInWhatsApp}
               copyLabel={messages.services.copyOrder}
               copiedLabel={messages.services.copiedOrder}
               help={messages.services.contactHelp.replace(

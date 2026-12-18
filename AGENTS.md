@@ -163,6 +163,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   link) so the owner takes payment without integrating a provider API; payment
   happens on that page and the key is delivered manually. When unset, the CTA is
   the lead form or the `mailto:` fallback.
+- `BILLING_WHATSAPP_NUMBER` (international digits, no `+`, spaces or leading
+  `00`) adds a `wa.me` order button next to e-mail on `/pricing` (Pro, Business,
+  Enterprise) and `/services`. It is optional and hidden when the value cannot
+  form a valid `wa.me` link. Clicks are tracked as `order_intent` with
+  `channel: whatsapp`, so the channel can be compared with `mailto`, `gmail`
+  and `copy`.
 - `vercel.json` carries the non-secret launch config: `MANUAL_LICENSES`,
   `BILLING_ENFORCEMENT`, `BILLING_SALES_EMAIL`, `BILLING_SITE_URL` and the
   Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`. No secret is needed to verify manual keys
@@ -302,6 +308,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   security headers, robots, pricing, billing status and the chat round-trip in one pass.
 - A Hobby Vercel rate limit reports `Deployment rate limited — retry in 24 hours`; the
   fix is waiting for that window, not pushing another commit.
+- `uptime-monitor.yml` compares `/api/health` `commit` with `main` every 30 minutes and
+  emits a warning on drift. It never fails the probe: drift is an owner action, and
+  pushing during a rate-limit window can delay the deploy further.
 - `production-smoke.yml` runs a real chat round-trip after a successful production
   deployment. Unit tests mock `fetch`, so they cannot catch Worker edge behavior.
 - Vercel can rate-limit deployments. `deploy-retry.yml` is manual/`repository_dispatch`

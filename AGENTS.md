@@ -189,7 +189,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   is measurable. `pricing_view` carries `billing_ready`, `checkout_available`
   and `manual_available` so a closed payment path is visible in the funnel.
   `license_activated` fires from the license panel after a successful key
-  activation.
+  activation. `order_intent` fires from every manual contact CTA (`/pricing` Pro,
+  Business, Enterprise and the `/services` quote block) with `channel`
+  (`mailto`, `gmail`, `copy`), `from` and, for Pro, `interval`. Those CTAs are
+  `app/manual-order-cta.js`: it keeps the `mailto:` link, adds a Gmail web-compose
+  link and a copy button, because a bare `mailto:` silently fails when no mail
+  client is configured — a common case on mobile.
 - Business/Enterprise no longer display "API access": no customer-facing API
   exists. Do not sell API, SSO or team seats before they are implemented.
 - `SITE_URL` (fallback `BILLING_SITE_URL`) drives canonical URLs, `robots.txt`

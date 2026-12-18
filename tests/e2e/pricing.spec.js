@@ -60,6 +60,23 @@ test.describe("manual license order", () => {
     await expect(order).toHaveAttribute("href", /^mailto:sales@dahka\.test/);
     await expect(order).toHaveAttribute("href", /Annuelle/);
 
+    await expect(pro.getByRole("link", { name: "Ouvrir dans Gmail" })).toHaveAttribute(
+      "href",
+      /^https:\/\/mail\.google\.com\/mail\/\?/,
+    );
+
+    const copyOrder = pro.getByRole("button", { name: "Copier la commande" });
+    await expect(copyOrder).toBeVisible();
+    await copyOrder.click();
+    await expect(pro.getByRole("button", { name: "Commande copiée" })).toBeVisible();
+    await expect
+      .poll(() => events.find((event) => event.name === "order_intent"))
+      .toEqual({
+        name: "order_intent",
+        props: { channel: "copy", from: "pricing_pro", interval: "yearly" },
+        path: "/pricing",
+      });
+
     const panel = page.locator("#license");
     await panel.getByLabel("Clé d'activation").fill("DAHKA2-e2e");
     await panel.getByRole("button", { name: "Activer" }).click();

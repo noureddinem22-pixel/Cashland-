@@ -25,6 +25,7 @@ import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
 import LeadForm from "./lead-form.js";
 import LicensePanel from "./license-panel.js";
+import ManualOrderCta from "../manual-order-cta.js";
 import PricingLocaleSwitcher from "./pricing-locale-switcher.js";
 import PricingTracker from "./pricing-tracker.js";
 
@@ -123,6 +124,9 @@ export default async function PricingPage({ searchParams }) {
       ? messages.manualOrder.yearly
       : messages.manualOrder.monthly,
     price: yearly.formatted || proPrice,
+  });
+  const orderHelp = formatTemplate(messages.orderHelp, {
+    email: config.salesEmail || "",
   });
   const taxes = formatTemplate(messages.taxes, {
     currency: chargeCurrencies,
@@ -324,14 +328,21 @@ export default async function PricingPage({ searchParams }) {
                 ) : leads.configured && legal.configured ? (
                   <LeadForm plan="pro" messages={messages.manualOrder} />
                 ) : (
-                  <a
-                    className="plan-cta"
-                    href={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
+                  <ManualOrderCta
+                    mailto={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
                       messages.manualBuySubject,
                     )}&body=${encodeURIComponent(manualBuyBody)}`}
-                  >
-                    {messages.manualBuy}
-                  </a>
+                    email={config.salesEmail}
+                    subject={messages.manualBuySubject}
+                    body={manualBuyBody}
+                    label={messages.manualBuy}
+                    gmailLabel={messages.openInGmail}
+                    copyLabel={messages.copyOrder}
+                    copiedLabel={messages.copiedOrder}
+                    help={orderHelp}
+                    source="pricing_pro"
+                    interval={yearly.formatted ? "yearly" : "monthly"}
+                  />
                 )
               ) : (
                 <p className="notice">{messages.comingSoon}</p>
@@ -366,12 +377,14 @@ export default async function PricingPage({ searchParams }) {
           {leads.configured && legal.configured ? (
             <LeadForm plan="business" messages={messages.lead} />
           ) : config.salesEmail ? (
-            <a
-              className="plan-cta secondary"
-              href={`mailto:${config.salesEmail}?subject=DAHKA%20Business`}
-            >
-              {messages.contactSales}
-            </a>
+            <ManualOrderCta
+              mailto={`mailto:${config.salesEmail}?subject=DAHKA%20Business`}
+              email={config.salesEmail}
+              subject="DAHKA Business"
+              label={messages.contactSales}
+              gmailLabel={messages.openInGmail}
+              source="pricing_business"
+            />
           ) : (
             <p className="notice">{messages.comingSoon}</p>
           )}
@@ -389,12 +402,14 @@ export default async function PricingPage({ searchParams }) {
           {leads.configured && legal.configured ? (
             <LeadForm plan="enterprise" messages={messages.lead} />
           ) : config.salesEmail ? (
-            <a
-              className="plan-cta secondary"
-              href={`mailto:${config.salesEmail}?subject=DAHKA%20Enterprise`}
-            >
-              {messages.contactSales}
-            </a>
+            <ManualOrderCta
+              mailto={`mailto:${config.salesEmail}?subject=DAHKA%20Enterprise`}
+              email={config.salesEmail}
+              subject="DAHKA Enterprise"
+              label={messages.contactSales}
+              gmailLabel={messages.openInGmail}
+              source="pricing_enterprise"
+            />
           ) : (
             <p className="notice">{messages.comingSoon}</p>
           )}

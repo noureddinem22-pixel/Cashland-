@@ -21,7 +21,7 @@ propriétaire, pas comme travail d'ingénierie restant.
 | Version applicative | `1.3.0` (`package.json`) |
 | Version contrat API/Worker | `2.1` (`/api/health`) |
 | URL publique | `https://dahka-chatbot-repaired.vercel.app` |
-| Code applicatif modifié | aucun (session de vérification) |
+| Code applicatif modifié | aucun — observabilité CI ajoutée (`uptime-monitor.yml`) |
 
 Trois résultats structurent le rapport :
 
@@ -152,6 +152,17 @@ configuré n'ont donc, en production, que le `mailto:` d'origine.
 
 **Fenêtre de déblocage :** le déploiement a échoué le 2026-12-18 vers 01:52 UTC,
 donc un nouvel essai est autorisé à partir du **2026-12-19 vers 01:52 UTC**.
+
+### 5.1 Rendre la dérive visible
+
+L'écart est resté silencieux parce que `uptime-monitor.yml` journalisait le commit
+déployé sans le comparer à `main`. Une étape `Report deployment drift` a été
+ajoutée : toutes les 30 minutes, elle compare `health.json.commit` au SHA de
+`main` et émet un `::warning::` en cas d'écart. Elle ne fait jamais échouer la
+sonde — une dérive de déploiement est une action propriétaire, pas une panne
+applicative — et se contente d'un avertissement si `health.json` ou l'API GitHub
+est indisponible. La logique a été testée localement dans les deux sens
+(écart détecté, puis égalité confirmée).
 
 ---
 
@@ -295,3 +306,8 @@ correspond pas à la clé privée conservée.
 
 **Journal de vérification** : run GitHub `50204796688` (`deploy-retry.yml`),
 statut Vercel `failure` / « Deployment rate limited — retry in 24 hours ».
+
+**Observabilité CI** : `uptime-monitor.yml` contient désormais 5 étapes, sans
+tabulation, et la comparaison de dérive a été exécutée localement sur les deux
+branches de la condition (écart `14eeaaf` / `475b863` → warning ; égalité →
+message nominal).

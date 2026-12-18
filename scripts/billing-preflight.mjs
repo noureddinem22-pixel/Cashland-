@@ -7,8 +7,10 @@ import {
   validateStripePrice,
 } from "../lib/billing/stripe-price-check.js";
 import { validatePolarProduct } from "../lib/billing/polar-price-check.js";
+import { applyVercelEnv } from "../lib/deploy-env.js";
 
 const args = new Set(process.argv.slice(2));
+const deployEnv = applyVercelEnv();
 const report = evaluateBillingReadiness();
 
 function mask(value) {
@@ -105,6 +107,11 @@ if (args.has("--json")) {
   console.log(JSON.stringify(report, null, 2));
 } else {
   console.log(`Billing provider: ${report.provider}`);
+  if (deployEnv.applied > 0) {
+    console.log(
+      `Config: process.env + ${deployEnv.source} (${deployEnv.applied} variable${deployEnv.applied > 1 ? "s" : ""})`,
+    );
+  }
   console.log(`Enforcement: ${report.enforcement ? "on" : "off"}`);
   console.log(`Trial days: ${report.trialDays}`);
   console.log(report.ok ? "Billing preflight: READY" : "Billing preflight: BLOCKED");

@@ -77,7 +77,12 @@ test.describe("manual license order", () => {
       .poll(() => events.find((event) => event.name === "order_intent"))
       .toEqual({
         name: "order_intent",
-        props: { channel: "copy", from: "pricing_pro", interval: "yearly" },
+        props: {
+          channel: "copy",
+          from: "pricing_pro",
+          interval: "yearly",
+          currency: "eur",
+        },
         path: "/pricing",
       });
 

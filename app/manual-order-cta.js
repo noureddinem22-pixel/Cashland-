@@ -55,6 +55,7 @@ export default function ManualOrderCta({
   help,
   source = "pricing",
   interval,
+  currency,
 }) {
   const [copied, setCopied] = useState(false);
 
@@ -63,6 +64,7 @@ export default function ManualOrderCta({
       channel,
       from: source,
       ...(interval ? { interval } : {}),
+      ...(currency ? { currency } : {}),
     });
 
   async function onCopy() {

@@ -327,7 +327,12 @@ export default async function PricingPage({ searchParams }) {
                     {messages.manualBuy}
                   </a>
                 ) : leads.configured && legal.configured ? (
-                  <LeadForm plan="pro" messages={messages.manualOrder} />
+                  <LeadForm
+                    plan="pro"
+                    messages={messages.manualOrder}
+                    currency={yearly.chargeCurrency}
+                    country={monthly.country}
+                  />
                 ) : (
                   <ManualOrderCta
                     mailto={`mailto:${config.salesEmail}?subject=${encodeURIComponent(
@@ -345,6 +350,7 @@ export default async function PricingPage({ searchParams }) {
                     help={orderHelp}
                     source="pricing_pro"
                     interval={yearly.formatted ? "yearly" : "monthly"}
+                    currency={yearly.chargeCurrency}
                   />
                 )
               ) : (
@@ -378,7 +384,12 @@ export default async function PricingPage({ searchParams }) {
             <li>{messages.prioritySupport}</li>
           </ul>
           {leads.configured && legal.configured ? (
-            <LeadForm plan="business" messages={messages.lead} />
+            <LeadForm
+              plan="business"
+              messages={messages.lead}
+              currency={monthly.currency}
+              country={monthly.country}
+            />
           ) : config.salesEmail ? (
             <ManualOrderCta
               mailto={`mailto:${config.salesEmail}?subject=DAHKA%20Business`}
@@ -389,6 +400,7 @@ export default async function PricingPage({ searchParams }) {
               whatsapp={config.whatsapp}
               whatsappLabel={messages.openInWhatsApp}
               source="pricing_business"
+              currency={monthly.currency}
             />
           ) : (
             <p className="notice">{messages.comingSoon}</p>
@@ -405,7 +417,12 @@ export default async function PricingPage({ searchParams }) {
             <li>{messages.languages}</li>
           </ul>
           {leads.configured && legal.configured ? (
-            <LeadForm plan="enterprise" messages={messages.lead} />
+            <LeadForm
+              plan="enterprise"
+              messages={messages.lead}
+              currency={monthly.currency}
+              country={monthly.country}
+            />
           ) : config.salesEmail ? (
             <ManualOrderCta
               mailto={`mailto:${config.salesEmail}?subject=DAHKA%20Enterprise`}
@@ -416,6 +433,7 @@ export default async function PricingPage({ searchParams }) {
               whatsapp={config.whatsapp}
               whatsappLabel={messages.openInWhatsApp}
               source="pricing_enterprise"
+              currency={monthly.currency}
             />
           ) : (
             <p className="notice">{messages.comingSoon}</p>

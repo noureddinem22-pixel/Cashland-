@@ -69,6 +69,9 @@ test.describe("manual license order", () => {
 
     await page.goto("/pricing");
 
+    await expect(page.getByRole("heading", { name: "Comment commander" })).toBeVisible();
+    await expect(page.getByText("instructions de paiement")).toBeVisible();
+
     const pro = page.locator("#pro");
     await expect(pro.getByText("par an")).toBeVisible();
     const order = pro.getByRole("link", { name: "Commander une licence" });

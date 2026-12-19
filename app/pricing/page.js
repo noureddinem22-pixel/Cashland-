@@ -456,7 +456,15 @@ export default async function PricingPage({ searchParams }) {
       </section>
 
       {config.manualReady && !config.ready ? (
-        <p className="notice">{messages.manualLicenses}</p>
+        <section className="manual-steps" aria-labelledby="manual-steps-title">
+          <h2 id="manual-steps-title">{messages.manualSteps.title}</h2>
+          <ol>
+            {messages.manualSteps.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ol>
+          <p className="notice">{messages.manualLicenses}</p>
+        </section>
       ) : null}
 
       <LicensePanel

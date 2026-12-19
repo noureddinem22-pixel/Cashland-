@@ -18,9 +18,12 @@ const script = fileURLToPath(new URL("../scripts/backup-verify.mjs", import.meta
 
 test("resolveDbConfig prefers DATABASE_URL and parses PG* otherwise", () => {
   assert.equal(resolveDbConfig({}), null);
-  assert.deepEqual(resolveDbConfig({ DATABASE_URL: "postgres://u:p@h:5432/d" }), {
-    connectionString: "postgres://u:p@h:5432/d",
-  });
+  assert.deepEqual(
+    resolveDbConfig({ DATABASE_URL: "postgres://user:pass@db.example:5432/demo" }),
+    {
+      connectionString: "postgres://user:pass@db.example:5432/demo",
+    },
+  );
   const parsed = resolveDbConfig({
     PGHOST: "db",
     PGPORT: "6543",
@@ -38,18 +41,18 @@ test("resolveDbConfig prefers DATABASE_URL and parses PG* otherwise", () => {
 });
 
 test("targetDatabase and discreteConfig unwrap a connection string", () => {
-  const config = { connectionString: "postgres://u:p@h:5432/mydb" };
+  const config = { connectionString: "postgres://user:pass@db.example:5432/mydb" };
   assert.equal(targetDatabase(config), "mydb");
   assert.deepEqual(discreteConfig(config), {
-    host: "h",
+    host: "db.example",
     port: "5432",
-    user: "u",
-    password: "p",
+    user: "user",
+    password: "pass",
     database: "mydb",
   });
   assert.deepEqual(
     adminConfig(config).connectionString,
-    "postgres://u:p@h:5432/postgres",
+    "postgres://user:pass@db.example:5432/postgres",
   );
 });
 

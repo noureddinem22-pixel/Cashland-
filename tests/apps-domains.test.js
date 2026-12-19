@@ -108,6 +108,36 @@ test("NEXUS Business AI scores and routes a lead", () => {
   assert.equal(cold.recommendedPlan, "Pro");
 });
 
+test("NEXUS Business AI matches need signals on whole words, not substrings", () => {
+  const capital = qualifyLead({
+    company: "X",
+    employees: 10,
+    budgetEur: 600,
+    timeline: "quarter",
+    need: "Nous avons du capital",
+  });
+  assert.deepEqual(capital.matchedSignals, []);
+  assert.equal(capital.breakdown.need, 0);
+
+  const associer = qualifyLead({
+    company: "X",
+    employees: 10,
+    budgetEur: 600,
+    timeline: "quarter",
+    need: "Nous allons associer nos outils",
+  });
+  assert.deepEqual(associer.matchedSignals, []);
+
+  const plural = qualifyLead({
+    company: "X",
+    employees: 10,
+    budgetEur: 600,
+    timeline: "quarter",
+    need: "Deux intégrations et automatisations",
+  });
+  assert.deepEqual(plural.matchedSignals, ["integration", "automatisation"]);
+});
+
 test("NEXUS Repair AI maps symptoms to a diagnosis", () => {
   const overheat = diagnose({
     device: "laptop",
@@ -401,6 +431,15 @@ test("PROOFFLOW blocks delivery while proofs are missing", () => {
     () => reviewProof({ deliverable: "unknown", proofs: [] }),
     hasCode("INVALID_INPUT"),
   );
+});
+
+test("PROOFFLOW rejects non-text proofs instead of coercing them", () => {
+  for (const bad of [[null], [123], [{ foo: "bar" }]]) {
+    assert.throws(
+      () => reviewProof({ deliverable: "invoice", proofs: bad }),
+      hasCode("INVALID_INPUT"),
+    );
+  }
 });
 
 test("PROJECTFLOW orders tasks and detects cycles", () => {

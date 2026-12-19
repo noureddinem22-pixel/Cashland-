@@ -4,6 +4,7 @@
 import { parseArgs } from "node:util";
 import { coverageReport } from "../lib/billing/coverage.js";
 import { formatMoney } from "../lib/billing/format.js";
+import { applyVercelEnv } from "../lib/deploy-env.js";
 
 const { values } = parseArgs({
   options: {
@@ -19,6 +20,7 @@ const currencies = (values.currencies || values.markets || "")
   .map((c) => c.trim())
   .filter(Boolean);
 
+const deployEnv = applyVercelEnv();
 const report = coverageReport({ env: process.env, provider, currencies });
 const money = (amount, currency) =>
   amount ? formatMoney(amount, currency, undefined) : "—";
@@ -26,6 +28,11 @@ const money = (amount, currency) =>
 console.log(
   `Pricing coverage — provider ${provider}, default currency ${report.defaultCurrency.toUpperCase()}\n`,
 );
+if (deployEnv.applied > 0) {
+  console.log(
+    `Config: process.env + ${deployEnv.source} (${deployEnv.applied} variable${deployEnv.applied > 1 ? "s" : ""})\n`,
+  );
+}
 const manualLabel = (row) =>
   !row.manualSellable ? "no" : report.summary.manualEnabled ? "YES" : "opt-in";
 

@@ -1,25 +1,46 @@
 # Deployment
 
-## Current state
+## Current state — verified 2026-12-19
 
 - Production: `https://dahka-chatbot-repaired.vercel.app`
-- Production commit: `143ce4f`
-- `main`: see `git log -1 origin/main`
-- Vercel: the production deployment completed; the rate limit can recur on
-  future pushes. The manual workflow below is the fallback.
+- Production commit: `41d725c3f9b039951160509a883c413032eeaf30` (same as `main`)
+- `/api/health`: `status:"ok"`, `ready:true`, `engine:"cloudflare-workers-ai"`,
+  `rateLimiterConfigured:true`, `billing.manualLicenses:true`,
+  `billing.enforcement:true`
+- `npm run verify:prod -- --expect-commit 41d725c… --chat`: **18/18 PASS** with a real
+  chat round-trip (`SMOKE_OK`)
+
+A hosting deployment marked READY is not proof that the product can take money. On this
+commit `billing:preflight` is still **BLOCKED** on `LEGAL_NOT_CONFIGURED` (the six
+`LEGAL_*` values), which only the owner can supply. No revenue is claimed.
 
 The application has no database, no DNS record owned by this repository, and no
 migration. A rollback is a Vercel deployment promotion.
 
+## Release gates before accepting orders
+
+1. Set the six `LEGAL_*` values together; `npm run check:env` rejects a partial set.
+2. Keep the Ed25519 private key offline and prove it matches the deployed public key:
+   `npm run license:doctor -- --private-key .secrets/manual-license-private.key`.
+3. Configure an order channel: `MANUAL_ORDER_URL` (https), `BILLING_SALES_EMAIL`, or
+   `LEADS_WEBHOOK_URL` with the six `LEGAL_*` values.
+4. Configure one payment provider if online checkout is wanted (Polar for an Algerian
+   entity); Stripe Payments cannot onboard Algeria.
+5. Run `npm run billing:preflight -- --check-provider` until it passes.
+6. Run `npm run verify:prod -- --expect-commit <sha> --chat` after the deployment.
+
+The ordered runbook is `docs/REVENUE-FIRST-EURO-48H.md`; the owner actions behind each
+blocker are in `docs/BILLING-LAUNCH-CHECKLIST.md`.
+
 ## Option A — Git integration
 
-1. Wait for the Vercel rate limit to clear.
+1. Wait for any Vercel rate-limit window to clear.
 2. Merge the reviewed PR into `main`.
 3. Vercel builds the production deployment.
 4. `production-smoke.yml` runs after a successful production deployment.
 5. Check `/api/health`: `status:"ok"`, `ready:true`, and the expected `commit`.
 
-## Option B — Manual workflow (recommended when Git deployments are rate limited)
+## Option B — Manual workflow (when Git deployments are rate limited)
 
 Add these repository secrets in GitHub:
 
@@ -48,48 +69,23 @@ Never commit the token or `.vercel/`.
 
 ## Vercel rate limit
 
-The repository no longer pushes empty commits to retry deployments. The hourly
-retry loop was removed because it consumed deployment quota and polluted `main`.
+The repository does not push empty commits to retry deployments. `deploy-retry.yml` is
+manual/`repository_dispatch` only and calls `VERCEL_DEPLOY_HOOK_URL` when configured.
+`vercel-deploy.yml` is the manual production fallback.
 
-The durable fix is to disconnect the unused `dahka-commerce-guardian-pilot`
-project from this repository so one push does not create two deployments. That
-requires Vercel account access.
+The durable fix is to keep only `dahka-chatbot-repaired` connected to
+`noureddinem22-pixel/Cashland-`, so one push does not create two deployments. That
+requires Vercel account access. Do not delete a project or its deployments without
+explicit authorization.
 
 ## Verification after deployment
 
 ```bash
 curl --fail https://dahka-chatbot-repaired.vercel.app/api/health
 npm run smoke -- --base-url https://dahka-chatbot-repaired.vercel.app --chat
+npm run verify:prod -- --expect-commit <sha> --chat
 ```
 
-Expected: HTTP 200, `status:"ok"`, `ready:true`, non-empty chat reply, and
-`/api/billing/status` returns a valid plan.
-
-## Current release state (2026-12-14)
-
-- `main`: `df2dc33` (docs-only commit on top of `8fe5a20`).
-- Application code on `main`: Next.js `16.5.1`, merge `674d9a2`.
-- Production: `8fe5a20` (Next.js `16.5.1`), confirmed by `/api/health` `commit`
-  on 2026-12-14. Next 16 is therefore live in production.
-- The Vercel commit status on `df2dc33` is `failure` with
-  `Deployment rate limited — retry in 24 hours`; only the docs commit is pending,
-  the code is already deployed.
-- Rollback target: re-promote the last known-good production deployment
-  (`8fe5a20`) from the Vercel dashboard, or `git revert` the offending commit on
-  `main` and let Vercel rebuild.
-
-## Disconnect the unused Vercel project
-
-One push currently creates two deployments because `dahka-commerce-guardian-pilot`
-is still connected. To fix the rate-limit root cause:
-
-1. Open the Vercel dashboard for the team that owns `dahka-chatbot-repaired`.
-2. Select `dahka-commerce-guardian-pilot`.
-3. Settings → Git → disconnect the GitHub repository.
-4. Confirm that only `dahka-chatbot-repaired` remains connected to
-   `noureddinem22-pixel/Cashland-`.
-5. Push a documentation-only commit and verify that exactly one deployment is
-   created for that commit.
-6. Keep `vercel-deploy.yml` as the manual fallback.
-
-Do not delete the project or its deployments without explicit authorization.
+Expected: HTTP 200, `status:"ok"`, `ready:true`, a non-empty chat reply,
+`/api/billing/status` returns a valid plan, and the deployed `commit` equals the
+reviewed `main`.

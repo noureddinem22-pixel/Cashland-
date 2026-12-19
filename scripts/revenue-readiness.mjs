@@ -1,12 +1,19 @@
 #!/usr/bin/env node
 // Revenue control tower: audits the whole monetization stack and prints the
 // fastest path to the first euro. Read-only.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { getBillingConfig } from "../lib/billing/config.js";
+import { diagnoseManualKeyPair } from "../lib/billing/license-doctor.js";
 import { revenueReadiness } from "../lib/revenue/readiness.js";
 import { applyVercelEnv } from "../lib/deploy-env.js";
 
 const { values } = parseArgs({
-  options: { currencies: { type: "string", default: "eur,usd,gbp,aed,dzd" } },
+  options: {
+    currencies: { type: "string", default: "eur,usd,gbp,aed,dzd" },
+    "private-key": { type: "string" },
+  },
 });
 
 const currencies = String(values.currencies)
@@ -14,8 +21,34 @@ const currencies = String(values.currencies)
   .map((c) => c.trim())
   .filter(Boolean);
 
+function readManualKeyState(config) {
+  if (!config.manualPublicKey) return null;
+  const path = resolve(
+    values["private-key"] ||
+      process.env.MANUAL_LICENSE_PRIVATE_KEY_FILE ||
+      ".secrets/manual-license-private.key",
+  );
+  let privateKey = "";
+  try {
+    privateKey = readFileSync(path, "utf8").trim();
+  } catch {
+    privateKey = "";
+  }
+  const diagnosis = diagnoseManualKeyPair({
+    privateKey,
+    publicKey: config.manualPublicKey,
+  });
+  return {
+    path,
+    present: Boolean(privateKey),
+    matches: diagnosis.ok,
+    code: diagnosis.code,
+  };
+}
+
 const deployEnv = applyVercelEnv();
-const r = revenueReadiness({ env: process.env, currencies });
+const keyState = readManualKeyState(getBillingConfig(process.env));
+const r = revenueReadiness({ env: process.env, currencies, keyState });
 const yes = (v) => (v ? "YES" : "NO");
 
 console.log(`Revenue readiness — provider ${r.provider}\n`);
@@ -31,6 +64,11 @@ console.log(`  Manual license ready:  ${yes(r.payment.manualReady)}`);
 console.log(
   `  Billing enabled: ${yes(r.payment.billingEnabled)} | provider creds: ${yes(r.payment.providerCreds)} | secret 32+: ${yes(r.payment.secretOk)} | public key: ${yes(r.payment.publicKeyOk)}`,
 );
+if (r.manualKey) {
+  console.log(
+    `  Manual key pair: ${r.manualKey.matches ? "MATCH" : r.manualKey.code} (${r.manualKey.path})`,
+  );
+}
 
 console.log("\nCompliance");
 console.log(
@@ -58,7 +96,11 @@ console.log(
 );
 
 console.log("\nFastest path to the first euro");
-if (r.fastestPath.path === "manual") {
+if (r.fastestPath.path === "manual-key") {
+  console.log("  → Manual licenses are live, but the issuing key is not usable:");
+  for (const step of r.fastestPath.steps) console.log(`      ${step}`);
+  console.log(`  → Verify: npm run license:doctor -- --private-key ${r.manualKey.path}`);
+} else if (r.fastestPath.path === "manual") {
   console.log(
     "  → Verify the pair: npm run license:doctor -- --private-key .secrets/manual-license-private.key",
   );

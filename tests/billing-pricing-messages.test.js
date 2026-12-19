@@ -6,6 +6,7 @@ import {
   licenseErrorMessage,
   normalizePricingLocale,
   PRICING_MESSAGES,
+  pricingContentLocale,
   pricingDirection,
   pricingMessages,
 } from "../lib/billing/messages.js";
@@ -126,6 +127,14 @@ test("pricing locale accepts fr, en and ar but rejects unknown values", () => {
   assert.equal(normalizePricingLocale("ar-DZ"), "ar");
   assert.equal(normalizePricingLocale("de"), null);
   assert.equal(normalizePricingLocale(undefined), null);
+});
+
+test("the declared content locale matches the copy that is rendered", () => {
+  assert.equal(pricingContentLocale("fr-DZ"), "fr");
+  assert.equal(pricingContentLocale("en-US"), "en");
+  assert.equal(pricingContentLocale("ar-AE"), "ar");
+  assert.equal(pricingContentLocale("de-DE"), "fr");
+  assert.equal(pricingContentLocale(undefined), "fr");
 });
 
 test("Arabic pricing pages are right-to-left", () => {

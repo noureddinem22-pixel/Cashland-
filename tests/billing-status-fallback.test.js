@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createBillingStatusHandler } from "../app/api/billing/status/route.js";
-import { entitlementCookie } from "../lib/billing/entitlement.js";
+import { entitlementCookie, verifyEntitlement } from "../lib/billing/entitlement.js";
 
 const SECRET = "s".repeat(40);
 
@@ -67,6 +67,39 @@ test("keeps a paying customer working from the durable row when the provider is 
   assert.equal(body.currency, "eur");
   assert.equal(body.limits.dailyMessages, 100);
   assert.match(response.headers.get("set-cookie") || "", /dahka_entitlement=/);
+});
+
+test("the durable fallback keeps a non-Pro plan in the refreshed cookie", async () => {
+  globalThis.fetch = async () => {
+    throw new TypeError("fetch failed");
+  };
+  const currentPeriodEnd = new Date(Date.now() + 7 * 86_400_000);
+  const cookie = entitlementCookie(
+    {
+      v: 2,
+      customerId: "cus_1",
+      subscriptionId: "sub_1",
+      plan: "business",
+      status: "active",
+      currentPeriodEnd: currentPeriodEnd.getTime(),
+    },
+    SECRET,
+  );
+  const handler = createBillingStatusHandler({
+    env: env(),
+    getPool: () => poolWith({ status: "active", current_period_end: currentPeriodEnd }),
+  });
+
+  const response = await handler(
+    new Request("https://dahka.test/api/billing/status", {
+      headers: { cookie: cookie.split(";")[0] },
+    }),
+  );
+  assert.equal((await response.json()).plan, "business");
+
+  const setCookie = response.headers.get("set-cookie") || "";
+  const token = decodeURIComponent(setCookie.split(";")[0].split("=")[1]);
+  assert.equal(verifyEntitlement(token, SECRET)?.plan, "business");
 });
 
 test("does not grant access from an expired durable row", async () => {

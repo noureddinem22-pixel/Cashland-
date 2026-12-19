@@ -14,6 +14,7 @@ import {
 } from "../../lib/billing/pricing.js";
 import {
   normalizePricingLocale,
+  pricingContentLocale,
   pricingDirection,
   pricingMessages,
 } from "../../lib/billing/messages.js";
@@ -99,8 +100,9 @@ export default async function PricingPage({ searchParams }) {
     locale,
     requestedCurrency,
   });
-  const messages = pricingMessages(monthly.locale);
-  const dir = pricingDirection(monthly.locale);
+  const contentLocale = pricingContentLocale(monthly.locale);
+  const messages = pricingMessages(contentLocale);
+  const dir = pricingDirection(contentLocale);
   const chargeCurrencies = [...new Set([monthly.chargeCurrency, yearly.chargeCurrency])]
     .map((code) => code.toUpperCase())
     .join(" / ");
@@ -201,13 +203,13 @@ export default async function PricingPage({ searchParams }) {
           : "";
 
   return (
-    <main className="shell pricing" dir={dir} lang={monthly.locale}>
+    <main className="shell pricing" dir={dir} lang={contentLocale}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
       <PricingTracker
-        locale={monthly.locale}
+        locale={contentLocale}
         currency={monthly.chargeCurrency}
         checkoutStatus={checkoutStatus}
         billingReady={config.ready}
@@ -220,7 +222,7 @@ export default async function PricingPage({ searchParams }) {
           DAHKA + AI
         </Link>
         <div className="top-actions">
-          <PricingLocaleSwitcher locale={monthly.locale} label={messages.localeLabel} />
+          <PricingLocaleSwitcher locale={contentLocale} label={messages.localeLabel} />
           <div className="currency-row">
             <span className="muted">{messages.currency}</span>
             <CurrencySelector

@@ -208,9 +208,8 @@ export function createBillingStatusHandler({
           "Set-Cookie",
           entitlementCookie(
             {
+              ...entitlement,
               customerId: entitlement.customerId || null,
-              subscriptionId: entitlement.subscriptionId,
-              plan: entitlement.plan,
               status: durable.row.status,
               currentPeriodEnd: durable.currentPeriodEnd,
             },

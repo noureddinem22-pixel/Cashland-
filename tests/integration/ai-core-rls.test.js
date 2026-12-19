@@ -28,6 +28,8 @@ const PROJECT_A = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
 const PROJECT_B = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
 const TASK_A = "a1111111-1111-1111-1111-111111111111";
 const TASK_B = "b1111111-1111-1111-1111-111111111111";
+const RUN_A = "a2222222-2222-4222-8222-222222222222";
+const RUN_B = "b2222222-2222-4222-8222-222222222222";
 
 function appConfig() {
   if (process.env.DATABASE_URL) {
@@ -64,11 +66,16 @@ test(
     await admin.query("DROP SCHEMA IF EXISTS dahka CASCADE");
     await admin.query(`DROP ROLE IF EXISTS ${APP_ROLE}`);
 
-    const migration = await readFile(
-      new URL("../../db/migrations/0001_ai_core_tenant_runtime.sql", import.meta.url),
-      "utf8",
-    );
-    await admin.query(migration);
+    const migrations = await Promise.all([
+      readFile(
+        new URL("../../db/migrations/0001_ai_core_tenant_runtime.sql", import.meta.url),
+        "utf8",
+      ),
+      readFile(new URL("../../db/migrations/0004_app_runs.sql", import.meta.url), "utf8"),
+    ]);
+    for (const migration of migrations) {
+      await admin.query(migration);
+    }
 
     await admin.query(
       `CREATE ROLE ${APP_ROLE} LOGIN PASSWORD '${APP_PASSWORD}' NOSUPERUSER NOBYPASSRLS`,
@@ -111,6 +118,21 @@ test(
         JSON.stringify({ tenant: "b" }),
       ],
     );
+    await admin.query(
+      `INSERT INTO dahka.app_runs
+         (id, tenant_id, app_slug, app_version, actor_subject, status, input)
+       VALUES
+         ($1, $2, 'dahka-fin-log', '1', 'user:a', 'succeeded', $3::jsonb),
+         ($4, $5, 'proofflow', '1', 'user:b', 'failed', $6::jsonb)`,
+      [
+        RUN_A,
+        TENANT_A,
+        JSON.stringify({ tenant: "a" }),
+        RUN_B,
+        TENANT_B,
+        JSON.stringify({ tenant: "b" }),
+      ],
+    );
 
     const app = new Client(appConfig());
     await app.connect();
@@ -130,6 +152,11 @@ test(
       tenantATasks.rows.map((row) => row.id),
       [TASK_A],
     );
+    const tenantARuns = await app.query("SELECT id FROM dahka.app_runs ORDER BY id");
+    assert.deepEqual(
+      tenantARuns.rows.map((row) => row.id),
+      [RUN_A],
+    );
     const tenantATenants = await app.query("SELECT id FROM dahka.tenants ORDER BY id");
     assert.deepEqual(
       tenantATenants.rows.map((row) => row.id),
@@ -142,12 +169,21 @@ test(
       tenantBTasks.rows.map((row) => row.id),
       [TASK_B],
     );
+    const tenantBRuns = await app.query("SELECT id FROM dahka.app_runs ORDER BY id");
+    assert.deepEqual(
+      tenantBRuns.rows.map((row) => row.id),
+      [RUN_B],
+    );
 
     await resetTenant(app);
     const withoutTenant = await app.query(
       "SELECT count(*)::int AS count FROM dahka.tasks",
     );
     assert.equal(withoutTenant.rows[0].count, 0);
+    const withoutTenantRuns = await app.query(
+      "SELECT count(*)::int AS count FROM dahka.app_runs",
+    );
+    assert.equal(withoutTenantRuns.rows[0].count, 0);
 
     await setTenant(app, TENANT_A);
     await assert.rejects(
@@ -157,6 +193,22 @@ test(
         [TENANT_B, PROJECT_B],
       ),
       /row-level security/,
+    );
+    await assert.rejects(
+      app.query(
+        `INSERT INTO dahka.app_runs (tenant_id, app_slug, actor_subject, status)
+         VALUES ($1, 'proofflow', 'user:a', 'succeeded')`,
+        [TENANT_B],
+      ),
+      /row-level security/,
+    );
+    await assert.rejects(
+      app.query(
+        `INSERT INTO dahka.app_runs (tenant_id, app_slug, actor_subject, status)
+         VALUES ($1, 'proofflow', 'user:a', 'running')`,
+        [TENANT_A],
+      ),
+      /app_runs_status_check/,
     );
 
     const crossUpdate = await app.query(

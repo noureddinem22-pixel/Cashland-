@@ -396,6 +396,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run accounting:export` reads `invoice_ledger` with `DATABASE_URL` and
   prints a CSV (optional `--year`, `--sep`, `--out`). It is a ledger export, not
   a full accounting package; the provider still issues the legal invoice.
+- `npm run backup:verify` dumps the database, restores it into a throwaway
+  database, compares per-table row counts and drops the throwaway database. It
+  needs `DATABASE_URL` or `PG*` and the `pg_dump`/`pg_restore` binaries; it is
+  read-only on the source and prints no connection string. `--schemas` narrows
+  the comparison and `--keep` keeps the restore database for inspection.
 - `npm run license:issue -- --invoice --amount <cents> --email <buyer>` records
   a manual sale as provider `manual` in the same ledger. The customer id is a
   hash of the e-mail. Without `--invoice` the CLI only prints the key.

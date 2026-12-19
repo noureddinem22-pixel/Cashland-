@@ -6,7 +6,9 @@ export default function CurrencySelector({ currency, currencies, label }) {
   function change(event) {
     const next = event.target.value;
     document.cookie = `dahka_currency=${encodeURIComponent(next)}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    window.location.reload();
+    const url = new URL(window.location.href);
+    url.searchParams.set("currency", next);
+    window.location.assign(url.toString());
   }
 
   return (

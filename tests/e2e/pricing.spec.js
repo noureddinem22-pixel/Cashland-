@@ -24,6 +24,21 @@ test.describe("english pricing", () => {
   });
 });
 
+test.describe("market pricing link", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("selects the currency from the query parameter", async ({ page }) => {
+    await page.goto("/pricing?currency=aed");
+
+    await expect(page.getByLabel("Devise")).toHaveValue("aed");
+    await expect(page.locator("#pro")).toContainText("AED");
+
+    await page.getByLabel("Devise").selectOption("usd");
+    await expect(page).toHaveURL(/currency=usd/);
+    await expect(page.getByLabel("Devise")).toHaveValue("usd");
+  });
+});
+
 test.describe("manual license order", () => {
   test.use({ locale: "fr-FR" });
 

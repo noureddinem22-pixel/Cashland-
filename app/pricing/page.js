@@ -9,6 +9,7 @@ import {
   detectCountry,
   detectLocale,
   listDisplayCurrencies,
+  normalizeCurrency,
   resolvePricingContext,
 } from "../../lib/billing/pricing.js";
 import {
@@ -77,6 +78,7 @@ export default async function PricingPage({ searchParams }) {
   const catalogConfigured = Boolean(process.env.CLIC_DINO_FEED_URL?.trim());
   const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
   const locale = normalizePricingLocale(storedLocale) || undefined;
+  const requestedCurrency = normalizeCurrency(params?.currency);
   const monthly = resolvePricingContext({
     headers: requestHeaders,
     cookies: requestCookies,
@@ -85,6 +87,7 @@ export default async function PricingPage({ searchParams }) {
     plan: "pro",
     interval: "monthly",
     locale,
+    requestedCurrency,
   });
   const yearly = resolvePricingContext({
     headers: requestHeaders,
@@ -94,6 +97,7 @@ export default async function PricingPage({ searchParams }) {
     plan: "pro",
     interval: "yearly",
     locale,
+    requestedCurrency,
   });
   const messages = pricingMessages(monthly.locale);
   const dir = pricingDirection(monthly.locale);

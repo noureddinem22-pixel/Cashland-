@@ -294,6 +294,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   warns `FUNNEL_DORMANT` when enforcement is off, `revenue:readiness` prints the
   funnel state and `verify:prod` prints a WARN. Never turn that warning into a
   failure: it is an owner configuration gap, not a deployment defect.
+  `revenue:readiness` also checks the default Ed25519 private key
+  (`.secrets/manual-license-private.key`, or `--private-key`) against the
+  configured public key and reports `MISSING_PRIVATE_KEY` or `PAIR_MISMATCH`
+  instead of telling the owner to sell a key it cannot issue.
 - The Pro fair-use cap uses Upstash Redis REST (`UPSTASH_REDIS_REST_URL`,
   `UPSTASH_REDIS_REST_TOKEN`). Without it the cap degrades open; keep the Worker
   limiter as the hard limit and alert on the degraded path.

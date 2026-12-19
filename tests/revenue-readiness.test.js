@@ -115,6 +115,54 @@ test("a manual order URL is a channel without a sales e-mail", () => {
   assert.equal(r.fastestPath.path, "manual");
 });
 
+test("a missing private key replaces 'sell now' with the key generation step", () => {
+  const pair = generateManualKeyPair();
+  const r = revenueReadiness({
+    env: {
+      MANUAL_LICENSES: "true",
+      MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
+      BILLING_SALES_EMAIL: "sales@example.com",
+    },
+    currencies: ["eur"],
+    keyState: { present: false, matches: false, code: "MISSING_PRIVATE_KEY" },
+  });
+  assert.equal(r.payment.manualReady, true);
+  assert.equal(r.fastestPath.path, "manual-key");
+  assert.match(r.fastestPath.steps[0], /license:keygen/);
+  assert.equal(r.manualKey.code, "MISSING_PRIVATE_KEY");
+});
+
+test("a mismatched private key asks for the matching key or a rotation", () => {
+  const pair = generateManualKeyPair();
+  const r = revenueReadiness({
+    env: {
+      MANUAL_LICENSES: "true",
+      MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
+      BILLING_SALES_EMAIL: "sales@example.com",
+    },
+    currencies: ["eur"],
+    keyState: { present: true, matches: false, code: "PAIR_MISMATCH" },
+  });
+  assert.equal(r.fastestPath.path, "manual-key");
+  assert.match(r.fastestPath.steps[0], /does not match/);
+});
+
+test("a matching private key keeps the manual path actionable", () => {
+  const pair = generateManualKeyPair();
+  const r = revenueReadiness({
+    env: {
+      MANUAL_LICENSES: "true",
+      MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
+      BILLING_SALES_EMAIL: "sales@example.com",
+    },
+    currencies: ["eur"],
+    keyState: { present: true, matches: true, code: "PAIR_MATCH" },
+  });
+  assert.equal(r.fastestPath.path, "manual");
+  assert.deepEqual(r.fastestPath.steps, []);
+  assert.equal(r.manualKey.matches, true);
+});
+
 test("the funnel state is reported, and off by default", () => {
   const off = revenueReadiness({ env: {}, currencies: ["eur"] });
   assert.equal(off.funnel.enforcement, false);

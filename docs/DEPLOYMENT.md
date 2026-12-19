@@ -1,12 +1,28 @@
 # Deployment
 
-## Current state
+## Current state — verified 2026-12-19
 
-- Production: `https://dahka-chatbot-repaired.vercel.app`
-- Production commit: `143ce4f`
-- `main`: see `git log -1 origin/main`
-- Vercel: the production deployment completed; the rate limit can recur on
-  future pushes. The manual workflow below is the fallback.
+- Production project: `dahka-chatbot-repaired`.
+- Latest Vercel production deployment: `READY`, branch `main`, commit
+  `477e562768b0d2d6f922af669d6f5691e7b8a9f8` (2026-12-18).
+- Deployment URL:
+  `https://dahka-chatbot-repaired-2o1tmj12i-noureddinem22-1414.vercel.app`.
+- Stable production URL: `https://dahka-chatbot-repaired.vercel.app`.
+- GitHub Actions for that commit: Chat API tests and CodeQL completed
+  successfully; the production deployment is marked READY by Vercel.
+- Runtime error-log query for the most recent 30 minutes returned no matching
+  error/fatal entries. The Hobby retention limit prevents a 24-hour query.
+- Billing is **not verified as sellable**: the inspected Production Vercel
+  environment-variable names did not include Stripe/Polar credentials,
+  billing webhook secrets, or the six `LEGAL_*` values required by the
+  repository preflight. The manual-license public key and sales email are
+  declared in `vercel.json`, but legal identity details still need to be
+  supplied and validated before accepting orders.
+- The API health endpoint and a complete browser checkout were not verified
+  during this audit. Do not infer either from the deployment READY state.
+
+The deployment is live at the hosting layer; this is not evidence that
+subscriptions, legal compliance, or revenue collection are operational.
 
 The application has no database, no DNS record owned by this repository, and no
 migration. A rollback is a Vercel deployment promotion.

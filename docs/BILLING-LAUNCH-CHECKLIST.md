@@ -81,6 +81,14 @@ to make that cookie tamper-resistant. Online checkout always needs the secret.
 Rotating an Ed25519 pair invalidates every Ed25519 license; rotating the HMAC
 secret invalidates every HMAC license and entitlement cookie.
 
+> **2026-12-19 — paire Ed25519 régénérée.** La clé privée d'origine n'était pas
+> disponible sur le poste, donc une nouvelle paire a été générée et la clé publique
+> a été alignée dans `vercel.json` et `playwright.config.js`. Empreinte SPKI :
+> `51d491d7c99264dc389f043eb022470e4eddfca13375a89bde2ee5cc528715d3`.
+> La rotation n'est sûre que si aucune licence n'a été vendue avec l'ancienne paire.
+> Remplacer aussi `MANUAL_LICENSE_PUBLIC_KEY` dans le tableau de bord Vercel (il prime
+> sur `vercel.json`) avant de déployer. Détails : `docs/CLOTURE-2026-12-19.md`.
+
 ## 3. Choose and configure the order path
 
 ### Option A — Stripe

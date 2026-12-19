@@ -73,10 +73,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   currency, since a manual key is not tied to a provider price); `npm run
   revenue:model` prints unit economics from the real price book. Both are planning
   tools, not reports of actual revenue.
-- `billing:preflight` and `revenue:readiness` merge the non-secret `env` block of
-  `vercel.json` into `process.env` before auditing, and print the source. Without
-  that, a local run reported every manual path as blocked while production was
-  already selling. Explicit environment values always win.
+- `billing:preflight`, `revenue:readiness` and `pricing:coverage` merge the
+  non-secret `env` block of `vercel.json` into `process.env` before auditing, and
+  print the source. Without that, a local run reported every manual path as
+  blocked while production was already selling. Explicit environment values
+  always win.
 - `/services` sells the owner's digital services as quote requests, never as
   online payments. Offers live in `lib/services/offers.js`; `/api/leads` accepts
   `plan=service` with a validated `offer`. Prices are indicative "à partir de"

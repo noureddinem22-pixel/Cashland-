@@ -471,7 +471,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Neither route replaces `/status` as source of truth.
 - `/api/billing/status` falls back to the durable subscription row when the
   provider cannot be reached, and only grants the plan carried by the signed
-  cookie. Never grant a higher plan from the database.
+  cookie. Never grant a higher plan from the database. Re-sign the existing
+  payload instead of rebuilding a minimal cookie: a v1 cookie only accepts the
+  Pro plan and would drop Business/Enterprise access on the next request.
 - Paid chat limits come from the entitlement plan: Pro stays overridable through
   `PRO_DAILY_MESSAGES`, Business uses its 500/day plan limit, and Enterprise has no
   application cap (`null`), leaving the Worker limiter as the only hard limit.

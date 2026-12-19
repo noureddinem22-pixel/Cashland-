@@ -5,7 +5,7 @@ marchand. Ce runbook ne dépend que de deux choses que vous seul pouvez fournir 
 votre identité légale et la clé privée Ed25519 qui émet les licences. Le quota
 gratuit et les licences n'ont besoin d'aucun secret serveur.
 
-État mesuré le 2026-12-19 sur `main` (commit `41d725c`) :
+État mesuré le 2026-12-19 sur `main` (commit `2926975`) :
 
 | Contrôle | Résultat |
 | --- | --- |

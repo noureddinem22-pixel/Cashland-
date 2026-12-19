@@ -3,12 +3,14 @@
 ## Current state — verified 2026-12-19
 
 - Production: `https://dahka-chatbot-repaired.vercel.app`
-- Production commit: `29269759529379f5b0327ce32fdefcd742712f7e` (same as `main`)
+- Production commit: read `commit` from `/api/health` and compare it with
+  `git rev-parse origin/main`; the two must match. Last verified on 2026-12-19
+  with an 18/18 `verify:prod` run and a real chat round-trip.
 - `/api/health`: `status:"ok"`, `ready:true`, `engine:"cloudflare-workers-ai"`,
   `rateLimiterConfigured:true`, `billing.manualLicenses:true`,
   `billing.enforcement:true`
-- `npm run verify:prod -- --expect-commit 2926975… --chat`: **18/18 PASS** with a real
-  chat round-trip (`SMOKE_OK`)
+- `npm run verify:prod -- --expect-commit "$(git rev-parse origin/main)" --chat`:
+  **18/18 PASS** with a real chat round-trip (`SMOKE_OK`)
 
 A hosting deployment marked READY is not proof that the product can take money. On this
 commit `billing:preflight` is still **BLOCKED** on `LEGAL_NOT_CONFIGURED` (the six

@@ -5,7 +5,7 @@ import { trackEvent } from "../../lib/analytics-client.js";
 
 const TEAM_SIZES = ["1-5", "6-20", "21-50", "51-200", "200+"];
 
-export default function LeadForm({ plan, messages }) {
+export default function LeadForm({ plan, messages, currency, country }) {
   const [open, setOpen] = useState(false);
   const [state, setState] = useState("idle");
   const [error, setError] = useState("");
@@ -19,6 +19,8 @@ export default function LeadForm({ plan, messages }) {
     const payload = {
       plan,
       interval: isOrder ? interval : undefined,
+      currency: currency || undefined,
+      country: country || undefined,
       name: form.get("name"),
       email: form.get("email"),
       company: form.get("company"),
@@ -43,7 +45,11 @@ export default function LeadForm({ plan, messages }) {
         return;
       }
       setState("sent");
-      trackEvent("lead_submitted", { plan, interval });
+      trackEvent("lead_submitted", {
+        plan,
+        interval,
+        ...(currency ? { currency } : {}),
+      });
     } catch {
       setError(messages.error);
       setState("idle");

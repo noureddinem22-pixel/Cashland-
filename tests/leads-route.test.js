@@ -40,6 +40,20 @@ test("normalizeLead trims, lowercases and validates required fields", () => {
   assert.equal(result.lead.email, "amina@example.com");
   assert.equal(result.lead.consent, true);
 
+  const market = normalizeLead(
+    validLead({ currency: "AED", country: "ae", plan: "pro", interval: "yearly" }),
+  );
+  assert.equal(market.ok, true);
+  assert.equal(market.lead.currency, "aed");
+  assert.equal(market.lead.country, "AE");
+
+  const invalidMarket = normalizeLead(
+    validLead({ currency: "XYZ", country: "UAE" }),
+  );
+  assert.equal(invalidMarket.ok, true);
+  assert.equal(invalidMarket.lead.currency, "");
+  assert.equal(invalidMarket.lead.country, "");
+
   const invalid = normalizeLead(validLead({ email: "nope", consent: false }));
   assert.equal(invalid.ok, false);
   assert.deepEqual(invalid.errors.sort(), ["consent", "email"]);
@@ -158,11 +172,15 @@ test("leads route forwards a Pro manual order", async () => {
     return Response.json({ ok: true });
   };
   const response = await POST(
-    leadRequest(validLead({ plan: "pro", interval: "yearly" })),
+    leadRequest(
+      validLead({ plan: "pro", interval: "yearly", currency: "aed", country: "AE" }),
+    ),
   );
   assert.equal(response.status, 200);
   assert.equal(received.plan, "pro");
   assert.equal(received.interval, "yearly");
+  assert.equal(received.currency, "aed");
+  assert.equal(received.country, "AE");
 });
 
 test("leads route tags service quotes with the services source", async () => {

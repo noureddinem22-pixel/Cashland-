@@ -5,20 +5,35 @@ marchand. Ce runbook ne dépend que de deux choses que vous seul pouvez fournir 
 votre identité légale et la clé privée Ed25519 qui émet les licences. Le quota
 gratuit et les licences n'ont besoin d'aucun secret serveur.
 
-État mesuré le 2026-12-16 sur `main` :
+État mesuré le 2026-12-19 sur `main` (commit `dce66c9`) :
 
 | Contrôle | Résultat |
 | --- | --- |
-| `npm test` | 576 tests, 574 pass, 0 fail, 2 skip |
+| `npm test` | 675 tests, 673 pass, 0 fail, 2 skip |
 | `npm run lint` | propre |
 | `npm run build` | succès |
-| `npm run verify:prod -- --chat` | 17/17 sur `dahka-chatbot-repaired.vercel.app`, 0 WARN |
+| `npm run verify:prod -- --chat` | 18/18 sur `dahka-chatbot-repaired.vercel.app`, 0 WARN |
 | Quota gratuit | actif : 5 messages HTTP 200, 6e HTTP 429 `QUOTA_EXCEEDED` |
 | Chemin licence manuelle | validé de bout en bout (Ed25519, activation, statut, altération, expiration) |
 | `npm run billing:preflight` | BLOCKED uniquement par les six `LEGAL_*` |
 
 Rien dans ce runbook n'est une prévision de revenu. Ce sont des actions et des
 portes de vérification.
+
+## Déjà déployé pour le revenu
+
+- `/pricing?currency=aed` (ou `usd`, `gbp`, `dzd`) ouvre directement le prix
+  local ; le sélecteur garde le paramètre dans l'URL, donc un lien de campagne
+  reste partageable.
+- Les leads Pro/Business/Enterprise et `order_intent` portent `currency` et
+  `country` : le funnel est segmenté par marché.
+- `/pricing` affiche « Comment commander » en FR/EN/AR quand la licence
+  manuelle est le seul chemin ouvert.
+- `dahka.app_runs` (migration `0004`) et `lib/apps/runs.js` sont prêts et testés
+  en RLS, mais restent inactifs sans base PostgreSQL et session authentifiée.
+
+Deux réglages changent le plus la conversion, sans toucher au code :
+`MANUAL_ORDER_URL` (lien de paiement direct) et `BILLING_WHATSAPP_NUMBER`.
 
 ---
 
@@ -64,8 +79,8 @@ Les six valeurs `LEGAL_*` sont obligatoires. Tant qu'elles manquent :
 leads reste inactif, et vendre serait illégal.
 
 Renseignez-les dans `vercel.json` (versionné, non secret) ou dans Vercel →
-Settings → Environment Variables. `LEGAL_HOST_NAME` et `LEGAL_HOST_ADDRESS`
-sont déjà dans `vercel.json`.
+Settings → Environment Variables. Les six valeurs sont obligatoires ; aucune
+n'est présente dans `vercel.json` aujourd'hui.
 
 ```json
 {
@@ -74,6 +89,8 @@ sont déjà dans `vercel.json`.
     "LEGAL_ENTITY_ADDRESS": "<adresse d'immatriculation complète>",
     "LEGAL_CONTACT_EMAIL": "<adresse de contact légale>",
     "LEGAL_PUBLICATION_DIRECTOR": "<nom du directeur de publication>",
+    "LEGAL_HOST_NAME": "<hébergeur>",
+    "LEGAL_HOST_ADDRESS": "<adresse de l'hébergeur>",
     "BILLING_SALES_EMAIL": "<adresse de vente>"
   }
 }
@@ -107,7 +124,7 @@ BILLING_SALES_EMAIL=<adresse de vente>
 BILLING_SITE_URL=https://dahka-chatbot-repaired.vercel.app
 ```
 
-En production au 2026-12-16, `MANUAL_LICENSES`, `BILLING_ENFORCEMENT`, la clé
+En production au 2026-12-19, `MANUAL_LICENSES`, `BILLING_ENFORCEMENT`, la clé
 publique et une adresse de vente sont déjà dans `vercel.json`. Remplacez
 l'adresse par une adresse de domaine quand elle existe.
 

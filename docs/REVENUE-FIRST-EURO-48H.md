@@ -5,14 +5,16 @@ marchand. Ce runbook ne dépend que de deux choses que vous seul pouvez fournir 
 votre identité légale et la clé privée Ed25519 qui émet les licences. Le quota
 gratuit et les licences n'ont besoin d'aucun secret serveur.
 
-État mesuré le 2026-12-19 sur `main` (commit `dce66c9`) :
+État mesuré le 2026-12-19 sur `main` (commit `41d725c`) :
 
 | Contrôle | Résultat |
 | --- | --- |
-| `npm test` | 675 tests, 673 pass, 0 fail, 2 skip |
+| `npm test` | 689 tests, 686 pass, 0 fail, 3 skip (intégration sans base) |
+| `npm run test:e2e` | 36/36 (Desktop Chrome + Pixel 5) |
+| `npm run test:coverage` | 94,53 % lignes / 84,27 % branches / 94,52 % fonctions |
 | `npm run lint` | propre |
 | `npm run build` | succès |
-| `npm run verify:prod -- --chat` | 18/18 sur `dahka-chatbot-repaired.vercel.app`, 0 WARN |
+| `npm run verify:prod -- --chat` | 18/18 sur `dahka-chatbot-repaired.vercel.app`, chat `SMOKE_OK` |
 | Quota gratuit | actif : 5 messages HTTP 200, 6e HTTP 429 `QUOTA_EXCEEDED` |
 | Chemin licence manuelle | validé de bout en bout (Ed25519, activation, statut, altération, expiration) |
 | `npm run billing:preflight` | BLOCKED uniquement par les six `LEGAL_*` |

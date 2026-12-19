@@ -175,6 +175,27 @@ test("NEXUS Repair AI maps symptoms to a diagnosis", () => {
   assert.throws(() => diagnose({ device: "phone" }), hasCode("INVALID_INPUT"));
 });
 
+test("NEXUS Repair AI ignores keywords buried inside unrelated words", () => {
+  const fallback = "Diagnostic matériel nécessaire";
+  for (const symptom of [
+    "La deadline approche",
+    "J ai reinitialise les parametres",
+    "Le talent de l equipe",
+  ]) {
+    assert.equal(
+      diagnose({ device: "laptop", symptom, ageMonths: 12 }).probableCause,
+      fallback,
+    );
+  }
+
+  const lente = diagnose({
+    device: "laptop",
+    symptom: "La machine est lente",
+    ageMonths: 12,
+  });
+  assert.equal(lente.probableCause, "Stockage saturé ou mémoire insuffisante");
+});
+
 test("BOALEM AI detects French, Arabic, Darija and English", () => {
   assert.equal(detectLanguage("Bonjour, comment suivre ma commande ?").language, "fr");
   assert.equal(detectLanguage("أريد معرفة حالة الطلب").language, "ar");

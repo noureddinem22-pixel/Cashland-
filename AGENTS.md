@@ -53,6 +53,9 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - Pricing has its own FR/EN/AR switcher (`app/pricing/pricing-locale-switcher.js`)
   because the global app shell stays FR/EN. `normalizePricingLocale` accepts `ar`
   while `normalizeLocale` does not, so do not reuse the global helper on pricing.
+  Use `pricingContentLocale` for the rendered copy and `<main lang>`; keep the
+  browser locale only for money formatting so a `de-DE` visitor does not receive
+  French copy labelled German.
 - `/transparence-affiliation` is public on purpose: a disclosure must stay reachable
   even while `LEGAL_*` keeps the legal pages closed. Do not gate it behind `LEGAL_*`.
 - Affiliate links are built only by `lib/affiliate/links.js`, only for `https` URLs
@@ -482,7 +485,10 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Neither route replaces `/status` as source of truth.
 - `/api/billing/status` falls back to the durable subscription row when the
   provider cannot be reached, and only grants the plan carried by the signed
-  cookie. Never grant a higher plan from the database.
+  cookie. Never grant a higher plan from the database. When rewriting that
+  cookie, spread the verified payload first: rebuilding it field by field drops
+  `v` and turns a v2 Business/Enterprise entitlement into a v1 cookie that only
+  accepts Pro.
 - Paid chat limits come from the entitlement plan: Pro stays overridable through
   `PRO_DAILY_MESSAGES`, Business uses its 500/day plan limit, and Enterprise has no
   application cap (`null`), leaving the Worker limiter as the only hard limit.

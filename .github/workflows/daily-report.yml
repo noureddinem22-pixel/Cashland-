@@ -37,7 +37,7 @@ jobs:
           [ "$PRICING" = "200" ] || { echo "::error::pricing not 200"; exit 1; }
 
       - name: Upload report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dahka-daily-report-${{ github.run_id }}
           path: report.md

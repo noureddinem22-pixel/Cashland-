@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
+import { formatMoney } from "../lib/billing/format.js";
 import { issueManualLicense } from "../lib/billing/manual-license.js";
 import {
   generateManualKeyPair,
@@ -83,7 +84,9 @@ if (values.invoice) {
   }
   const amount = Number(values.amount);
   if (!Number.isInteger(amount) || amount <= 0) {
-    console.error("--amount is required with --invoice (integer cents, above 0).");
+    console.error(
+      "--amount is required with --invoice (integer minor units, above 0: cents for EUR/USD, whole units for XOF, thousandths for KWD/TND).",
+    );
     process.exit(1);
   }
 }
@@ -135,7 +138,7 @@ try {
     });
     console.log(`Invoice: ${sale.invoice.invoice_number}`);
     console.log(
-      `Amount: ${(Number(values.amount) / 100).toFixed(2)} ${values.currency.toUpperCase()}`,
+      `Amount: ${formatMoney(Number(values.amount), values.currency, "fr-FR")}`,
     );
     console.log(
       "The provider does not issue this invoice; have the legal mentions validated.",

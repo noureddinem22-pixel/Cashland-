@@ -15,6 +15,8 @@ const ENV_KEYS = [
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PRO_MONTHLY",
   "STRIPE_PRICE_PRO_YEARLY",
+  "STRIPE_PRICE_PRO_MONTHLY_USD",
+  "STRIPE_PRICE_PRO_YEARLY_USD",
   "BILLING_COOKIE_SECRET",
   "BILLING_SITE_URL",
 ];
@@ -118,6 +120,56 @@ test("checkout returns the Stripe session URL", async (t) => {
   assert.equal(params.get("metadata[utm_source]"), "tiktok");
   assert.equal(params.get("metadata[utm_campaign]"), "launch");
   assert.equal(params.get("metadata[locale]"), "fr");
+});
+
+test("checkout charges a price configured for the requested currency", async (t) => {
+  configure();
+  delete process.env.STRIPE_PRICE_PRO_MONTHLY;
+  delete process.env.STRIPE_PRICE_PRO_YEARLY;
+  process.env.STRIPE_PRICE_PRO_MONTHLY_USD = "price_usd_monthly";
+  let captured;
+  globalThis.fetch = async (url, init) => {
+    captured = { url: String(url), init };
+    return Response.json({
+      id: "cs_usd",
+      url: "https://checkout.stripe.test/cs_usd",
+    });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await checkout(
+    jsonRequest(
+      "https://dahka.test/api/billing/checkout",
+      { interval: "monthly", currency: "usd" },
+      { origin: "https://dahka.test", "x-forwarded-host": "dahka.test" }
+    )
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).currency, "usd");
+  const params = new URLSearchParams(captured.init.body);
+  assert.equal(params.get("line_items[0][price]"), "price_usd_monthly");
+  assert.equal(params.get("metadata[currency]"), "usd");
+});
+
+test("checkout refuses a currency with no configured price", async () => {
+  configure();
+  delete process.env.STRIPE_PRICE_PRO_MONTHLY;
+  delete process.env.STRIPE_PRICE_PRO_YEARLY;
+  process.env.STRIPE_PRICE_PRO_MONTHLY_USD = "price_usd_monthly";
+
+  const response = await checkout(
+    jsonRequest(
+      "https://dahka.test/api/billing/checkout",
+      { interval: "monthly", currency: "eur" },
+      { origin: "https://dahka.test", "x-forwarded-host": "dahka.test" }
+    )
+  );
+
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).code, "PRICE_NOT_CONFIGURED");
 });
 
 test("checkout maps Stripe failures to 502", async (t) => {

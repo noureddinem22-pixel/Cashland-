@@ -152,6 +152,17 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   independently. Never gate both buttons on
   `monthly.checkoutAvailable && yearly.checkoutAvailable`: a missing annual price
   must not hide a working monthly checkout.
+- Readiness is not default-currency-only: `hasConfiguredPrice` /
+  `listConfiguredPrices` in `lib/billing/pricing.js` scan every price-book
+  currency, so a USD-only launch opens checkout while `BILLING_CURRENCY` stays
+  EUR. `billing:preflight --check-provider` verifies every configured
+  currency/interval ID against its own currency and price-book amount, not just
+  the default. A currency with no provider ID still fails closed with
+  `PRICE_NOT_CONFIGURED` instead of charging the default price.
+- Ledger exports and manual-sale output must be currency-aware:
+  `centsToDecimal(value, currency)` uses `lib/billing/format.js` so XOF prints
+  whole units and KWD/TND/BHD/JOD/OMR print three decimals. Never divide a
+  stored amount by 100 unconditionally.
 - `MANUAL_LICENSES=true` plus either an Ed25519 `MANUAL_LICENSE_PUBLIC_KEY`
   (recommended, no server secret) or a 32+ char `BILLING_COOKIE_SECRET`, and a
   purchase channel: `MANUAL_ORDER_URL`, `BILLING_SALES_EMAIL`, or

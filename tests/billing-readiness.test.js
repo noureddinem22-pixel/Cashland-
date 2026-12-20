@@ -21,11 +21,15 @@ const ENV_KEYS = [
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PRO_MONTHLY",
   "STRIPE_PRICE_PRO_YEARLY",
+  "STRIPE_PRICE_PRO_MONTHLY_USD",
+  "STRIPE_PRICE_PRO_YEARLY_USD",
   "STRIPE_WEBHOOK_SECRET",
   "STRIPE_AUTOMATIC_TAX",
   "POLAR_ACCESS_TOKEN",
   "POLAR_PRODUCT_PRO_MONTHLY",
   "POLAR_PRODUCT_PRO_YEARLY",
+  "POLAR_PRODUCT_PRO_MONTHLY_USD",
+  "POLAR_PRODUCT_PRO_YEARLY_USD",
   "POLAR_WEBHOOK_SECRET",
   "UPSTASH_REDIS_REST_URL",
   "UPSTASH_REDIS_REST_TOKEN",
@@ -261,6 +265,46 @@ test("a monthly-only Stripe configuration is ready with an interval warning", ()
   assert.equal(getBillingConfig(process.env).ready, true);
   assert.deepEqual(report.blockers, []);
   assert.ok(report.warnings.some((item) => item.code === "INTERVAL_NOT_CONFIGURED"));
+});
+
+test("a price in a non-default currency still opens online checkout", () => {
+  configureStripe();
+  delete process.env.STRIPE_PRICE_PRO_MONTHLY;
+  delete process.env.STRIPE_PRICE_PRO_YEARLY;
+  process.env.STRIPE_PRICE_PRO_MONTHLY_USD = "price_usd_monthly";
+  process.env.STRIPE_PRICE_PRO_YEARLY_USD = "price_usd_yearly";
+
+  const config = getBillingConfig(process.env);
+  assert.equal(config.ready, true);
+  assert.equal(config.monthlyPriceConfigured, true);
+  assert.equal(config.yearlyPriceConfigured, true);
+
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.equal(codes(report).includes("PROVIDER_NOT_CONFIGURED"), false);
+  assert.equal(
+    report.warnings.some((item) => item.code === "INTERVAL_NOT_CONFIGURED"),
+    false
+  );
+});
+
+test("one configured non-default interval warns but does not block", () => {
+  configureStripe();
+  delete process.env.STRIPE_PRICE_PRO_MONTHLY;
+  delete process.env.STRIPE_PRICE_PRO_YEARLY;
+  process.env.STRIPE_PRICE_PRO_MONTHLY_USD = "price_usd_monthly";
+
+  const config = getBillingConfig(process.env);
+  assert.equal(config.ready, true);
+  assert.equal(config.monthlyPriceConfigured, true);
+  assert.equal(config.yearlyPriceConfigured, false);
+
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.equal(codes(report).includes("PROVIDER_NOT_CONFIGURED"), false);
+  assert.ok(
+    report.warnings.some((item) => item.code === "INTERVAL_NOT_CONFIGURED")
+  );
 });
 
 test("missing legal identity blocks the launch", () => {

@@ -7,6 +7,8 @@ import {
   detectLocale,
   getConfiguredPriceId,
   getConfiguredProductId,
+  hasConfiguredPrice,
+  listConfiguredPrices,
   listDisplayCurrencies,
   normalizeCurrency,
   readCurrencyPreference,
@@ -253,6 +255,36 @@ test("formatting respects zero, two and three decimal currencies", () => {
   assert.match(formatMoney(1099, "usd", "en-US"), /\$10\.99/);
   assert.match(formatMoney(1234, "kwd", "fr-FR"), /1,234/);
   assert.match(formatMoney(6500, "xof", "fr-FR"), /6\s?500/);
+});
+
+test("configured prices are discovered in every currency", () => {
+  const env = {
+    BILLING_CURRENCY: "eur",
+    STRIPE_PRICE_PRO_MONTHLY_USD: "price_usd_monthly",
+    STRIPE_PRICE_PRO_YEARLY_GBP: "price_gbp_yearly",
+  };
+  assert.equal(hasConfiguredPrice(env, "stripe", "monthly"), true);
+  assert.equal(hasConfiguredPrice(env, "stripe", "yearly"), true);
+  const entries = listConfiguredPrices(env, "stripe");
+  assert.deepEqual(
+    entries
+      .map((entry) => `${entry.currency}:${entry.interval}:${entry.priceId}`)
+      .sort(),
+    ["gbp:yearly:price_gbp_yearly", "usd:monthly:price_usd_monthly"]
+  );
+});
+
+test("an unconfigured currency is not reported as sellable", () => {
+  const env = {
+    BILLING_CURRENCY: "eur",
+    STRIPE_PRICE_PRO_MONTHLY_USD: "price_usd_monthly",
+  };
+  assert.equal(hasConfiguredPrice(env, "stripe", "monthly"), true);
+  assert.equal(hasConfiguredPrice(env, "stripe", "yearly"), false);
+  assert.equal(
+    listConfiguredPrices(env, "stripe").some((entry) => entry.currency === "eur"),
+    false
+  );
 });
 
 test("the display currency list starts with EUR", () => {

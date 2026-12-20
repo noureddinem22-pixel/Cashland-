@@ -66,6 +66,25 @@ test("online checkout ready when billing, secret, creds and a price exist", () =
   assert.equal(r.coverage.sellable, 1);
 });
 
+test("a non-default currency product opens checkout readiness", () => {
+  const r = revenueReadiness({
+    env: {
+      BILLING_PROVIDER: "polar",
+      BILLING_ENABLED: "true",
+      BILLING_COOKIE_SECRET: SECRET,
+      POLAR_ACCESS_TOKEN: "polar_oat_x",
+      POLAR_PRODUCT_PRO_MONTHLY_USD: "prod_usd",
+    },
+    currencies: ["eur", "usd"],
+  });
+  assert.equal(r.payment.checkoutReady, true);
+  assert.equal(r.fastestPath.path, "checkout");
+  assert.equal(
+    r.coverage.rows.find((row) => row.currency === "usd").sellable,
+    true
+  );
+});
+
 test("legal readiness counts the six required values", () => {
   const partial = revenueReadiness({
     env: { LEGAL_ENTITY_NAME: "DAHKA", LEGAL_ENTITY_ADDRESS: "Paris" },

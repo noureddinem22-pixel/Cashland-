@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { getBillingConfig } from "../lib/billing/config.js";
-import { getPrice } from "../lib/billing/pricing.js";
+import { getPrice, listConfiguredPrices } from "../lib/billing/pricing.js";
 import { evaluateBillingReadiness } from "../lib/billing/readiness.js";
 import {
   normalizeTaxBehavior,
@@ -26,8 +26,11 @@ async function checkStripe(config) {
     errors.push("STRIPE_TAX_BEHAVIOR must be inclusive, exclusive or unspecified.");
   }
   const auth = Buffer.from(`${config.secretKey}:`).toString("base64");
-  for (const [interval, priceId] of Object.entries(config.prices)) {
-    if (!priceId) continue;
+  for (const { interval, currency, priceId } of listConfiguredPrices(
+    process.env,
+    "stripe",
+  )) {
+    const label = `Stripe price ${currency.toUpperCase()} ${interval}`;
     try {
       const response = await fetch(
         `https://api.stripe.com/v1/prices/${encodeURIComponent(priceId)}`,
@@ -37,23 +40,21 @@ async function checkStripe(config) {
         },
       );
       if (!response.ok) {
-        errors.push(
-          `Stripe price ${interval} (${mask(priceId)}) is not readable (${response.status}).`,
-        );
+        errors.push(`${label} (${mask(priceId)}) is not readable (${response.status}).`);
         continue;
       }
       const price = await response.json();
-      const amount = getPrice("pro", interval, config.currency);
+      const amount = getPrice("pro", interval, currency);
       for (const reason of validateStripePrice(price, {
         interval,
-        currency: config.currency,
+        currency,
         amount,
         taxBehavior,
       })) {
-        errors.push(`Stripe price ${interval} (${mask(priceId)}): ${reason}.`);
+        errors.push(`${label} (${mask(priceId)}): ${reason}.`);
       }
     } catch {
-      errors.push(`Stripe price ${interval} check failed (network).`);
+      errors.push(`${label} check failed (network).`);
     }
   }
   return errors;
@@ -61,8 +62,11 @@ async function checkStripe(config) {
 
 async function checkPolar(config) {
   const errors = [];
-  for (const [interval, productId] of Object.entries(config.polarProducts)) {
-    if (!productId) continue;
+  for (const { interval, currency, priceId: productId } of listConfiguredPrices(
+    process.env,
+    "polar",
+  )) {
+    const label = `Polar product ${currency.toUpperCase()} ${interval}`;
     try {
       const response = await fetch(
         `${config.polarApiBase}/v1/products/${encodeURIComponent(productId)}`,
@@ -73,21 +77,21 @@ async function checkPolar(config) {
       );
       if (!response.ok) {
         errors.push(
-          `Polar product ${interval} (${mask(productId)}) is not readable (${response.status}).`,
+          `${label} (${mask(productId)}) is not readable (${response.status}).`,
         );
         continue;
       }
       const product = await response.json().catch(() => null);
-      const amount = getPrice("pro", interval, config.currency);
+      const amount = getPrice("pro", interval, currency);
       for (const reason of validatePolarProduct(product, {
         interval,
-        currency: config.currency,
+        currency,
         amount,
       })) {
-        errors.push(`Polar product ${interval} (${mask(productId)}): ${reason}.`);
+        errors.push(`${label} (${mask(productId)}): ${reason}.`);
       }
     } catch {
-      errors.push(`Polar product ${interval} check failed (network).`);
+      errors.push(`${label} check failed (network).`);
     }
   }
   return errors;

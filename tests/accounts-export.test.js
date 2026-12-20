@@ -14,6 +14,32 @@ test("centsToDecimal converts integer cents and tolerates empty values", () => {
   assert.equal(centsToDecimal("abc"), "");
 });
 
+test("centsToDecimal respects zero and three decimal currencies", () => {
+  assert.equal(centsToDecimal(6500, "xof"), "6500");
+  assert.equal(centsToDecimal(3500, "kwd"), "3.500");
+  assert.equal(centsToDecimal(299990, "tnd"), "299.990");
+});
+
+test("toInvoiceCsv formats each row in its own currency", () => {
+  const csv = toInvoiceCsv([
+    {
+      invoice_number: "DAHKA-2026-0003",
+      currency: "kwd",
+      amount_paid: 3500,
+      amount_due: 0,
+    },
+    {
+      invoice_number: "DAHKA-2026-0004",
+      currency: "xof",
+      amount_paid: 6500,
+      amount_due: 0,
+    },
+  ]);
+  const lines = csv.split("\n");
+  assert.match(lines[1], /,kwd,3\.500,0\.000,/);
+  assert.match(lines[2], /,xof,6500,0,/);
+});
+
 test("toInvoiceCsv emits a header when the ledger is empty", () => {
   assert.equal(toInvoiceCsv([]), `${HEADER}\n`);
   assert.equal(toInvoiceCsv(null), `${HEADER}\n`);

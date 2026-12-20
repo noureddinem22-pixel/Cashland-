@@ -6,6 +6,7 @@ import {
   licenseErrorMessage,
   normalizePricingLocale,
   PRICING_MESSAGES,
+  pricingContentLocale,
   pricingDirection,
   pricingMessages,
 } from "../lib/billing/messages.js";
@@ -52,6 +53,13 @@ test("pricing messages resolve by base language with a French fallback", () => {
   assert.equal(pricingMessages("ar-AE").title, PRICING_MESSAGES.ar.title);
   assert.equal(pricingMessages("de-DE").title, PRICING_MESSAGES.fr.title);
   assert.equal(pricingMessages(undefined).title, PRICING_MESSAGES.fr.title);
+});
+
+test("pricing content locale matches the copy that is rendered", () => {
+  assert.equal(pricingContentLocale("de-DE"), "fr");
+  assert.equal(pricingContentLocale("es-ES"), "fr");
+  assert.equal(pricingContentLocale("en-US"), "en");
+  assert.equal(pricingContentLocale("ar"), "ar");
 });
 
 test("checkout errors map stable codes to localized copy", () => {

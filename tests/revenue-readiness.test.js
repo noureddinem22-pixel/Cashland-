@@ -85,6 +85,27 @@ test("a non-default currency product opens checkout readiness", () => {
   );
 });
 
+test("the full price book is reported outside the focus list", () => {
+  const r = revenueReadiness({
+    env: {
+      BILLING_ENABLED: "true",
+      BILLING_COOKIE_SECRET: SECRET,
+      STRIPE_SECRET_KEY: "sk_test_x",
+      STRIPE_PRICE_PRO_MONTHLY_CAD: "price_cad",
+    },
+    currencies: ["eur", "usd"],
+  });
+  assert.equal(r.payment.checkoutReady, true);
+  assert.equal(r.coverage.sellable, 0);
+  assert.equal(r.coverageAll.sellable, 1);
+  assert.equal(r.coverageAll.total, 34);
+  assert.equal(r.coverageAll.manualSellable, 34);
+  assert.equal(
+    r.coverageAll.rows.find((row) => row.currency === "cad").sellable,
+    true
+  );
+});
+
 test("legal readiness counts the six required values", () => {
   const partial = revenueReadiness({
     env: { LEGAL_ENTITY_NAME: "DAHKA", LEGAL_ENTITY_ADDRESS: "Paris" },

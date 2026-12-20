@@ -76,6 +76,10 @@ test("country detection uses platform headers before accept-language", () => {
     detectCountry(new Headers({ "accept-language": "fr-DZ,fr;q=0.9" })),
     "DZ"
   );
+  assert.equal(
+    detectCountry(new Headers({ "accept-language": "fr-dz,fr;q=0.9" })),
+    "DZ"
+  );
   assert.equal(detectCountry(new Headers(), "FR"), "FR");
 });
 

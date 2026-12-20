@@ -76,9 +76,23 @@ console.log(
 );
 
 console.log("\nInternational coverage");
-console.log(`  Sellable: ${r.coverage.sellable}/${r.coverage.total} currencies`);
+const focus = r.coverage.rows
+  .map((row) => row.currency)
+  .join(", ")
+  .toUpperCase();
+console.log(`  Focus (${focus}): ${r.coverage.sellable}/${r.coverage.total} sellable`);
 for (const row of r.coverage.rows) {
   console.log(`    ${row.currency.toUpperCase()}: ${row.sellable ? "YES" : "NO"}`);
+}
+console.log(
+  `  Price book: ${r.coverageAll.sellable}/${r.coverageAll.total} provider-priced, ${r.coverageAll.manualSellable}/${r.coverageAll.total} manual-capable`,
+);
+const focusCurrencies = new Set(r.coverage.rows.map((row) => row.currency));
+const extra = r.coverageAll.rows
+  .filter((row) => row.sellable && !focusCurrencies.has(row.currency))
+  .map((row) => row.currency.toUpperCase());
+if (extra.length > 0) {
+  console.log(`    Also sellable outside the focus list: ${extra.join(", ")}`);
 }
 
 console.log("\nGrowth");

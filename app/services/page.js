@@ -12,7 +12,11 @@ import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
 import { BUSINESS_CHAT_MODES, getOfferForChatMode } from "../../lib/chat-modes.js";
 import { normalizeCurrency } from "../../lib/billing/pricing.js";
-import { SERVICE_OFFERS, SERVICE_OFFER_IDS } from "../../lib/services/offers.js";
+import {
+  resolveServiceOfferId,
+  SERVICE_OFFERS,
+  SERVICE_OFFER_IDS,
+} from "../../lib/services/offers.js";
 import {
   buildServicesJsonLd,
   serializeJsonLd,
@@ -81,7 +85,9 @@ export default async function ServicesPage({ searchParams }) {
     typeof params?.mode === "string" ? params.mode.trim().toLowerCase() : "";
   const defaultMode = BUSINESS_CHAT_MODES.includes(requestedMode) ? requestedMode : "";
   const requestedOffer =
-    typeof params?.offer === "string" ? params.offer.trim().toLowerCase() : "";
+    typeof params?.offer === "string"
+      ? resolveServiceOfferId(params.offer)
+      : "";
   const mappedOffer = defaultMode ? getOfferForChatMode(defaultMode) : "";
   const defaultOffer = SERVICE_OFFER_IDS.includes(requestedOffer)
     ? requestedOffer
@@ -117,6 +123,8 @@ export default async function ServicesPage({ searchParams }) {
     };
   });
   const canRequest = leads.configured && legal.configured;
+  const guardianOffer = offers.find((item) => item.id === "commerce-guardian");
+  const guardianPilot = messages.services.guardianPilot;
   const currencyLabel =
     locale === "en"
       ? "Currency"
@@ -248,6 +256,34 @@ export default async function ServicesPage({ searchParams }) {
             </a>
           </div>
         </section>
+
+        {guardianPilot && guardianOffer ? (
+          <section
+            className="rp-services-banner"
+            aria-labelledby="commerce-guardian-pilot"
+          >
+            <p className="eyebrow">{guardianPilot.eyebrow}</p>
+            <h2 id="commerce-guardian-pilot">{guardianPilot.title}</h2>
+            <p className="price">
+              {guardianOffer.price}
+              <span> {guardianOffer.cadence}</span>
+            </p>
+            <p className="muted">{guardianPilot.detail}</p>
+            <ul>
+              {guardianPilot.bullets.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <div className="marketing-cta-row">
+              <a
+                className="plan-cta"
+                href={`/services?currency=${currency}&offer=commerce-guardian#devis`}
+              >
+                {guardianPilot.cta}
+              </a>
+            </div>
+          </section>
+        ) : null}
 
         <section id="devis" aria-labelledby="services-quote">
           <h2 id="services-quote">{messages.services.lead.title}</h2>

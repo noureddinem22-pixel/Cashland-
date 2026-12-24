@@ -7,7 +7,7 @@ import { isSameOrigin } from "../../../lib/origin.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 15;
+export const maxDuration = 45;
 
 const TIMEOUT_MS = 5000;
 

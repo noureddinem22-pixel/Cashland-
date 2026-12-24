@@ -144,6 +144,42 @@ test("normalizeLead validates service timeline and preserves currency/company", 
   const badTimeline = normalizeLead({ ...VALID_QUOTE, timeline: "asap-invalid" });
   assert.equal(badTimeline.ok, false);
   assert.ok(badTimeline.errors.includes("timeline"));
+
+  const withPhoneAndMode = normalizeLead({
+    ...VALID_QUOTE,
+    phone: "+213 555 12 34 56",
+    mode: "ecommerce",
+    locale: "dz",
+  });
+  assert.equal(withPhoneAndMode.ok, true);
+  assert.equal(withPhoneAndMode.lead.phone, "+213 555 12 34 56");
+  assert.equal(withPhoneAndMode.lead.mode, "ecommerce");
+  assert.equal(withPhoneAndMode.lead.locale, "dz");
+
+  const badPhone = normalizeLead({ ...VALID_QUOTE, phone: "abc" });
+  assert.equal(badPhone.ok, false);
+  assert.ok(badPhone.errors.includes("phone"));
+
+  const badMode = normalizeLead({ ...VALID_QUOTE, mode: "invalid_mode" });
+  assert.equal(badMode.ok, false);
+  assert.ok(badMode.errors.includes("mode"));
+
+  const summaryWithRef = buildServiceQuoteSummary({
+    offerName: "Automatisation simple",
+    offerPrice: "199 €",
+    cadence: "forfait",
+    currency: "eur",
+    name: VALID_QUOTE.name,
+    email: VALID_QUOTE.email,
+    phone: "+33 6 12 34 56 78",
+    modeLabel: "E-commerce FR / Darija",
+    leadReference: "DHK-20261224-A1B2C3",
+    message: VALID_QUOTE.message,
+    locale: "fr",
+  });
+  assert.match(summaryWithRef.body, /DHK-20261224-A1B2C3/);
+  assert.match(summaryWithRef.body, /\+33 6 12 34 56 78/);
+  assert.match(summaryWithRef.body, /E-commerce FR \/ Darija/);
 });
 
 test("lead rate limiter tracks sliding window per IP and resets after window", async () => {

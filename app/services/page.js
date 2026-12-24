@@ -2,12 +2,12 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getBillingConfig } from "../../lib/billing/config.js";
 import { formatMoney } from "../../lib/billing/format.js";
-import { LOCALE_COOKIE, normalizeLocale } from "../../lib/i18n/locales.js";
+import { LOCALE_COOKIE, normalizeLocale, getLocaleDirection } from "../../lib/i18n/locales.js";
 import { getMessages } from "../../lib/i18n/messages.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
+import { normalizeCurrency } from "../../lib/billing/pricing.js";
 import {
-  SERVICE_CURRENCY,
   SERVICE_OFFERS,
 } from "../../lib/services/offers.js";
 import LocaleSwitcher from "../locale-switcher.js";
@@ -40,20 +40,22 @@ export async function generateMetadata() {
   };
 }
 
-export default async function ServicesPage() {
+export default async function ServicesPage({ searchParams }) {
   const locale = await currentLocale();
   const messages = getMessages(locale);
   const leads = getLeadsConfig();
   const legal = getLegalConfig();
   const billing = getBillingConfig();
-  const moneyLocale = locale === "en" ? "en-GB" : "fr-FR";
+  const params = await searchParams;
+  const currency = ["eur", "usd", "dzd"].includes(normalizeCurrency(params?.currency)) ? normalizeCurrency(params?.currency) : "eur";
+  const moneyLocale = locale === "en" ? "en-GB" : locale === "ar" || locale === "dz" ? "ar-DZ" : "fr-FR";
   const offers = SERVICE_OFFERS.map((offer) => {
     const copy = messages.services.offers[offer.id];
     return {
       id: offer.id,
       name: copy.name,
       detail: copy.detail,
-      price: formatMoney(offer.amount, SERVICE_CURRENCY, moneyLocale),
+      price: formatMoney(offer.referencePrices[currency.toUpperCase()], currency, moneyLocale),
       cadence:
         offer.cadence === "monthly"
           ? messages.services.perMonth
@@ -61,9 +63,24 @@ export default async function ServicesPage() {
     };
   });
   const canRequest = leads.configured && legal.configured;
+  const currencyLabel =
+    locale === "en" ? "Currency" : locale === "ar" || locale === "dz" ? "العملة" : "Devise";
+  const offerCompliance = () => {
+    if (locale === "en") {
+      return "EU/France compliance: VAT or exemption applies according to legal status and customer country. Invoicing is handled via approved quote while online checkout is disabled. No local DZD collection is promised without a configured provider.";
+    }
+    if (locale === "ar") {
+      return "الامتثال في الاتحاد الأوروبي وفرنسا: تُطبّق ضريبة القيمة المضافة أو الإعفاء حسب الوضع القانوني وبلد العميل. تتم الفوترة عبر عرض سعر معتمد ما دام الدفع الإلكتروني غير مفعّل. لا يُفترض تحصيل محلي بالدينار الجزائري دون مزوّد دفع مهيّأ.";
+    }
+    if (locale === "dz") {
+      return "الامتثال في الاتحاد الأوروبي وفرنسا: TVA ولا الإعفاء يتطبقو على حساب الوضع القانوني وبلاد الزبون. الفاتورة تكون بعرض سعر موافق عليه ما دام الخلاص أونلاين مسكر. ما كاين حتى وعد بتحصيل محلي بالدينار الجزائري بلا مزوّد دفع مهيّأ.";
+    }
+    const c = SERVICE_OFFERS[0].compliance;
+    return `${c.vat} ${c.invoicing} ${c.dzd}`;
+  };
 
   return (
-    <main className="shell marketing" lang={locale}>
+    <main className="shell marketing" lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
       <header className="top">
         <Link className="brand" href="/">
           {messages.brand}
@@ -83,6 +100,8 @@ export default async function ServicesPage() {
         <h1>{messages.services.title}</h1>
         <p className="marketing-lead">{messages.services.intro}</p>
         <p className="notice">{messages.services.notice}</p>
+        <nav className="currency-row" aria-label={currencyLabel}><span className="muted">{currencyLabel}</span> {(["eur", "usd", "dzd"]).map((code) => <Link key={code} className={code === currency ? "active" : undefined} href={`/services?currency=${code}`}>{code.toUpperCase()}</Link>)}</nav>
+        <p className="notice">{offerCompliance()}</p>
 
         <section className="plans" aria-label={messages.services.eyebrow}>
           {offers.map((offer) => (

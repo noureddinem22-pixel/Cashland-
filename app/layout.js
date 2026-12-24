@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import AttributionCapture from "./attribution-capture.js";
 import PwaRegister from "./pwa-register";
 import LocaleProvider from "./locale-provider.js";
-import { LOCALE_COOKIE, normalizeLocale } from "../lib/i18n/locales.js";
+import { LOCALE_COOKIE, normalizeLocale, getLocaleDirection } from "../lib/i18n/locales.js";
 import { getMessages } from "../lib/i18n/messages.js";
 import { getSiteUrl } from "../lib/site.js";
 
@@ -42,7 +42,7 @@ export default async function RootLayout({ children }) {
   const messages = getMessages(locale);
 
   return (
-    <html lang={locale} dir="ltr">
+    <html lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
       <body>
         <LocaleProvider locale={locale} messages={messages}>
           <AttributionCapture />

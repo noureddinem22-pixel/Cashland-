@@ -123,3 +123,23 @@ test("does not require a store when billing enforcement is off", async (t) => {
   assert.equal(response.status, 200);
   assert.equal(storeCalls, 0);
 });
+
+
+test("refunds Pro usage when the upstream AI fails", async (t) => {
+  configure();
+  const commands = [];
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("/pipeline")) {
+      commands.push(JSON.parse(init.body));
+      return commands.length === 1
+        ? Response.json([{ result: 1 }, { result: 1 }])
+        : Response.json([{ result: 0 }]);
+    }
+    return Response.json({ error: "unavailable" }, { status: 503 });
+  };
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const response = await POST(request());
+  assert.equal(response.status, 503);
+  assert.equal(commands.length, 2);
+  assert.equal(commands[1][0][0], "DECR");
+});

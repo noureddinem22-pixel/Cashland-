@@ -1,14 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { jsonError, jsonOk, readJsonBody } from "../../../lib/http.js";
 import { getLeadsConfig, normalizeLead } from "../../../lib/leads.js";
-import {
-  checkLeadRateLimit,
-  extractClientIp,
-} from "../../../lib/leads-rate-limit.js";
-import {
-  insertServiceLead,
-  markServiceLeadForwarded,
-} from "../../../lib/leads-store.js";
+import { checkLeadRateLimit, extractClientIp } from "../../../lib/leads-rate-limit.js";
+import { insertServiceLead, markServiceLeadForwarded } from "../../../lib/leads-store.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 
 export const runtime = "nodejs";
@@ -78,13 +72,9 @@ export async function POST(request) {
     return jsonOk({ ok: true }, { "X-Request-Id": requestId });
   }
   if (!result.ok) {
-    return jsonError(
-      "Demande incomplète.",
-      400,
-      requestId,
-      "INVALID_LEAD",
-      { fields: result.errors },
-    );
+    return jsonError("Demande incomplète.", 400, requestId, "INVALID_LEAD", {
+      fields: result.errors,
+    });
   }
 
   const config = getLeadsConfig();
@@ -97,8 +87,7 @@ export async function POST(request) {
     );
   }
 
-  const source =
-    result.lead.plan === "service" ? "dahka-services" : "dahka-pricing";
+  const source = result.lead.plan === "service" ? "dahka-services" : "dahka-pricing";
   const submittedAt = new Date().toISOString();
 
   if (config.databaseConfigured) {
@@ -109,6 +98,7 @@ export async function POST(request) {
       console.error("lead storage failed", requestId, {
         plan: result.lead.plan,
         type: error?.name || "Error",
+        code: typeof error?.code === "string" ? error.code : undefined,
       });
       if (!config.webhookConfigured) {
         return jsonError(

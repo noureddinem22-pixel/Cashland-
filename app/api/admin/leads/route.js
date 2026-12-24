@@ -87,6 +87,7 @@ export async function GET(request) {
   } catch (error) {
     console.error("admin leads fetch failed", requestId, {
       type: error?.name || "Error",
+      code: typeof error?.code === "string" ? error.code : undefined,
     });
     const response = jsonError(
       "Impossible de lire les leads.",

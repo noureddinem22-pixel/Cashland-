@@ -19,6 +19,12 @@ const ENV_KEYS = [
   "STRIPE_PRICE_PRO_YEARLY_USD",
   "BILLING_COOKIE_SECRET",
   "BILLING_SITE_URL",
+  "LEGAL_ENTITY_NAME",
+  "LEGAL_ENTITY_ADDRESS",
+  "LEGAL_CONTACT_EMAIL",
+  "LEGAL_PUBLICATION_DIRECTOR",
+  "LEGAL_HOST_NAME",
+  "LEGAL_HOST_ADDRESS",
 ];
 
 const SECRET = "s".repeat(40);
@@ -31,6 +37,12 @@ function configure() {
   process.env.STRIPE_PRICE_PRO_YEARLY = "price_yearly";
   process.env.BILLING_COOKIE_SECRET = SECRET;
   process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.LEGAL_ENTITY_NAME = "Test Editeur";
+  process.env.LEGAL_ENTITY_ADDRESS = "10 rue Exemple, 75001 Paris";
+  process.env.LEGAL_CONTACT_EMAIL = "legal@dahka.test";
+  process.env.LEGAL_PUBLICATION_DIRECTOR = "Direction Exemple";
+  process.env.LEGAL_HOST_NAME = "Vercel Inc.";
+  process.env.LEGAL_HOST_ADDRESS = "440 N Barranca Ave, Covina, CA";
 }
 
 function reset() {
@@ -99,7 +111,11 @@ test("checkout returns the Stripe session URL", async (t) => {
   const response = await checkout(
     jsonRequest(
       "https://dahka.test/api/billing/checkout",
-      { interval: "monthly" },
+      {
+        interval: "monthly",
+        withdrawalWaiverAccepted: true,
+        termsAccepted: true,
+      },
       {
         origin: "https://dahka.test",
         "x-forwarded-host": "dahka.test",
@@ -142,7 +158,12 @@ test("checkout charges a price configured for the requested currency", async (t)
   const response = await checkout(
     jsonRequest(
       "https://dahka.test/api/billing/checkout",
-      { interval: "monthly", currency: "usd" },
+      {
+        interval: "monthly",
+        currency: "usd",
+        withdrawalWaiverAccepted: true,
+        termsAccepted: true,
+      },
       { origin: "https://dahka.test", "x-forwarded-host": "dahka.test" }
     )
   );
@@ -163,7 +184,12 @@ test("checkout refuses a currency with no configured price", async () => {
   const response = await checkout(
     jsonRequest(
       "https://dahka.test/api/billing/checkout",
-      { interval: "monthly", currency: "eur" },
+      {
+        interval: "monthly",
+        currency: "eur",
+        withdrawalWaiverAccepted: true,
+        termsAccepted: true,
+      },
       { origin: "https://dahka.test", "x-forwarded-host": "dahka.test" }
     )
   );
@@ -183,6 +209,8 @@ test("checkout maps Stripe failures to 502", async (t) => {
   const response = await checkout(
     jsonRequest("https://dahka.test/api/billing/checkout", {
       interval: "monthly",
+      withdrawalWaiverAccepted: true,
+      termsAccepted: true,
     })
   );
   assert.equal(response.status, 502);

@@ -1,5 +1,13 @@
 import Link from "next/link";
+import { cookies, headers } from "next/headers";
+import { getBillingConfig } from "../../../lib/billing/config.js";
 import { getLegalConfig } from "../../../lib/legal/config.js";
+import { resolveLegalLocale } from "../../../lib/legal/locale.js";
+import {
+  formatText,
+  legalMessages,
+  providerLabel,
+} from "../../../lib/legal/messages.js";
 
 export const dynamic = "force-dynamic";
 
@@ -9,37 +17,40 @@ export const metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const [requestCookies, requestHeaders] = await Promise.all([
+    cookies(),
+    headers(),
+  ]);
   const legal = getLegalConfig();
+  const billing = getBillingConfig();
+  const locale = resolveLegalLocale(requestCookies, requestHeaders);
+  const { contact } = legalMessages(locale);
+  const provider = providerLabel(billing.provider);
 
   return (
     <article className="legal-body">
-      <h1>Contact</h1>
+      <h1>{contact.title}</h1>
       <p>
-        Une question sur le service, une facture ou vos données personnelles ? Écrivez à{" "}
-        <a href={`mailto:${legal.email}`}>{legal.email}</a>.
+        {contact.introPrefix}
+        <a href={`mailto:${legal.email}`}>{legal.email}</a>
+        {contact.introSuffix}
       </p>
 
-      <h2>Support</h2>
-      <p>
-        Précisez dans votre message l’objet de votre demande (support technique,
-        facturation, données personnelles) et, le cas échéant, l’adresse e-mail utilisée
-        lors de la souscription. Ne transmettez jamais de mot de passe ni de données
-        bancaires.
-      </p>
+      <h2>{contact.supportHeading}</h2>
+      <p>{contact.supportBody}</p>
 
-      <h2>Abonnement et facturation</h2>
-      <p>
-        La gestion de l’abonnement, des factures et du moyen de paiement se fait depuis le
-        portail client du prestataire de paiement, accessible via le lien communiqué lors
-        de la souscription.
-      </p>
+      <h2>{contact.billingHeading}</h2>
+      <p>{formatText(contact.billingBody, { provider })}</p>
 
-      <h2>Informations légales</h2>
+      <h2>{contact.linksHeading}</h2>
       <p>
-        Consultez les <Link href="/mentions-legales">mentions légales</Link>, les{" "}
-        <Link href="/cgv">conditions générales de vente</Link> et la{" "}
-        <Link href="/confidentialite">politique de confidentialité</Link>.
+        {contact.linksPrefix}
+        <Link href="/mentions-legales">{contact.mentions}</Link>,{" "}
+        <Link href="/cgv">{contact.cgv}</Link>
+        {contact.linksAnd}
+        <Link href="/confidentialite">{contact.privacy}</Link>
+        {contact.linksSuffix}
       </p>
     </article>
   );

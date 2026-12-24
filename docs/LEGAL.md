@@ -1,48 +1,55 @@
-# Pages légales
+# Pages légales & Conformité UE/France (Jalon 3)
 
-Les quatre pages `app/(legal)/` sont livrées avec le code mais restent **fermées**
-tant que l'identité de l'éditeur n'est pas configurée.
+Les quatre pages `app/(legal)/` sont livrées avec le code en **4 langues** (français, anglais, arabe RTL et darija algérienne) et restent **fermées en fail-closed** tant que l'identité réelle de l'éditeur n'est pas configurée via les variables `LEGAL_*`.
 
-## Comportement
+## Comportement fail-closed
 
-| État                                         | Résultat                                                  |
-| -------------------------------------------- | --------------------------------------------------------- |
-| Six valeurs requises absentes ou incomplètes | `404` sur les quatre pages, liens absents du pied de page |
-| Six valeurs présentes                        | Pages servies, liens affichés                             |
+| État | Résultat |
+| --- | --- |
+| Une ou plusieurs des 6 variables `LEGAL_*` absentes | `404` sur `/mentions-legales`, `/cgv`, `/confidentialite`, `/contact` ; liens masqués ; `POST /api/billing/checkout` bloqué en `503 LEGAL_NOT_CONFIGURED` |
+| Les 6 variables `LEGAL_*` présentes et valides | Pages légales servies en FR / EN / AR RTL / Darija DZ ; liens affichés ; checkout autorisé sous réserve du consentement explicite article L221-28 |
 
-`npm run check:env` refuse une configuration partielle et signale une adresse
-e-mail invalide.
+`npm run check:env` refuse une configuration partielle et valide le format de `LEGAL_CONTACT_EMAIL`.
 
-## Variables
+## Variables d'environnement `LEGAL_*`
 
-Requises : `LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_CONTACT_EMAIL`,
-`LEGAL_PUBLICATION_DIRECTOR`, `LEGAL_HOST_NAME`, `LEGAL_HOST_ADDRESS`.
+Requises (6 variables obligatoires — ne jamais inventer de valeur fictive) :
 
-Optionnelles : `LEGAL_ENTITY_FORM`, `LEGAL_SIRET`, `LEGAL_VAT`, `LEGAL_COUNTRY`
-(défaut `France`), `LEGAL_UPDATED_AT`.
+- `LEGAL_ENTITY_NAME` : raison sociale ou nom légal de l'éditeur
+- `LEGAL_ENTITY_ADDRESS` : adresse postale du siège / domicile professionnel
+- `LEGAL_CONTACT_EMAIL` : adresse e-mail de contact légal, rétractation et RGPD
+- `LEGAL_PUBLICATION_DIRECTOR` : nom du directeur de la publication (LCEN)
+- `LEGAL_HOST_NAME` : nom de l'hébergeur (ex. Vercel Inc.)
+- `LEGAL_HOST_ADDRESS` : adresse postale de l'hébergeur
 
-## Contenu
+Optionnelles (recommandées pour une entité française) :
 
-| Page                | Objet                                                                  |
-| ------------------- | ---------------------------------------------------------------------- |
-| `/mentions-legales` | Éditeur, directeur de publication, hébergeur, propriété intellectuelle |
-| `/cgv`              | Offres, paiement via Polar, reconduction, rétractation, responsabilité |
-| `/confidentialite`  | Données, bases légales, sous-traitants, transferts, droits, CNIL       |
-| `/contact`          | Support, facturation, renvois légaux                                   |
+- `LEGAL_ENTITY_FORM` : forme juridique (ex. SASU, EI, micro-entreprise)
+- `LEGAL_SIRET` : numéro SIRET réel (jamais inventé)
+- `LEGAL_VAT` : numéro de TVA intracommunautaire réel (si assujetti)
+- `LEGAL_COUNTRY` : pays (défaut `France`)
+- `LEGAL_UPDATED_AT` : date de dernière mise à jour (ex. `2026-12-24`)
 
-## Avant l'ouverture commerciale
+## Consentement explicite Article L221-28 (Checkout)
 
-- Faire relire les textes par un juriste : ce sont des modèles standards, pas un
-  avis juridique.
-- Ne jamais publier avec des données d'exemple.
-- Vérifier que le prestataire de paiement est bien présenté comme marchand de
-  référence et que les prix affichés correspondent aux montants facturés.
-- Compléter la politique de confidentialité si un nouvel outil (Sentry, analytics)
-  est ajouté : il devient un sous-traitant à mentionner.
+- Sur `/pricing`, le composant `ProCheckoutPanel` impose une **case à cocher obligatoire non pré-cochée** couvrant l'acceptation des CGV/CGU et la renonciation expresse au droit de rétractation de 14 jours (art. L221-28 du Code de la consommation).
+- Côté serveur, `POST /api/billing/checkout` rejette toute requête sans `withdrawalWaiverAccepted: true` et `termsAccepted: true` (`400 WITHDRAWAL_WAIVER_REQUIRED`).
+- Les preuves horodatées (`l221_28_waiver_accepted`, `l221_28_waiver_timestamp`, `terms_accepted`, `legal_consent_version`) sont propagées dans les métadonnées Stripe (session + abonnement) et Polar.
 
-## Tests
+## Contenu des pages
+
+| Page | Objet |
+| --- | --- |
+| `/mentions-legales` | LCEN (art. 6) : éditeur, directeur de publication, hébergeur, propriété intellectuelle, médiation conso (L612-1) |
+| `/cgv` | CGV/CGU multi-devises EUR/USD/DZD, paiement Stripe ou Polar dynamique, reconduction, rétractation et renonciation L221-28 |
+| `/confidentialite` | RGPD (UE 2016/679) : données, bases légales, sous-traitants (Vercel, Cloudflare, Stripe/Polar, Upstash, PostgreSQL), durées, cookies, droits et CNIL |
+| `/contact` | Support, facturation, exercice du droit de rétractation et des droits RGPD |
+
+## Préflight et tests (compatibles Android/Termux)
 
 ```bash
-node --test tests/legal-config.test.js
+npm run jalon3:preflight -- --allow-unconfigured
+npm run jalon3:preflight -- --json --allow-unconfigured
+node --test tests/legal-config.test.js tests/legal-jalon3.test.js
 npm run check:env
 ```

@@ -29,6 +29,12 @@ const ENV_KEYS = [
   "EMAIL_WEBHOOK_URL",
   "EMAIL_FROM",
   "EMAIL_REPLY_TO",
+  "LEGAL_ENTITY_NAME",
+  "LEGAL_ENTITY_ADDRESS",
+  "LEGAL_CONTACT_EMAIL",
+  "LEGAL_PUBLICATION_DIRECTOR",
+  "LEGAL_HOST_NAME",
+  "LEGAL_HOST_ADDRESS",
 ];
 
 const SECRET = "s".repeat(40);
@@ -45,6 +51,12 @@ function configure() {
   process.env.POLAR_PRODUCT_PRO_YEARLY = "prod_yearly";
   process.env.POLAR_API_BASE = "https://sandbox-api.polar.sh";
   process.env.POLAR_WEBHOOK_SECRET = WEBHOOK_SECRET;
+  process.env.LEGAL_ENTITY_NAME = "Test Editeur";
+  process.env.LEGAL_ENTITY_ADDRESS = "10 rue Exemple, 75001 Paris";
+  process.env.LEGAL_CONTACT_EMAIL = "legal@dahka.test";
+  process.env.LEGAL_PUBLICATION_DIRECTOR = "Direction Exemple";
+  process.env.LEGAL_HOST_NAME = "Vercel Inc.";
+  process.env.LEGAL_HOST_ADDRESS = "440 N Barranca Ave, Covina, CA";
 }
 
 function reset() {
@@ -100,7 +112,11 @@ test("polar checkout returns the hosted checkout URL", async (t) => {
   const response = await checkout(
     jsonRequest(
       "https://dahka.test/api/billing/checkout",
-      { interval: "monthly" },
+      {
+        interval: "monthly",
+        withdrawalWaiverAccepted: true,
+        termsAccepted: true,
+      },
       {
         ...sameOrigin(),
         cookie: `dahka_attribution=${encodeURIComponent(
@@ -140,7 +156,11 @@ test("polar checkout maps provider failures to 502", async (t) => {
   const response = await checkout(
     jsonRequest(
       "https://dahka.test/api/billing/checkout",
-      { interval: "monthly" },
+      {
+        interval: "monthly",
+        withdrawalWaiverAccepted: true,
+        termsAccepted: true,
+      },
       sameOrigin()
     )
   );

@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { GET as adminGet } from "../app/api/admin/leads/route.js";
 import { POST as leadsPost } from "../app/api/leads/route.js";
-import {
-  authenticateLeadsAdmin,
-  safeTokenEqual,
-} from "../lib/leads-admin-auth.js";
+import { authenticateLeadsAdmin, safeTokenEqual } from "../lib/leads-admin-auth.js";
 import { resetLeadRateLimit } from "../lib/leads-rate-limit.js";
 import {
   escapeCsvCell,
@@ -13,6 +10,7 @@ import {
   generateLeadReference,
   LEAD_REFERENCE_PATTERN,
   resetLeadsPoolForTesting,
+  resolveLeadsPoolConfig,
   setLeadsPoolForTesting,
 } from "../lib/leads-store.js";
 
@@ -170,8 +168,7 @@ test("authenticateLeadsAdmin fails closed with 503 when unset and 401 when inval
   const env = { LEADS_ADMIN_TOKEN: "secret-admin-token-0123456789abcdef" };
   assert.equal(authenticateLeadsAdmin(makeAdminRequest(), env).status, 401);
   assert.equal(
-    authenticateLeadsAdmin(makeAdminRequest("", "wrong-token-0123456789"), env)
-      .status,
+    authenticateLeadsAdmin(makeAdminRequest("", "wrong-token-0123456789"), env).status,
     401,
   );
   assert.equal(
@@ -237,7 +234,10 @@ test("POST /api/leads stores in PostgreSQL (HTTP 201 + DHK-...) and GET /api/adm
 
     // Admin JSON -> 200
     const jsonRes = await adminGet(
-      makeAdminRequest("?offer=automation&status=new&limit=10", process.env.LEADS_ADMIN_TOKEN),
+      makeAdminRequest(
+        "?offer=automation&status=new&limit=10",
+        process.env.LEADS_ADMIN_TOKEN,
+      ),
     );
     assert.equal(jsonRes.status, 200);
     const jsonData = await jsonRes.json();
@@ -320,4 +320,40 @@ test("POST /api/leads keeps HTTP 503 LEADS_NOT_CONFIGURED when neither DB nor we
       else process.env[k] = v;
     }
   }
+});
+
+test("resolveLeadsPoolConfig handles Supabase pooler sslmode=require while keeping strict TLS for standard hosts", () => {
+  const supabasePoolerUrl =
+    "postgres://aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=require&supa=base-pooler.x";
+  const supabaseCfg = resolveLeadsPoolConfig({
+    POSTGRES_URL: supabasePoolerUrl,
+  });
+  assert.equal(supabaseCfg.ssl.rejectUnauthorized, false);
+  assert.match(supabaseCfg.connectionString, /uselibpqcompat=true/);
+  assert.match(supabaseCfg.connectionString, /sslmode=require/);
+
+  const supabaseStrict = resolveLeadsPoolConfig({
+    POSTGRES_URL:
+      "postgres://aws-0-eu-central-1.pooler.supabase.com:6543/postgres?sslmode=verify-full",
+  });
+  assert.equal(supabaseStrict.ssl.rejectUnauthorized, true);
+
+  const standardCfg = resolveLeadsPoolConfig({
+    POSTGRES_URL: "postgres://ep-demo.neon.tech/neondb?sslmode=require",
+  });
+  assert.equal(standardCfg.ssl.rejectUnauthorized, true);
+  assert.doesNotMatch(standardCfg.connectionString, /uselibpqcompat=true/);
+
+  const customCaCfg = resolveLeadsPoolConfig({
+    POSTGRES_URL: supabasePoolerUrl,
+    POSTGRES_CA_CERT: "-----BEGIN CERTIFICATE-----\\nDEMO\\n-----END CERTIFICATE-----",
+  });
+  assert.equal(customCaCfg.ssl.rejectUnauthorized, true);
+  assert.match(customCaCfg.ssl.ca, /BEGIN CERTIFICATE/);
+
+  const disabledCfg = resolveLeadsPoolConfig({
+    POSTGRES_URL: "postgres://localhost:5432/testdb",
+    DATABASE_SSL: "disable",
+  });
+  assert.equal(disabledCfg.ssl, false);
 });

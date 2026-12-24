@@ -21,6 +21,7 @@
     "audit:repo": "node scripts/audit-repo.mjs",
     "check:env": "node scripts/check-env.mjs",
     "billing:preflight": "node scripts/billing-preflight.mjs",
+    "jalon3:preflight": "node scripts/jalon3-preflight.mjs",
     "stripe:setup": "node scripts/stripe-setup.mjs",
     "polar:setup": "node scripts/polar-setup.mjs",
     "license:issue": "node scripts/issue-license.mjs",

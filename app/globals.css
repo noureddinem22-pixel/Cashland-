@@ -775,6 +775,10 @@ body {
 .legal-body ul {
   padding-left: 20px;
 }
+[dir="rtl"] .legal-body ul {
+  padding-left: 0;
+  padding-right: 20px;
+}
 .legal-body table {
   width: 100%;
   border-collapse: collapse;
@@ -785,7 +789,7 @@ body {
 .legal-body td {
   border: 1px solid #293d58;
   padding: 8px 10px;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   color: #c6d5e6;
 }
@@ -796,6 +800,34 @@ body {
 .updated {
   font-size: 12px;
   color: #8fa3ba;
+}
+.checkout-consent {
+  border: 1px solid #293d58;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #0d1a2b;
+  margin-bottom: 10px;
+}
+.checkout-consent__label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #c6d5e6;
+}
+.checkout-consent__checkbox {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: #4db2ff;
+  cursor: pointer;
+}
+.checkout-consent__text a {
+  color: #9bd0ff;
+  text-decoration: underline;
 }
 .top-actions {
   display: flex;

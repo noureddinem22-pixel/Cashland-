@@ -6,6 +6,8 @@ import { PolarError } from "../../../../lib/billing/polar.js";
 import { resolvePricingContext } from "../../../../lib/billing/pricing.js";
 import { StripeError } from "../../../../lib/billing/stripe.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
+import { getLegalConfig } from "../../../../lib/legal/config.js";
+import { validateCheckoutConsent } from "../../../../lib/legal/consent.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
 export const runtime = "nodejs";
@@ -31,6 +33,16 @@ export async function POST(request) {
       503,
       requestId,
       "BILLING_NOT_CONFIGURED"
+    );
+  }
+
+  const legal = getLegalConfig();
+  if (!legal.configured) {
+    return jsonError(
+      "Les mentions légales et CGV ne sont pas encore configurées.",
+      503,
+      requestId,
+      "LEGAL_NOT_CONFIGURED"
     );
   }
 
@@ -66,6 +78,16 @@ export async function POST(request) {
       400,
       requestId,
       "PLAN_NOT_AVAILABLE"
+    );
+  }
+
+  const consentCheck = validateCheckoutConsent(body);
+  if (!consentCheck.ok) {
+    return jsonError(
+      consentCheck.message,
+      400,
+      requestId,
+      consentCheck.code
     );
   }
 
@@ -106,6 +128,7 @@ export async function POST(request) {
       trialDays: config.trialDays,
       locale: pricing.locale,
       attribution: readAttributionCookie(request.headers.get("cookie")),
+      legalConsent: consentCheck.consent,
       ...(config.provider === "stripe"
         ? {
             taxIdCollection: config.taxIdCollection,

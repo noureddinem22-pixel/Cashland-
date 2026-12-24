@@ -22,13 +22,13 @@ import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
 import { buildFaqJsonLd, serializeJsonLd } from "../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../lib/site.js";
-import CheckoutButton from "./checkout-button.js";
 import CurrencySelector from "./currency-selector.js";
 import LeadForm from "./lead-form.js";
 import LicensePanel from "./license-panel.js";
 import ManualOrderCta from "../manual-order-cta.js";
 import PricingLocaleSwitcher from "./pricing-locale-switcher.js";
 import PricingTracker from "./pricing-tracker.js";
+import ProCheckoutPanel from "./pro-checkout-panel.js";
 
 export const dynamic = "force-dynamic";
 
@@ -290,34 +290,20 @@ export default async function PricingPage({ searchParams }) {
             {config.ready ? <li>{securePayment}</li> : null}
           </ul>
           {config.ready && checkoutAvailable ? (
-            <div className="plan-actions">
-              {yearly.checkoutAvailable ? (
-                <CheckoutButton
-                  interval="yearly"
-                  plan="pro"
-                  amount={yearly.amount}
-                  currency={yearly.chargeCurrency}
-                  country={yearly.country}
-                  messages={messages.checkout}
-                >
-                  <span>{messages.subscribeYearly}</span>
-                  <span className="badge">{messages.annualBadge}</span>
-                </CheckoutButton>
-              ) : null}
-              {monthly.checkoutAvailable ? (
-                <CheckoutButton
-                  interval="monthly"
-                  plan="pro"
-                  amount={monthly.amount}
-                  currency={monthly.chargeCurrency}
-                  country={monthly.country}
-                  messages={messages.checkout}
-                  secondary={yearly.checkoutAvailable}
-                >
-                  {messages.subscribeMonthly}
-                </CheckoutButton>
-              ) : null}
-            </div>
+            legal.configured ? (
+              <ProCheckoutPanel
+                yearly={yearly}
+                monthly={monthly}
+                subscribeYearly={messages.subscribeYearly}
+                annualBadge={messages.annualBadge}
+                subscribeMonthly={messages.subscribeMonthly}
+                messages={messages.checkout}
+              />
+            ) : (
+              <p className="notice" role="status">
+                {messages.checkout.errors.LEGAL_NOT_CONFIGURED}
+              </p>
+            )
           ) : config.manualReady ? (
             <div className="plan-actions">
               {manualOrderChannel ? (
@@ -497,8 +483,20 @@ export default async function PricingPage({ searchParams }) {
         {legal.configured ? (
           <>
             {" · "}
+            <Link className="foot-link" href="/mentions-legales">
+              {messages.legalMentions}
+            </Link>
+            {" · "}
+            <Link className="foot-link" href="/cgv">
+              {messages.terms}
+            </Link>
+            {" · "}
             <Link className="foot-link" href="/confidentialite">
               {messages.privacy}
+            </Link>
+            {" · "}
+            <Link className="foot-link" href="/contact">
+              {messages.contact}
             </Link>
           </>
         ) : null}

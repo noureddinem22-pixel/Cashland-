@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { cookies, headers } from "next/headers";
 import { getLegalConfig } from "../../../lib/legal/config.js";
+import { resolveLegalLocale } from "../../../lib/legal/locale.js";
+import { formatText, legalMessages } from "../../../lib/legal/messages.js";
 
 export const dynamic = "force-dynamic";
 
@@ -9,17 +12,30 @@ export const metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function MentionsLegalesPage() {
+export default async function MentionsLegalesPage() {
+  const [requestCookies, requestHeaders] = await Promise.all([
+    cookies(),
+    headers(),
+  ]);
   const legal = getLegalConfig();
+  const locale = resolveLegalLocale(requestCookies, requestHeaders);
+  const { layout, mentions } = legalMessages(locale);
+  const isFrance = legal.country.toLowerCase() === "france";
+  const disputes = isFrance
+    ? mentions.disputesFrance
+    : formatText(mentions.disputesOther, { country: legal.country });
 
   return (
     <article className="legal-body">
-      <h1>Mentions légales</h1>
+      <h1>{mentions.title}</h1>
       {legal.updatedAt ? (
-        <p className="updated">Dernière mise à jour : {legal.updatedAt}</p>
+        <p className="updated">
+          {layout.updatedPrefix} {legal.updatedAt}
+        </p>
       ) : null}
+      <p>{mentions.intro}</p>
 
-      <h2>Éditeur du site</h2>
+      <h2>{mentions.publisherHeading}</h2>
       <p>
         <strong>{legal.name}</strong>
         {legal.form ? ` — ${legal.form}` : ""}
@@ -28,52 +44,46 @@ export default function MentionsLegalesPage() {
         <br />
         {legal.country}
       </p>
-      {legal.siret ? <p>SIRET : {legal.siret}</p> : null}
-      {legal.vat ? <p>Numéro de TVA intracommunautaire : {legal.vat}</p> : null}
+      {legal.siret ? (
+        <p>
+          {mentions.siretLabel} {legal.siret}
+        </p>
+      ) : null}
+      {legal.vat ? (
+        <p>
+          {mentions.vatLabel} {legal.vat}
+        </p>
+      ) : null}
       <p>
-        Contact : <a href={`mailto:${legal.email}`}>{legal.email}</a>
+        {mentions.contactLabel}{" "}
+        <a href={`mailto:${legal.email}`}>{legal.email}</a>
       </p>
 
-      <h2>Directeur de la publication</h2>
+      <h2>{mentions.directorHeading}</h2>
       <p>{legal.director}</p>
 
-      <h2>Hébergeur</h2>
+      <h2>{mentions.hostHeading}</h2>
       <p>
         {legal.hostName}
         <br />
         {legal.hostAddress}
       </p>
 
-      <h2>Objet du service</h2>
+      <h2>{mentions.serviceHeading}</h2>
+      <p>{mentions.serviceBody}</p>
+
+      <h2>{mentions.ipHeading}</h2>
+      <p>{mentions.ipBody}</p>
+
+      <h2>{mentions.privacyHeading}</h2>
       <p>
-        Le site met à disposition un assistant conversationnel fondé sur l’intelligence
-        artificielle, en français et en darija algérienne. Les réponses sont générées
-        automatiquement et peuvent contenir des erreurs. Elles ne constituent ni un
-        conseil médical, ni un conseil juridique, ni un conseil financier.
+        {mentions.privacyPrefix}
+        <Link href="/confidentialite">{mentions.privacyLink}</Link>
+        {mentions.privacySuffix}
       </p>
 
-      <h2>Propriété intellectuelle</h2>
-      <p>
-        L’ensemble des éléments du site (textes, interface, marques, logos, code) est
-        protégé par le droit de la propriété intellectuelle. Toute reproduction ou
-        représentation, totale ou partielle, sans autorisation écrite préalable est
-        interdite.
-      </p>
-
-      <h2>Données personnelles</h2>
-      <p>
-        Les traitements de données sont décrits dans la{" "}
-        <Link href="/confidentialite">politique de confidentialité</Link>.
-      </p>
-
-      <h2>Litiges</h2>
-      <p>
-        Le présent site est soumis au droit{" "}
-        {legal.country === "France" ? "français" : `de ${legal.country}`}. En cas de
-        litige, une solution amiable sera recherchée en priorité. Le client consommateur
-        peut recourir gratuitement à un médiateur de la consommation dans les conditions
-        prévues par le code de la consommation.
-      </p>
+      <h2>{mentions.disputesHeading}</h2>
+      <p>{disputes}</p>
     </article>
   );
 }

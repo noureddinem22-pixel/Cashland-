@@ -1,5 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { getWorkerConfig, LIMITS } from "../../../lib/config.js";
+import {
+  formatForwardedChatMessage,
+  parseChatMode,
+} from "../../../lib/chat-modes.js";
+import { normalizeLocale } from "../../../lib/i18n/locales.js";
 import { jsonError, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 import { getBillingConfig } from "../../../lib/billing/config.js";
@@ -15,14 +20,6 @@ import { consumeUsage, refundProDailyUsage } from "../../../lib/billing/usage-st
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
-
-function tail(text, max) {
-  if (text.length <= max) return text;
-  let start = text.length - max;
-  const unit = text.charCodeAt(start);
-  if (unit >= 0xdc00 && unit <= 0xdfff) start += 1;
-  return text.slice(start);
-}
 
 export async function POST(request) {
   const requestId = randomUUID();
@@ -97,6 +94,18 @@ export async function POST(request) {
     );
   }
 
+  const parsedMode = parseChatMode(body?.mode);
+  if (!parsedMode.ok) {
+    return jsonError(
+      "Mode métier non reconnu.",
+      400,
+      requestId,
+      "INVALID_CHAT_MODE",
+    );
+  }
+  const mode = parsedMode.mode;
+  const locale = normalizeLocale(body?.locale);
+
   const billing = getBillingConfig();
   let quota = null;
   let proUsage = null;
@@ -158,14 +167,12 @@ export async function POST(request) {
     }
   }
 
-  const recent = messages
-    .slice(-LIMITS.historyWindow)
-    .map(
-      (message) =>
-        (message.role === "user" ? "Utilisateur" : "DAHKA") + ": " + message.content,
-    )
-    .join("\n");
-  const message = tail(recent, LIMITS.maxForwardLength);
+  const message = formatForwardedChatMessage(messages, {
+    mode,
+    locale,
+    historyWindow: LIMITS.historyWindow,
+    maxForwardLength: LIMITS.maxForwardLength,
+  });
 
   // Vercel overwrites x-forwarded-for with the verified client IP. Forward it so
   // the worker can rate-limit per visitor instead of one shared egress IP.
@@ -182,7 +189,9 @@ export async function POST(request) {
     const upstream = await fetch(worker.url + "/api/chat", {
       method: "POST",
       headers: upstreamHeaders,
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(
+        mode === "general" ? { message } : { message, mode },
+      ),
       cache: "no-store",
       signal: AbortSignal.timeout(25000),
     });
@@ -225,7 +234,7 @@ export async function POST(request) {
         quotaCookie(quota.day, quota.count, billing.quotaSecret),
       );
     }
-    return Response.json({ reply: data.reply, requestId }, { headers });
+    return Response.json({ reply: data.reply, requestId, mode }, { headers });
   } catch (error) {
     if (proUsage) await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, { plan: proUsage.plan });
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";

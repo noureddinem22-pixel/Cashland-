@@ -44,13 +44,17 @@ export default function ServiceLeadForm({
   contact,
   defaultOffer = "",
   defaultCurrency = "eur",
+  defaultMode = "",
+  modeLabel = "",
   locale = "fr",
   webhookConfigured = false,
   salesEmail = "",
   whatsapp = "",
 }) {
   const initialOffer =
-    offers.find((item) => item.id === defaultOffer)?.id || offers[0]?.id || "diagnostic";
+    offers.find((item) => item.id === defaultOffer)?.id ||
+    offers[0]?.id ||
+    "diagnostic";
   const initialCurrency = normalizeQuoteCurrency(defaultCurrency);
 
   const [offerId, setOfferId] = useState(initialOffer);
@@ -58,6 +62,7 @@ export default function ServiceLeadForm({
   const [timeline, setTimeline] = useState("flexible");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [company, setCompany] = useState("");
   const [message, setMessage] = useState("");
   const [consent, setConsent] = useState(false);
@@ -67,6 +72,7 @@ export default function ServiceLeadForm({
   const [error, setError] = useState("");
   const [fieldErrors, setFieldErrors] = useState([]);
   const [summary, setSummary] = useState(null);
+  const [savedReference, setSavedReference] = useState("");
   const [copiedSummary, setCopiedSummary] = useState(false);
 
   const selectedOffer = useMemo(
@@ -74,10 +80,11 @@ export default function ServiceLeadForm({
     [offers, offerId],
   );
 
-  function buildCurrentSummary(values) {
+  function buildCurrentSummary(values, leadReference = "") {
     const offerObj =
       offers.find((item) => item.id === values.offer) || selectedOffer;
-    const priceByCurrency = offerObj?.prices?.[values.currency] || offerObj?.price || "";
+    const priceByCurrency =
+      offerObj?.prices?.[values.currency] || offerObj?.price || "";
     const timelineLabel =
       messages.timelines?.[values.timeline] || values.timeline || "";
     return buildServiceQuoteSummary({
@@ -87,8 +94,11 @@ export default function ServiceLeadForm({
       currency: values.currency,
       name: values.name,
       email: values.email,
+      phone: values.phone,
       company: values.company,
       timelineLabel,
+      modeLabel,
+      leadReference,
       message: values.message,
       locale,
     });
@@ -113,10 +123,12 @@ export default function ServiceLeadForm({
     const checked = validateServiceQuoteInput({
       name,
       email,
+      phone,
       company,
       offer: offerId,
       currency,
       timeline,
+      mode: defaultMode,
       message,
       consent,
     });
@@ -130,6 +142,7 @@ export default function ServiceLeadForm({
 
     setFieldErrors([]);
     setError("");
+    setSavedReference("");
     const prepared = buildCurrentSummary(checked.values);
     setSummary(prepared);
 
@@ -153,8 +166,11 @@ export default function ServiceLeadForm({
           offer: checked.values.offer,
           currency: checked.values.currency,
           timeline: normalizeQuoteTimeline(checked.values.timeline),
+          locale,
+          mode: checked.values.mode,
           name: checked.values.name,
           email: checked.values.email,
+          phone: checked.values.phone,
           company: checked.values.company,
           message: checked.values.message,
           consent: checked.values.consent,
@@ -184,10 +200,19 @@ export default function ServiceLeadForm({
       }
 
       setState("sent");
+      const ref =
+        typeof data?.reference === "string" && data.reference.trim()
+          ? data.reference.trim()
+          : "";
+      if (ref) {
+        setSavedReference(ref);
+        setSummary(buildCurrentSummary(checked.values, ref));
+      }
       trackEvent("lead_submitted", {
         plan: "service",
         offer: checked.values.offer,
         currency: checked.values.currency,
+        stored: Boolean(data?.stored),
       });
     } catch {
       setError(messages.error);
@@ -211,7 +236,15 @@ export default function ServiceLeadForm({
 
       {state === "sent" ? (
         <div className="banner banner-success" role="status">
-          {messages.success}
+          {savedReference && messages.successStored
+            ? messages.successStored.replace("{reference}", savedReference)
+            : messages.success}
+          {savedReference ? (
+            <div className="quote-reference">
+              <span>{messages.referenceLabel}: </span>
+              <code>{savedReference}</code>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
@@ -223,6 +256,11 @@ export default function ServiceLeadForm({
 
       <form className="lead quote-form" onSubmit={submit} noValidate>
         <p className="muted">{messages.intro}</p>
+        {defaultMode && modeLabel ? (
+          <p className="quote-mode-tag">
+            {(messages.modeContext || "{mode}").replace("{mode}", modeLabel)}
+          </p>
+        ) : null}
 
         <div className="quote-grid">
           <label>
@@ -291,6 +329,20 @@ export default function ServiceLeadForm({
 
         <div className="quote-grid">
           <label>
+            {messages.phone}
+            <input
+              name="phone"
+              type="tel"
+              maxLength={32}
+              autoComplete="tel"
+              placeholder={messages.phonePlaceholder}
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              aria-invalid={hasFieldError("phone")}
+            />
+          </label>
+
+          <label>
             {messages.company}
             <input
               name="company"
@@ -301,7 +353,9 @@ export default function ServiceLeadForm({
               onChange={(event) => setCompany(event.target.value)}
             />
           </label>
+        </div>
 
+        <div className="quote-grid">
           <label>
             {messages.timeline}
             <select

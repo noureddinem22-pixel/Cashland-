@@ -4,7 +4,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "../lib/analytics-client.js";
 import { buildChatHistory } from "../lib/chat-history.js";
-import { CHAT_MODES, DEFAULT_CHAT_MODE } from "../lib/chat-modes.js";
+import {
+  buildModeQuoteHref,
+  CHAT_MODES,
+  DEFAULT_CHAT_MODE,
+} from "../lib/chat-modes.js";
 import LocaleSwitcher from "./locale-switcher.js";
 import { useI18n } from "./locale-provider.js";
 
@@ -29,6 +33,7 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
   const userTurns = messages.filter((message) => message.role === "user").length;
   const showProNudge = plan === "free" && userTurns >= 3 && !nudgeDismissed;
   const activeModeCopy = t.chatModes.items[mode] || t.chatModes.items.general;
+  const modeQuoteHref = buildModeQuoteHref(mode, locale);
 
   useEffect(() => {
     trackEvent("landing_view", { page: "home", locale });
@@ -223,6 +228,20 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
             </button>
           ))}
         </div>
+        {modeQuoteHref ? (
+          <div className="mode-quote-bar">
+            <span className="mode-quote-hint">{t.chatModes.quoteCtaHint}</span>
+            <a
+              className="plan-cta secondary mode-quote-cta"
+              href={modeQuoteHref}
+              onClick={() =>
+                trackEvent("mode_quote_cta_clicked", { mode, locale })
+              }
+            >
+              {t.chatModes.quoteCtaLabel}
+            </a>
+          </div>
+        ) : null}
       </section>
       <section
         className="chat"

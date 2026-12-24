@@ -4,10 +4,13 @@ import { POST } from "../app/api/chat/route.js";
 import { LIMITS } from "../lib/config.js";
 import {
   BUSINESS_CHAT_MODES,
+  buildModeQuoteHref,
   CHAT_MODES,
   DEFAULT_CHAT_MODE,
   formatForwardedChatMessage,
   getChatModeDirective,
+  getOfferForChatMode,
+  getRecommendedCurrencyForLocale,
   isValidChatMode,
   normalizeChatMode,
   parseChatMode,
@@ -206,4 +209,33 @@ test("POST /api/chat forwards each business mode directive bounded to 1100 chars
   assert.equal(seen[3].mode, "support");
   assert.match(seen[3].message, /\[Mode BOALEM Support Client\]/);
   assert.ok(seen[3].message.length <= LIMITS.maxForwardLength);
+});
+
+test("buildModeQuoteHref maps business modes to /services pre-filled quote URLs across locales", () => {
+  assert.equal(buildModeQuoteHref("general", "fr"), "");
+  assert.equal(getOfferForChatMode("ecommerce"), "automation");
+  assert.equal(getOfferForChatMode("b2b_quote"), "diagnostic");
+  assert.equal(getOfferForChatMode("support"), "maintenance");
+  assert.equal(getRecommendedCurrencyForLocale("dz"), "dzd");
+  assert.equal(getRecommendedCurrencyForLocale("en"), "usd");
+  assert.equal(getRecommendedCurrencyForLocale("fr"), "eur");
+  assert.equal(getRecommendedCurrencyForLocale("ar"), "eur");
+
+  assert.equal(
+    buildModeQuoteHref("ecommerce", "dz"),
+    "/services?offer=automation&currency=dzd&mode=ecommerce#devis",
+  );
+  assert.equal(
+    buildModeQuoteHref("b2b_quote", "en"),
+    "/services?offer=diagnostic&currency=usd&mode=b2b_quote#devis",
+  );
+  assert.equal(
+    buildModeQuoteHref("support", "fr"),
+    "/services?offer=maintenance&currency=eur&mode=support#devis",
+  );
+
+  for (const locale of SUPPORTED_LOCALES) {
+    assert.ok(MESSAGES[locale].chatModes.quoteCtaLabel.trim().length > 0);
+    assert.ok(MESSAGES[locale].chatModes.quoteCtaHint.trim().length > 0);
+  }
 });

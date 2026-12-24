@@ -6,6 +6,10 @@ import { LOCALE_COOKIE, normalizeLocale, getLocaleDirection } from "../../lib/i1
 import { getMessages } from "../../lib/i18n/messages.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
+import {
+  BUSINESS_CHAT_MODES,
+  getOfferForChatMode,
+} from "../../lib/chat-modes.js";
 import { normalizeCurrency } from "../../lib/billing/pricing.js";
 import {
   SERVICE_OFFERS,
@@ -48,8 +52,22 @@ export default async function ServicesPage({ searchParams }) {
   const billing = getBillingConfig();
   const params = await searchParams;
   const currency = ["eur", "usd", "dzd"].includes(normalizeCurrency(params?.currency)) ? normalizeCurrency(params?.currency) : "eur";
+  const requestedMode =
+    typeof params?.mode === "string" ? params.mode.trim().toLowerCase() : "";
+  const defaultMode = BUSINESS_CHAT_MODES.includes(requestedMode)
+    ? requestedMode
+    : "";
   const requestedOffer = typeof params?.offer === "string" ? params.offer.trim().toLowerCase() : "";
-  const defaultOffer = SERVICE_OFFER_IDS.includes(requestedOffer) ? requestedOffer : SERVICE_OFFER_IDS[0];
+  const mappedOffer = defaultMode ? getOfferForChatMode(defaultMode) : "";
+  const defaultOffer = SERVICE_OFFER_IDS.includes(requestedOffer)
+    ? requestedOffer
+    : SERVICE_OFFER_IDS.includes(mappedOffer)
+      ? mappedOffer
+      : SERVICE_OFFER_IDS[0];
+  const modeLabel = defaultMode
+    ? messages.chatModes.items[defaultMode]?.label || defaultMode
+    : "";
+  const modeQuery = defaultMode ? `&mode=${encodeURIComponent(defaultMode)}` : "";
   const moneyLocale = locale === "en" ? "en-GB" : locale === "ar" || locale === "dz" ? "ar-DZ" : "fr-FR";
   const offers = SERVICE_OFFERS.map((offer) => {
     const copy = messages.services.offers[offer.id];
@@ -107,7 +125,7 @@ export default async function ServicesPage({ searchParams }) {
         <h1>{messages.services.title}</h1>
         <p className="marketing-lead">{messages.services.intro}</p>
         <p className="notice">{messages.services.notice}</p>
-        <nav className="currency-row" aria-label={currencyLabel}><span className="muted">{currencyLabel}</span> {(["eur", "usd", "dzd"]).map((code) => <Link key={code} className={code === currency ? "active" : undefined} href={`/services?currency=${code}`}>{code.toUpperCase()}</Link>)}</nav>
+        <nav className="currency-row" aria-label={currencyLabel}><span className="muted">{currencyLabel}</span> {(["eur", "usd", "dzd"]).map((code) => <Link key={code} className={code === currency ? "active" : undefined} href={`/services?currency=${code}&offer=${defaultOffer}${modeQuery}`}>{code.toUpperCase()}</Link>)}</nav>
         <p className="notice">{offerCompliance()}</p>
 
         <section className="plans" aria-label={messages.services.eyebrow}>
@@ -122,7 +140,7 @@ export default async function ServicesPage({ searchParams }) {
               <p className="muted">{offer.detail}</p>
               <a
                 className="plan-cta secondary"
-                href={`/services?currency=${currency}&offer=${offer.id}#devis`}
+                href={`/services?currency=${currency}&offer=${offer.id}${modeQuery}#devis`}
               >
                 {messages.services.cta}
               </a>
@@ -149,6 +167,8 @@ export default async function ServicesPage({ searchParams }) {
             }}
             defaultOffer={defaultOffer}
             defaultCurrency={currency}
+            defaultMode={defaultMode}
+            modeLabel={modeLabel}
             locale={locale}
             webhookConfigured={canRequest}
             salesEmail={billing.salesEmail}

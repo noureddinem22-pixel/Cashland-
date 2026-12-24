@@ -158,6 +158,20 @@ optionalHttps("ANALYTICS_WEBHOOK_URL");
 optionalHttps("LEADS_WEBHOOK_URL");
 optionalLocalOrHttps("EMAIL_WEBHOOK_URL");
 
+if (
+  env.POSTGRES_URL &&
+  !env.POSTGRES_URL.startsWith("postgres://") &&
+  !env.POSTGRES_URL.startsWith("postgresql://")
+) {
+  errors.push("POSTGRES_URL must start with postgres:// or postgresql://");
+}
+if (env.LEADS_ADMIN_TOKEN && env.LEADS_ADMIN_TOKEN.trim().length < 16) {
+  errors.push("LEADS_ADMIN_TOKEN must be at least 16 characters");
+}
+if (env.ADMIN_API_TOKEN && env.ADMIN_API_TOKEN.trim().length < 16) {
+  errors.push("ADMIN_API_TOKEN must be at least 16 characters");
+}
+
 if (env.EMAILS_ENABLED === "true") {
   required("EMAIL_WEBHOOK_URL");
   required("EMAIL_FROM");

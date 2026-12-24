@@ -351,6 +351,17 @@ test("DREAMING ranks documents lexically", () => {
   assert.throws(() => search({ query: "!!!", documents }), hasCode("INVALID_INPUT"));
 });
 
+test("DREAMING snippets locate accented matches", () => {
+  const prefix = "Introduction sans le mot clé. ".repeat(10);
+  const body = `${prefix}Notre équipe répond en darija avec précision. ${"Suite du texte. ".repeat(20)}`;
+  const result = search({
+    query: "équipe",
+    documents: [{ title: "Support", body }],
+  });
+  assert.match(result.results[0].snippet, /Notre équipe répond/);
+  assert.ok(!result.results[0].snippet.startsWith("Introduction"));
+});
+
 test("DAHKA FIN-LOG computes payments, MRR, margin and runway", () => {
   const result = computeLedger({
     invoices: [

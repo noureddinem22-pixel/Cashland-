@@ -2,19 +2,17 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { getBillingConfig } from "../../lib/billing/config.js";
 import { formatMoney } from "../../lib/billing/format.js";
-import { LOCALE_COOKIE, normalizeLocale, getLocaleDirection } from "../../lib/i18n/locales.js";
+import {
+  LOCALE_COOKIE,
+  normalizeLocale,
+  getLocaleDirection,
+} from "../../lib/i18n/locales.js";
 import { getMessages } from "../../lib/i18n/messages.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
-import {
-  BUSINESS_CHAT_MODES,
-  getOfferForChatMode,
-} from "../../lib/chat-modes.js";
+import { BUSINESS_CHAT_MODES, getOfferForChatMode } from "../../lib/chat-modes.js";
 import { normalizeCurrency } from "../../lib/billing/pricing.js";
-import {
-  SERVICE_OFFERS,
-  SERVICE_OFFER_IDS,
-} from "../../lib/services/offers.js";
+import { SERVICE_OFFERS, SERVICE_OFFER_IDS } from "../../lib/services/offers.js";
 import {
   buildServicesJsonLd,
   serializeJsonLd,
@@ -76,13 +74,14 @@ export default async function ServicesPage({ searchParams }) {
     offers: SERVICE_OFFERS,
   });
   const params = await searchParams;
-  const currency = ["eur", "usd", "dzd"].includes(normalizeCurrency(params?.currency)) ? normalizeCurrency(params?.currency) : "eur";
+  const currency = ["eur", "usd", "dzd"].includes(normalizeCurrency(params?.currency))
+    ? normalizeCurrency(params?.currency)
+    : "eur";
   const requestedMode =
     typeof params?.mode === "string" ? params.mode.trim().toLowerCase() : "";
-  const defaultMode = BUSINESS_CHAT_MODES.includes(requestedMode)
-    ? requestedMode
-    : "";
-  const requestedOffer = typeof params?.offer === "string" ? params.offer.trim().toLowerCase() : "";
+  const defaultMode = BUSINESS_CHAT_MODES.includes(requestedMode) ? requestedMode : "";
+  const requestedOffer =
+    typeof params?.offer === "string" ? params.offer.trim().toLowerCase() : "";
   const mappedOffer = defaultMode ? getOfferForChatMode(defaultMode) : "";
   const defaultOffer = SERVICE_OFFER_IDS.includes(requestedOffer)
     ? requestedOffer
@@ -93,14 +92,19 @@ export default async function ServicesPage({ searchParams }) {
     ? messages.chatModes.items[defaultMode]?.label || defaultMode
     : "";
   const modeQuery = defaultMode ? `&mode=${encodeURIComponent(defaultMode)}` : "";
-  const moneyLocale = locale === "en" ? "en-GB" : locale === "ar" || locale === "dz" ? "ar-DZ" : "fr-FR";
+  const moneyLocale =
+    locale === "en" ? "en-GB" : locale === "ar" || locale === "dz" ? "ar-DZ" : "fr-FR";
   const offers = SERVICE_OFFERS.map((offer) => {
     const copy = messages.services.offers[offer.id];
     return {
       id: offer.id,
       name: copy.name,
       detail: copy.detail,
-      price: formatMoney(offer.referencePrices[currency.toUpperCase()], currency, moneyLocale),
+      price: formatMoney(
+        offer.referencePrices[currency.toUpperCase()],
+        currency,
+        moneyLocale,
+      ),
       prices: {
         eur: formatMoney(offer.referencePrices.EUR, "eur", moneyLocale),
         usd: formatMoney(offer.referencePrices.USD, "usd", moneyLocale),
@@ -114,7 +118,43 @@ export default async function ServicesPage({ searchParams }) {
   });
   const canRequest = leads.configured && legal.configured;
   const currencyLabel =
-    locale === "en" ? "Currency" : locale === "ar" || locale === "dz" ? "العملة" : "Devise";
+    locale === "en"
+      ? "Currency"
+      : locale === "ar" || locale === "dz"
+        ? "العملة"
+        : "Devise";
+  const reviewPulseCard =
+    locale === "en"
+      ? {
+          eyebrow: "FREE MICRO-SAAS TOOL",
+          title: "ReviewPulse — Analyze and reply to customer reviews",
+          detail:
+            "Paste your customer reviews directly in the browser (100% local, zero server upload), spot recurring themes and copy a ready-to-review reply in seconds.",
+          cta: "Open ReviewPulse",
+        }
+      : locale === "ar"
+        ? {
+            eyebrow: "أداة مجانية في المتصفح",
+            title: "ReviewPulse — تحليل آراء العملاء والرد عليها",
+            detail:
+              "الصق آراء عملائك محلياً في المتصفح (دون إرسال لأي خادم)، اكتشف المواضيع المتكررة وانسخ رداً مهذباً جاهزاً للمراجعة.",
+            cta: "فتح ReviewPulse",
+          }
+        : locale === "dz"
+          ? {
+              eyebrow: "أداة مجانية فالمتصفح",
+              title: "ReviewPulse — حلّل آراء الزبائن ورد عليهم",
+              detail:
+                "حط آراء الزبائن تاوعك محلياً فالمتصفح (بلا إرسال لسيرفر)، شوف المواضيع اللي تتعاود وانسخ رد مهذّب واجد للمراجعة.",
+              cta: "افتح ReviewPulse",
+            }
+          : {
+              eyebrow: "OUTIL GRATUIT · 100 % LOCAL",
+              title: "ReviewPulse — Répondez à vos avis clients en quelques secondes",
+              detail:
+                "Collez vos avis clients dans votre navigateur (aucune donnée envoyée sur un serveur), classez-les par thèmes et copiez une réponse prête à relire.",
+              cta: "Tester ReviewPulse gratuitement",
+            };
   const offerCompliance = () => {
     if (locale === "en") {
       return "EU/France compliance: VAT or exemption applies according to legal status and customer country. Invoicing is handled via approved quote while online checkout is disabled. No local DZD collection is promised without a configured provider.";
@@ -130,7 +170,11 @@ export default async function ServicesPage({ searchParams }) {
   };
 
   return (
-    <main className="shell marketing" lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
+    <main
+      className="shell marketing"
+      lang={locale === "dz" ? "ar-DZ" : locale}
+      dir={getLocaleDirection(locale)}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(servicesJsonLd) }}
@@ -154,7 +198,18 @@ export default async function ServicesPage({ searchParams }) {
         <h1>{messages.services.title}</h1>
         <p className="marketing-lead">{messages.services.intro}</p>
         <p className="notice">{messages.services.notice}</p>
-        <nav className="currency-row" aria-label={currencyLabel}><span className="muted">{currencyLabel}</span> {(["eur", "usd", "dzd"]).map((code) => <Link key={code} className={code === currency ? "active" : undefined} href={`/services?currency=${code}&offer=${defaultOffer}${modeQuery}`}>{code.toUpperCase()}</Link>)}</nav>
+        <nav className="currency-row" aria-label={currencyLabel}>
+          <span className="muted">{currencyLabel}</span>{" "}
+          {["eur", "usd", "dzd"].map((code) => (
+            <Link
+              key={code}
+              className={code === currency ? "active" : undefined}
+              href={`/services?currency=${code}&offer=${defaultOffer}${modeQuery}`}
+            >
+              {code.toUpperCase()}
+            </Link>
+          ))}
+        </nav>
         <p className="notice">{offerCompliance()}</p>
 
         <section className="plans" aria-label={messages.services.eyebrow}>
@@ -175,6 +230,23 @@ export default async function ServicesPage({ searchParams }) {
               </a>
             </article>
           ))}
+        </section>
+
+        <section className="rp-services-banner" aria-labelledby="reviewpulse-callout">
+          <p className="eyebrow">{reviewPulseCard.eyebrow}</p>
+          <h2 id="reviewpulse-callout">{reviewPulseCard.title}</h2>
+          <p className="muted">{reviewPulseCard.detail}</p>
+          <div className="marketing-cta-row">
+            <Link className="plan-cta" href="/reviewpulse">
+              {reviewPulseCard.cta}
+            </Link>
+            <a
+              className="plan-cta secondary"
+              href={`/services?currency=${currency}&offer=automation#devis`}
+            >
+              {messages.services.cta}
+            </a>
+          </div>
         </section>
 
         <section id="devis" aria-labelledby="services-quote">
@@ -222,6 +294,10 @@ export default async function ServicesPage({ searchParams }) {
         {" · "}
         <Link className="foot-link" href="/">
           {messages.marketing.nav.home}
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/reviewpulse">
+          ReviewPulse
         </Link>
         {" · "}
         <Link className="foot-link" href="/transparence-affiliation">

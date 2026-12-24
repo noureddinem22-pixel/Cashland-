@@ -26,15 +26,15 @@ afterEach(reset);
 test("site URL prefers SITE_URL and rejects insecure hosts", () => {
   reset();
   assert.equal(getSiteUrl({}), "https://dahka-chatbot-repaired.vercel.app");
-  assert.equal(
-    getSiteUrl({ SITE_URL: "https://dahka.test/path" }),
-    "https://dahka.test",
-  );
+  assert.equal(getSiteUrl({ SITE_URL: "https://dahka.test/path" }), "https://dahka.test");
   assert.equal(
     getSiteUrl({ SITE_URL: "http://dahka.test" }),
     "https://dahka-chatbot-repaired.vercel.app",
   );
-  assert.equal(getSiteUrl({ SITE_URL: "http://localhost:3000" }), "http://localhost:3000");
+  assert.equal(
+    getSiteUrl({ SITE_URL: "http://localhost:3000" }),
+    "http://localhost:3000",
+  );
 });
 
 test("robots allows public pages and blocks API routes", () => {
@@ -46,6 +46,7 @@ test("robots allows public pages and blocks API routes", () => {
       allow: [
         "/",
         "/services",
+        "/reviewpulse",
         "/mentions-legales",
         "/cgv",
         "/confidentialite",
@@ -65,6 +66,7 @@ test("sitemap lists the revenue pages and skips legal pages until configured", (
     "https://dahka.test/",
     "https://dahka.test/pricing",
     "https://dahka.test/services",
+    "https://dahka.test/reviewpulse",
     "https://dahka.test/assistant-darija",
     "https://dahka.test/chatbot-francais",
     "https://dahka.test/chatbot-entreprise",

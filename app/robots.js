@@ -1,9 +1,24 @@
 import { getSiteUrl } from "../lib/site.js";
 
+export const dynamic = "force-dynamic";
+
 export default function robots() {
   const base = getSiteUrl();
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: ["/api/"] }],
+    rules: [
+      {
+        userAgent: "*",
+        allow: [
+          "/",
+          "/services",
+          "/mentions-legales",
+          "/cgv",
+          "/confidentialite",
+          "/contact",
+        ],
+        disallow: ["/api/"],
+      },
+    ],
     sitemap: `${base}/sitemap.xml`,
     host: base,
   };

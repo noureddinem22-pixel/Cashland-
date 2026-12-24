@@ -15,6 +15,14 @@ async function currentLocale() {
 export async function generateMetadata() {
   const locale = await currentLocale();
   const messages = getMessages(locale);
+  const ogLocale =
+    locale === "en"
+      ? "en_US"
+      : locale === "ar"
+        ? "ar_SA"
+        : locale === "dz"
+          ? "ar_DZ"
+          : "fr_FR";
   return {
     metadataBase: new URL(getSiteUrl()),
     title: messages.meta.title,
@@ -25,7 +33,16 @@ export async function generateMetadata() {
       description: messages.meta.description,
       url: "/",
       siteName: "DAHKA IA",
+      locale: ogLocale,
+      alternateLocale: ["fr_FR", "en_US", "ar_SA", "ar_DZ"].filter(
+        (item) => item !== ogLocale,
+      ),
       type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: messages.meta.title,
+      description: messages.meta.description,
     },
   };
 }

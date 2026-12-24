@@ -41,7 +41,18 @@ test("robots allows public pages and blocks API routes", () => {
   process.env.SITE_URL = "https://dahka.test";
   const value = robots();
   assert.deepEqual(value.rules, [
-    { userAgent: "*", allow: "/", disallow: ["/api/"] },
+    {
+      userAgent: "*",
+      allow: [
+        "/",
+        "/services",
+        "/mentions-legales",
+        "/cgv",
+        "/confidentialite",
+        "/contact",
+      ],
+      disallow: ["/api/"],
+    },
   ]);
   assert.equal(value.sitemap, "https://dahka.test/sitemap.xml");
   assert.equal(value.host, "https://dahka.test");

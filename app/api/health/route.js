@@ -1,5 +1,7 @@
 import { getBillingConfig } from "../../../lib/billing/config.js";
 import { getWorkerConfig } from "../../../lib/config.js";
+import { getLeadsConfig } from "../../../lib/leads.js";
+import { getLegalConfig } from "../../../lib/legal/config.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,10 +10,18 @@ export const maxDuration = 15;
 export async function GET() {
   const worker = getWorkerConfig();
   const billing = getBillingConfig();
+  const leads = getLeadsConfig();
+  const legal = getLegalConfig();
   const billingState = {
     manualLicenses: billing.manualLicenses,
     manualReady: billing.manualReady,
     enforcement: billing.enforcement,
+  };
+  const capabilities = {
+    leadsWebhookConfigured: Boolean(leads.webhookConfigured),
+    leadsDatabaseConfigured: Boolean(leads.databaseConfigured),
+    legalConfigured: Boolean(legal.configured),
+    billingEnabled: Boolean(billing.enabled),
   };
   if (worker.missingPreviewWorker) {
     return Response.json(
@@ -28,6 +38,7 @@ export async function GET() {
         version: null,
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
         code: "PREVIEW_WORKER_NOT_CONFIGURED",
+        capabilities,
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
@@ -59,6 +70,7 @@ export async function GET() {
         version: data.version || null,
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
         billing: billingState,
+        capabilities,
       },
       {
         status: ready ? 200 : 503,
@@ -79,6 +91,7 @@ export async function GET() {
         model: null,
         version: null,
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
+        capabilities,
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );

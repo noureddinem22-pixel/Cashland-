@@ -5,6 +5,7 @@ import {
   SUPPORTED_LOCALES,
   localeCookie,
   normalizeLocale,
+  getLocaleDirection,
 } from "../lib/i18n/locales.js";
 import {
   MESSAGES,
@@ -13,10 +14,18 @@ import {
   mergeMessages,
 } from "../lib/i18n/messages.js";
 
-test("supported locales are French and English, French by default", () => {
-  assert.deepEqual([...SUPPORTED_LOCALES], ["fr", "en"]);
+test("supported locales are French, English, Arabic and Algerian Darija, French by default", () => {
+  assert.deepEqual([...SUPPORTED_LOCALES], ["fr", "en", "ar", "dz"]);
   assert.equal(normalizeLocale(undefined), "fr");
   assert.equal(normalizeLocale(""), "fr");
+});
+
+test("Arabic locales are RTL and preserve their base", () => {
+  assert.equal(normalizeLocale("ar"), "ar");
+  assert.equal(normalizeLocale("dz-DZ"), "dz");
+  assert.equal(getLocaleDirection("ar"), "rtl");
+  assert.equal(getLocaleDirection("dz"), "rtl");
+  assert.equal(getLocaleDirection("fr"), "ltr");
 });
 
 test("locale tags are normalized to a supported base language", () => {
@@ -36,10 +45,18 @@ test("locale cookie is scoped, persistent and optionally secure", () => {
   assert.match(localeCookie("de"), /=fr;/);
 });
 
-test("both locales expose the same keys", () => {
+test("Darija copy contains Algerian vocabulary and no Moroccan markers", () => {
+  const text = JSON.stringify(MESSAGES.dz);
+  for (const word of ["مرحبا بيك", "واش", "بزاف", "كاين", "درك", "خدمة", "خلاص", "دينار جزائري"]) assert.match(text, new RegExp(word));
+  for (const word of ["دابا", "زوين", "مزيان", "كيداير"]) assert.doesNotMatch(text, new RegExp(word));
+});
+
+test("all four locales expose the same keys", () => {
   const frKeys = flattenKeys(MESSAGES.fr).sort();
   const enKeys = flattenKeys(MESSAGES.en).sort();
   assert.deepEqual(enKeys, frKeys);
+  assert.deepEqual(flattenKeys(MESSAGES.ar).sort(), frKeys);
+  assert.deepEqual(flattenKeys(MESSAGES.dz).sort(), frKeys);
 });
 
 test("no message is an empty string", () => {

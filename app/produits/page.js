@@ -6,7 +6,7 @@ import {
   catalogOutboundUrl,
   catalogPriceLabel,
 } from "../../lib/catalog/view.js";
-import { LOCALE_COOKIE, normalizeLocale } from "../../lib/i18n/locales.js";
+import { LOCALE_COOKIE, normalizeLocale, getLocaleDirection } from "../../lib/i18n/locales.js";
 import { getMessages } from "../../lib/i18n/messages.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import CatalogTracker from "./catalog-tracker.js";
@@ -52,7 +52,7 @@ export default async function ProductsPage() {
   const products = catalog.products;
 
   return (
-    <main className="shell catalog" lang={locale}>
+    <main className="shell catalog" lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
       <CatalogTracker locale={locale} count={products.length} />
       <header className="top">
         <Link className="brand" href="/">

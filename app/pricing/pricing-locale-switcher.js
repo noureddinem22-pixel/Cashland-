@@ -1,24 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "../../lib/i18n/locales.js";
+import { localeCookie } from "../../lib/i18n/locales.js";
 
 const OPTIONS = [
   { code: "fr", label: "FR", name: "Français" },
   { code: "en", label: "EN", name: "English" },
-  { code: "ar", label: "AR", name: "العربية" },
+  { code: "ar", label: "العربية", name: "العربية" },
+  { code: "dz", label: "دارجة DZ", name: "الدارجة الجزائرية" },
 ];
-
-function pricingLocaleCookie(locale, secure) {
-  const parts = [
-    `${LOCALE_COOKIE}=${locale}`,
-    "Path=/",
-    `Max-Age=${LOCALE_COOKIE_MAX_AGE}`,
-    "SameSite=Lax",
-  ];
-  if (secure) parts.push("Secure");
-  return parts.join("; ");
-}
 
 export default function PricingLocaleSwitcher({ locale, label }) {
   const router = useRouter();
@@ -28,7 +18,7 @@ export default function PricingLocaleSwitcher({ locale, label }) {
 
   function choose(next) {
     if (next === active) return;
-    document.cookie = pricingLocaleCookie(next, window.location.protocol === "https:");
+    document.cookie = localeCookie(next, { secure: window.location.protocol === "https:" });
     router.refresh();
   }
 

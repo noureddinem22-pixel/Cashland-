@@ -128,10 +128,11 @@ test("invoice statuses are localized and fall back safely", () => {
   );
 });
 
-test("pricing locale accepts fr, en and ar but rejects unknown values", () => {
+test("pricing locale accepts fr, en, ar and dz but rejects unknown values", () => {
   assert.equal(normalizePricingLocale("fr"), "fr");
   assert.equal(normalizePricingLocale("en-US"), "en");
   assert.equal(normalizePricingLocale("ar-DZ"), "ar");
+  assert.equal(normalizePricingLocale("dz-DZ"), "dz");
   assert.equal(normalizePricingLocale("de"), null);
   assert.equal(normalizePricingLocale(undefined), null);
 });
@@ -139,6 +140,7 @@ test("pricing locale accepts fr, en and ar but rejects unknown values", () => {
 test("Arabic pricing pages are right-to-left", () => {
   assert.equal(pricingDirection("ar"), "rtl");
   assert.equal(pricingDirection("ar-AE"), "rtl");
+  assert.equal(pricingDirection("dz"), "rtl");
   assert.equal(pricingDirection("fr-FR"), "ltr");
   assert.equal(pricingDirection("en"), "ltr");
 });

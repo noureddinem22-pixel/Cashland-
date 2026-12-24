@@ -15,10 +15,9 @@ import {
 import {
   normalizePricingLocale,
   pricingContentLocale,
-  pricingDirection,
   pricingMessages,
 } from "../../lib/billing/messages.js";
-import { LOCALE_COOKIE } from "../../lib/i18n/locales.js";
+import { LOCALE_COOKIE, getLocaleDirection } from "../../lib/i18n/locales.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
 import { buildFaqJsonLd, serializeJsonLd } from "../../lib/marketing/structured-data.js";
@@ -102,7 +101,6 @@ export default async function PricingPage({ searchParams }) {
   });
   const contentLocale = pricingContentLocale(monthly.locale);
   const messages = pricingMessages(contentLocale);
-  const dir = pricingDirection(contentLocale);
   const chargeCurrencies = [...new Set([monthly.chargeCurrency, yearly.chargeCurrency])]
     .map((code) => code.toUpperCase())
     .join(" / ");
@@ -203,7 +201,7 @@ export default async function PricingPage({ searchParams }) {
           : "";
 
   return (
-    <main className="shell pricing" dir={dir} lang={contentLocale}>
+    <main className="shell pricing" dir={getLocaleDirection(contentLocale)} lang={contentLocale === "dz" ? "ar-DZ" : contentLocale}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}

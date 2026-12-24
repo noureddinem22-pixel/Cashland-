@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { consumeUsage, getUsageStoreConfig } from "../lib/billing/usage-store.js";
+import { consumeUsage, refundProDailyUsage, getUsageStoreConfig } from "../lib/billing/usage-store.js";
 
 const originalFetch = globalThis.fetch;
 const ENV = {
@@ -17,6 +17,21 @@ test("reports an unconfigured store as degraded but open", async () => {
   assert.equal(result.allowed, true);
   assert.equal(result.configured, false);
   assert.equal(result.degraded, true);
+});
+
+test("strict mode refuses an unavailable store", async () => {
+  const result = await consumeUsage({ scope: "pro:sub_1", limit: 10, env: { PRO_QUOTA_FAIL_CLOSED: "true" } });
+  assert.equal(result.allowed, false);
+  assert.equal(result.code, "USAGE_STORE_UNAVAILABLE");
+});
+
+test("refund decrements the Pro daily counter", async () => {
+  let captured;
+  globalThis.fetch = async (url, init) => { captured = { url, init }; return Response.json([{ result: 2 }]); };
+  const result = await refundProDailyUsage("sub_1", "2026-12-13", { env: ENV });
+  assert.equal(result.refunded, true);
+  assert.equal(result.count, 2);
+  assert.equal(JSON.parse(captured.init.body)[0][0], "DECR");
 });
 
 test("requires both Upstash URL and token", () => {

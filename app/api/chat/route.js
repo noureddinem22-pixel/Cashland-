@@ -10,7 +10,7 @@ import {
   quotaCookie,
   readQuota,
 } from "../../../lib/billing/quota.js";
-import { consumeUsage } from "../../../lib/billing/usage-store.js";
+import { consumeUsage, refundProDailyUsage } from "../../../lib/billing/usage-store.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,6 +99,7 @@ export async function POST(request) {
 
   const billing = getBillingConfig();
   let quota = null;
+  let proUsage = null;
   if (billing.enforcement) {
     const entitlement = resolveEntitlement(request, billing);
     if (!entitlement || entitlement.plan === "free") {
@@ -137,6 +138,9 @@ export async function POST(request) {
           scope: `plan:${entitlement.plan}:${entitlement.subscriptionId}`,
           limit,
         });
+        if (usage.code === "USAGE_STORE_UNAVAILABLE") {
+          return jsonError("Le service de quota Pro est indisponible.", 503, requestId, "USAGE_STORE_UNAVAILABLE");
+        }
         if (!usage.allowed) {
           return jsonError(
             "Plafond quotidien atteint. Réessayez après minuit UTC.",
@@ -149,6 +153,7 @@ export async function POST(request) {
             },
           );
         }
+        proUsage = { plan: entitlement.plan, subscriptionId: entitlement.subscriptionId, day: usage.day };
       }
     }
   }
@@ -185,6 +190,7 @@ export async function POST(request) {
     const data = await upstream.json().catch(() => ({}));
 
     if (!upstream.ok) {
+      if (proUsage) await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, { plan: proUsage.plan });
       if (upstream.status === 429) {
         return jsonError(
           "Limite temporaire atteinte. Réessayez dans quelques instants.",
@@ -203,6 +209,7 @@ export async function POST(request) {
     }
 
     if (typeof data.reply !== "string" || !data.reply.trim()) {
+      if (proUsage) await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, { plan: proUsage.plan });
       return jsonError(
         "Le moteur IA a renvoyé une réponse invalide.",
         502,
@@ -220,6 +227,7 @@ export async function POST(request) {
     }
     return Response.json({ reply: data.reply, requestId }, { headers });
   } catch (error) {
+    if (proUsage) await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, { plan: proUsage.plan });
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
 
     return jsonError(

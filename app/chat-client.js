@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "../lib/analytics-client.js";
 import { buildChatHistory } from "../lib/chat-history.js";
+import { CHAT_MODES, DEFAULT_CHAT_MODE } from "../lib/chat-modes.js";
 import LocaleSwitcher from "./locale-switcher.js";
 import { useI18n } from "./locale-provider.js";
 
@@ -13,6 +14,7 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
   const { messages: t, locale } = useI18n();
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
+  const [mode, setMode] = useState(DEFAULT_CHAT_MODE);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("checking");
   const [readiness, setReadiness] = useState("pending");
@@ -20,11 +22,13 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
   const listRef = useRef(null);
   const formRef = useRef(null);
+  const inputRef = useRef(null);
 
   const greeting = { role: "assistant", content: t.chat.greeting };
   const conversation = [greeting, ...messages];
   const userTurns = messages.filter((message) => message.role === "user").length;
   const showProNudge = plan === "free" && userTurns >= 3 && !nudgeDismissed;
+  const activeModeCopy = t.chatModes.items[mode] || t.chatModes.items.general;
 
   useEffect(() => {
     trackEvent("landing_view", { page: "home", locale });
@@ -93,7 +97,7 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: history, mode, locale }),
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
       });
       const data = await response.json().catch(() => ({}));
@@ -138,6 +142,18 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
     }
   }
 
+  function selectMode(nextMode) {
+    setMode(nextMode);
+    trackEvent("chat_mode_selected", { mode: nextMode, locale });
+  }
+
+  function applyQuickPrompt(promptText, index) {
+    if (busy) return;
+    setInput(promptText);
+    trackEvent("chat_quick_prompt_used", { mode, index, locale });
+    inputRef.current?.focus();
+  }
+
   const pillClass =
     readiness === "ready"
       ? "pill ready"
@@ -168,6 +184,45 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         >
           {t.hero.proCta}
         </a>
+      </section>
+      <section className="chat-modes" aria-label={t.chatModes.label}>
+        <div className="chat-mode-tabs" role="group" aria-label={t.chatModes.label}>
+          {CHAT_MODES.map((modeId) => {
+            const item = t.chatModes.items[modeId];
+            const active = mode === modeId;
+            return (
+              <button
+                key={modeId}
+                type="button"
+                className={active ? "mode-tab active" : "mode-tab"}
+                aria-pressed={active}
+                disabled={busy}
+                onClick={() => selectMode(modeId)}
+              >
+                <span>{item.label}</span>
+                <span className="mode-badge">{item.badge}</span>
+              </button>
+            );
+          })}
+        </div>
+        <p className="mode-description">{activeModeCopy.description}</p>
+        <div
+          className="chat-quick-prompts"
+          role="group"
+          aria-label={t.chatModes.quickPromptsLabel}
+        >
+          {activeModeCopy.prompts.map((promptText, index) => (
+            <button
+              key={`${mode}-${index}`}
+              type="button"
+              className="quick-prompt"
+              disabled={busy}
+              onClick={() => applyQuickPrompt(promptText, index)}
+            >
+              {promptText}
+            </button>
+          ))}
+        </div>
       </section>
       <section
         className="chat"
@@ -226,10 +281,11 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         </label>
         <textarea
           id="message"
+          ref={inputRef}
           value={input}
           onChange={(event) => setInput(event.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={t.form.placeholder}
+          placeholder={activeModeCopy.placeholder || t.form.placeholder}
           maxLength={4000}
           rows={2}
           disabled={busy}

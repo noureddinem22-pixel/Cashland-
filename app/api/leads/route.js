@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { jsonError, jsonOk, readJsonBody } from "../../../lib/http.js";
 import { getLeadsConfig, normalizeLead } from "../../../lib/leads.js";
+import {
+  checkLeadRateLimit,
+  extractClientIp,
+} from "../../../lib/leads-rate-limit.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 
 export const runtime = "nodejs";
@@ -19,6 +23,19 @@ export async function POST(request) {
       requestId,
       "CROSS_ORIGIN_FORBIDDEN",
     );
+  }
+
+  const rate = await checkLeadRateLimit({ ip: extractClientIp(request) });
+  if (!rate.allowed) {
+    const response = jsonError(
+      "Trop de demandes envoyées. Réessayez dans quelques minutes.",
+      429,
+      requestId,
+      "LEAD_RATE_LIMITED",
+      { retryAfterSeconds: rate.retryAfterSeconds },
+    );
+    response.headers.set("Retry-After", String(rate.retryAfterSeconds));
+    return response;
   }
 
   let body;

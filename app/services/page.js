@@ -9,9 +9,9 @@ import { getLegalConfig } from "../../lib/legal/config.js";
 import { normalizeCurrency } from "../../lib/billing/pricing.js";
 import {
   SERVICE_OFFERS,
+  SERVICE_OFFER_IDS,
 } from "../../lib/services/offers.js";
 import LocaleSwitcher from "../locale-switcher.js";
-import ManualOrderCta from "../manual-order-cta.js";
 import MarketingTracker from "../marketing-tracker.js";
 import ServiceLeadForm from "./lead-form.js";
 
@@ -48,6 +48,8 @@ export default async function ServicesPage({ searchParams }) {
   const billing = getBillingConfig();
   const params = await searchParams;
   const currency = ["eur", "usd", "dzd"].includes(normalizeCurrency(params?.currency)) ? normalizeCurrency(params?.currency) : "eur";
+  const requestedOffer = typeof params?.offer === "string" ? params.offer.trim().toLowerCase() : "";
+  const defaultOffer = SERVICE_OFFER_IDS.includes(requestedOffer) ? requestedOffer : SERVICE_OFFER_IDS[0];
   const moneyLocale = locale === "en" ? "en-GB" : locale === "ar" || locale === "dz" ? "ar-DZ" : "fr-FR";
   const offers = SERVICE_OFFERS.map((offer) => {
     const copy = messages.services.offers[offer.id];
@@ -56,6 +58,11 @@ export default async function ServicesPage({ searchParams }) {
       name: copy.name,
       detail: copy.detail,
       price: formatMoney(offer.referencePrices[currency.toUpperCase()], currency, moneyLocale),
+      prices: {
+        eur: formatMoney(offer.referencePrices.EUR, "eur", moneyLocale),
+        usd: formatMoney(offer.referencePrices.USD, "usd", moneyLocale),
+        dzd: formatMoney(offer.referencePrices.DZD, "dzd", moneyLocale),
+      },
       cadence:
         offer.cadence === "monthly"
           ? messages.services.perMonth
@@ -113,7 +120,10 @@ export default async function ServicesPage({ searchParams }) {
                 <span> {offer.cadence}</span>
               </p>
               <p className="muted">{offer.detail}</p>
-              <a className="plan-cta secondary" href="#devis">
+              <a
+                className="plan-cta secondary"
+                href={`/services?currency=${currency}&offer=${offer.id}#devis`}
+              >
                 {messages.services.cta}
               </a>
             </article>
@@ -123,31 +133,27 @@ export default async function ServicesPage({ searchParams }) {
         <section id="devis" aria-labelledby="services-quote">
           <h2 id="services-quote">{messages.services.lead.title}</h2>
           <p className="muted">{messages.services.note}</p>
-          {canRequest ? (
-            <ServiceLeadForm offers={offers} messages={messages.services.lead} />
-          ) : billing.salesEmail ? (
-            <ManualOrderCta
-              mailto={`mailto:${billing.salesEmail}?subject=${encodeURIComponent(
-                messages.services.cta,
-              )}&body=${encodeURIComponent(messages.services.contactBody)}`}
-              email={billing.salesEmail}
-              subject={messages.services.cta}
-              body={messages.services.contactBody}
-              label={messages.services.contactCta}
-              gmailLabel={messages.services.openInGmail}
-              whatsapp={billing.whatsapp}
-              whatsappLabel={messages.services.openInWhatsApp}
-              copyLabel={messages.services.copyOrder}
-              copiedLabel={messages.services.copiedOrder}
-              help={messages.services.contactHelp.replace(
-                "{email}",
-                billing.salesEmail,
-              )}
-              source="services"
-            />
-          ) : (
-            <p className="notice">{messages.services.pending}</p>
-          )}
+          <ServiceLeadForm
+            offers={offers}
+            messages={messages.services.lead}
+            contact={{
+              defaultSubject: messages.services.cta,
+              defaultBody: messages.services.contactBody,
+              contactCta: messages.services.contactCta,
+              openInGmail: messages.services.openInGmail,
+              openInWhatsApp: messages.services.openInWhatsApp,
+              copyOrder: messages.services.copyOrder,
+              copiedOrder: messages.services.copiedOrder,
+              contactHelp: messages.services.contactHelp,
+              pending: messages.services.pending,
+            }}
+            defaultOffer={defaultOffer}
+            defaultCurrency={currency}
+            locale={locale}
+            webhookConfigured={canRequest}
+            salesEmail={billing.salesEmail}
+            whatsapp={billing.whatsapp}
+          />
         </section>
 
         <div className="marketing-cta-row">

@@ -3,6 +3,8 @@ import { MARKETING_PAGES } from "../lib/marketing/pages.js";
 import { APP_SLUGS } from "../lib/apps/registry.js";
 import { getSiteUrl } from "../lib/site.js";
 
+export const dynamic = "force-dynamic";
+
 const PUBLIC_ROUTES = Object.freeze([
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },

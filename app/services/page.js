@@ -15,6 +15,11 @@ import {
   SERVICE_OFFERS,
   SERVICE_OFFER_IDS,
 } from "../../lib/services/offers.js";
+import {
+  buildServicesJsonLd,
+  serializeJsonLd,
+} from "../../lib/marketing/structured-data.js";
+import { getSiteUrl } from "../../lib/site.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import MarketingTracker from "../marketing-tracker.js";
 import ServiceLeadForm from "./lead-form.js";
@@ -29,6 +34,14 @@ async function currentLocale() {
 export async function generateMetadata() {
   const locale = await currentLocale();
   const messages = getMessages(locale);
+  const ogLocale =
+    locale === "en"
+      ? "en_US"
+      : locale === "ar"
+        ? "ar_SA"
+        : locale === "dz"
+          ? "ar_DZ"
+          : "fr_FR";
   return {
     title: messages.services.metaTitle,
     description: messages.services.metaDescription,
@@ -39,7 +52,13 @@ export async function generateMetadata() {
       description: messages.services.metaDescription,
       url: "/services",
       siteName: "DAHKA IA",
+      locale: ogLocale,
       type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: messages.services.metaTitle,
+      description: messages.services.metaDescription,
     },
   };
 }
@@ -50,6 +69,12 @@ export default async function ServicesPage({ searchParams }) {
   const leads = getLeadsConfig();
   const legal = getLegalConfig();
   const billing = getBillingConfig();
+  const servicesJsonLd = buildServicesJsonLd({
+    siteUrl: getSiteUrl(),
+    locale,
+    messages,
+    offers: SERVICE_OFFERS,
+  });
   const params = await searchParams;
   const currency = ["eur", "usd", "dzd"].includes(normalizeCurrency(params?.currency)) ? normalizeCurrency(params?.currency) : "eur";
   const requestedMode =
@@ -106,6 +131,10 @@ export default async function ServicesPage({ searchParams }) {
 
   return (
     <main className="shell marketing" lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(servicesJsonLd) }}
+      />
       <header className="top">
         <Link className="brand" href="/">
           {messages.brand}

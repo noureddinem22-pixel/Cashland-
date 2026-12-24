@@ -11,6 +11,7 @@ export default function robots() {
         allow: [
           "/",
           "/services",
+          "/reviewpulse",
           "/mentions-legales",
           "/cgv",
           "/confidentialite",

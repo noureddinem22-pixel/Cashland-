@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { getGuardianTiers } from "../../lib/commerce-guardian/tiers.js";
 
 // Page tarifs internationale Commerce Guardian (EUR).
 // Prix limités à l'offre prouvée : diagnostic gratuit, pilote accompagné
 // 149 € paiement unique sur devis écrit validé, surveillance 9/19/29 €/mois
-// activée après le pilote. Aucun paiement n'est prélevé depuis cette page :
+// activée après le pilote (paliers définis dans lib/commerce-guardian/tiers.js,
+// source unique partagée avec la page produit et les produits Stripe). Aucun paiement n'est prélevé depuis cette page :
 // l'encaissement n'est ouvert qu'après conformité tranchée (statut, TVA,
 // CGV, mentions). Aucune conversion de devise inventée.
 
@@ -45,11 +47,11 @@ const PLANS_FR = [
     price: "149 €",
     body: "Analyse complète de votre catalogue, plan de correction priorisé et point de suivi après corrections. Sur devis écrit validé, sans prélèvement automatique et sans promesse de ventes : vous jugez sur le rapport.",
   },
-  {
-    name: "Surveillance — 9/19/29 €/mois après le pilote",
-    price: "9/19/29 €/mois",
-    body: "Contrôles réguliers de votre catalogue pour détecter les nouvelles erreurs après chaque import. Activée uniquement après le pilote, au palier adapté à la taille de votre catalogue.",
-  },
+  ...getGuardianTiers("fr").tiers.map((tier) => ({
+    name: tier.name,
+    price: `${tier.priceEur} €/mois`,
+    body: tier.body,
+  })),
 ];
 
 const PLANS_EN = [
@@ -63,11 +65,11 @@ const PLANS_EN = [
     price: "€149",
     body: "Full analysis of your catalogue, a prioritised fix plan and a follow-up review after fixes. On an approved written quote, with no automatic charge and no sales promise: judge from the report.",
   },
-  {
-    name: "Monitoring — €9/19/29 per month after the pilot",
-    price: "€9/19/29/month",
-    body: "Regular catalogue checks to catch new errors after every import. Activated only after the pilot, at the tier matching your catalogue size.",
-  },
+  ...getGuardianTiers("en").tiers.map((tier) => ({
+    name: tier.name,
+    price: `€${tier.priceEur}/month`,
+    body: tier.body,
+  })),
 ];
 
 export default function TarifsCommerceGuardianPage() {
@@ -105,6 +107,7 @@ export default function TarifsCommerceGuardianPage() {
             </li>
           ))}
         </ul>
+        <p>{getGuardianTiers("fr").note}</p>
 
         <section>
           <h2>Limites honnêtes</h2>
@@ -147,6 +150,7 @@ export default function TarifsCommerceGuardianPage() {
               </li>
             ))}
           </ul>
+          <p>{getGuardianTiers("en").note}</p>
           <p>
             Commerce Guardian detects and advises; it never modifies your store
             and never guarantees a sales increase. During the pilot phase the
@@ -164,6 +168,41 @@ export default function TarifsCommerceGuardianPage() {
               href="/services?offer=commerce-guardian#devis"
             >
               Request the guided pilot — €149
+            </Link>
+          </div>
+        </section>
+        <section lang="ar" dir="rtl">
+          <h2>الأسعار باليورو (EUR)</h2>
+          <p>
+            جميع الأسعار باليورو. التشخيص مجاني؛ العرض التجريبي المرافق
+            149 € دفعة واحدة بعرض سعر مكتوب معتمد؛ والمراقبة الشهرية
+            9/19/29 € تُفعّل بعد العرض التجريبي. لا يُقتطع أي دفع من هذه
+            الصفحة.
+          </p>
+          <ul className="marketing-highlights">
+            {getGuardianTiers("ar").tiers.map((tier) => (
+              <li key={tier.id}>
+                <strong>{tier.name}</strong>
+                <p>{tier.body}</p>
+              </li>
+            ))}
+          </ul>
+          <p>{getGuardianTiers("ar").note}</p>
+          <p>
+            Commerce Guardian يكتشف وينصح: لا يعدّل متجرك أبدًا، ولا يضمن
+            أي زيادة في المبيعات، ويعمل بملفات CSV خلال المرحلة التجريبية.
+            الدفع عبر الإنترنت غير مفتوح بعد؛ ستُنشر الإشعارات القانونية
+            وشروط البيع الكاملة قبل أول دفع.
+          </p>
+          <div className="marketing-cta-row">
+            <Link className="plan-cta" href="/commerce-guardian">
+              اختبر كتالوجك مجانًا
+            </Link>
+            <Link
+              className="plan-cta secondary"
+              href="/services?offer=commerce-guardian#devis"
+            >
+              اطلب العرض التجريبي المرافق — 149 €
             </Link>
           </div>
         </section>

@@ -91,6 +91,7 @@ robots, hors E2E, hub qui n'utilise plus le registre.
 | MARGE NETTE | `/marge` | complet | retours utilisateurs, cas multi-produits |
 | TVA CLAIRE | `/tva` | complet | taux d'autres pays si la demande est prouvée |
 | ROAS CLAIRE | `/roas` | complet | comparaison de scénarios de budget |
+| NEXUS BUSINESS AI | `/nexus-business-ai` | complet (promu depuis DAHKA ONE) | calibrage du barème sur les signatures réelles |
 
 ### Applications DAHKA ONE (`/apps`)
 
@@ -103,7 +104,7 @@ E2E et doc.
 | Application | Catégorie | Ce qu'elle fait réellement | Manque pour être « complète » |
 | --- | --- | --- | --- |
 | CLIC DINO | commerce | lit un flux produits fourni, ne construit aucun lien tracké | `CLIC_DINO_FEED_URL` (statut `degraded` sans flux) |
-| NEXUS BUSINESS AI | business | qualifie une demande entrante | page dédiée, JSON-LD, E2E |
+| NEXUS BUSINESS AI | business | qualifie une demande entrante par règles fixes | **promu** : page publique, API, JSON-LD, E2E, doc |
 | NEXUS REPAIR AI | support | triage de ticket selon des règles | page dédiée, E2E |
 | BOALEM AI | language | détecte la langue et prépare un brief, ne génère pas de réponse | cadrage produit avant toute promesse |
 | DZIRIGPT INFINITY | language | prépare un prompt darija, ne génère pas de réponse | cadrage produit |
@@ -115,10 +116,15 @@ E2E et doc.
 | PROOFFLOW | proof | rassemble des preuves de réalisation | page dédiée, doc |
 | PROJECTFLOW | project | planifie des tâches et dépendances | page dédiée, doc |
 
+NEXUS BUSINESS AI est la première application DAHKA ONE promue en vertical public :
+elle reste disponible dans `/apps` (contrat historique) et devient un outil gratuit
+complet dans `/outils`, avec un seul moteur (`lib/nexus/engine.js`) et deux
+présentations. C'est le modèle à suivre pour les autres.
+
 Ordre recommandé : d'abord les outils publics (audience, SEO, aucun risque de
 promesse), puis les applications DAHKA ONE qui ont une valeur client démontrable
-(NEXUS BUSINESS AI, DREAMING), et seulement ensuite celles qui touchent à
-l'exécution (AURA, BOALEM, DZIRIGPT) après validation produit.
+(DREAMING après NEXUS), et seulement ensuite celles qui touchent à l'exécution
+(AURA, BOALEM, DZIRIGPT) après validation produit.
 
 ## Règles à ne pas casser
 
@@ -128,3 +134,5 @@ l'exécution (AURA, BOALEM, DZIRIGPT) après validation produit.
 - Jamais de collecte d'e-mail dans un outil de calcul.
 - Jamais un outil qui appelle un LLM ou une base : ces applications vivent dans
   DAHKA ONE, pas dans `/outils`.
+- Une application promue garde un seul moteur : le contrat historique (`/apps`) et
+  le contrat public (`/outils`) partagent le calcul, jamais une copie.

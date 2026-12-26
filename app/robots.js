@@ -16,6 +16,7 @@ export default function robots() {
           "/marge",
           "/tva",
           "/roas",
+          "/nexus-business-ai",
           "/mentions-legales",
           "/cgv",
           "/confidentialite",

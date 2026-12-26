@@ -1505,3 +1505,613 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* Marge Nette — calculateur de marge locale */
+.mn-wrap {
+  margin: 18px 0 8px;
+}
+.mn-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.mn-panel,
+.mn-results {
+  border: 1px solid #293d58;
+  border-radius: 16px;
+  padding: 18px;
+  background: #0c1727;
+}
+.mn-panel-head h2,
+.mn-results h2 {
+  margin: 0 0 10px;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+}
+.mn-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.mn-preset {
+  border: 1px solid #334a68;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: transparent;
+  color: #cfe6fa;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.mn-preset:hover {
+  border-color: #72b8e8;
+}
+.mn-currency {
+  margin: 12px 0 4px;
+}
+.mn-group {
+  border: 0;
+  border-top: 1px solid #22344c;
+  margin: 14px 0 0;
+  padding: 12px 0 0;
+}
+.mn-group legend {
+  padding: 0;
+  color: #9bd0ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.mn-field {
+  margin-top: 10px;
+}
+.mn-label {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13px;
+  color: #dbe9f7;
+}
+.mn-suffix {
+  color: #8fa7bf;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.mn-input {
+  width: 100%;
+  margin-top: 6px;
+  border: 1px solid #334a68;
+  border-radius: 10px;
+  padding: 9px 11px;
+  background: #0a1421;
+  color: #edf4ff;
+  font: inherit;
+  font-size: 15px;
+}
+.mn-input:focus {
+  outline: 2px solid #72b8e8;
+  outline-offset: 1px;
+}
+.mn-input[aria-invalid="true"] {
+  border-color: #f87171;
+}
+.mn-hint {
+  margin: 4px 0 0;
+  color: #8fa7bf;
+  font-size: 11px;
+}
+.mn-error {
+  margin: 4px 0 0;
+  color: #f87171;
+  font-size: 12px;
+}
+.mn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.mn-empty {
+  color: #a9b8cb;
+}
+.mn-headline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+}
+.mn-headline strong {
+  font-size: clamp(28px, 5vw, 38px);
+  letter-spacing: -0.03em;
+}
+.mn-headline span {
+  color: #a9b8cb;
+  font-size: 12px;
+}
+.mn-pos strong {
+  color: #34d399;
+}
+.mn-warn strong {
+  color: #fbbf24;
+}
+.mn-neg strong {
+  color: #f87171;
+}
+.mn-sub {
+  margin: 6px 0 14px;
+  color: #a9b8cb;
+  font-size: 12px;
+}
+.mn-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.mn-tile {
+  border: 1px solid #22344c;
+  border-radius: 12px;
+  padding: 10px;
+  background: #0a1421;
+}
+.mn-tile dt {
+  color: #8fa7bf;
+  font-size: 11px;
+}
+.mn-tile dd {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.mn-results h3 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9bd0ff;
+}
+.mn-thresholds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.mn-thresholds dt {
+  color: #8fa7bf;
+  font-size: 11px;
+}
+.mn-thresholds dd {
+  margin: 3px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.mn-flags {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.mn-flag {
+  border-inline-start: 3px solid #334a68;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #0a1421;
+  font-size: 12px;
+}
+.mn-flag-high {
+  border-inline-start-color: #f87171;
+}
+.mn-flag-warn {
+  border-inline-start-color: #fbbf24;
+}
+.mn-flag-info {
+  border-inline-start-color: #72b8e8;
+}
+.mn-assumptions {
+  margin-top: 16px;
+  font-size: 12px;
+  color: #a9b8cb;
+}
+.mn-assumptions summary {
+  cursor: pointer;
+  color: #9bd0ff;
+}
+.mn-assumptions ul {
+  margin: 8px 0 0;
+  padding-inline-start: 18px;
+  display: grid;
+  gap: 4px;
+}
+.mn-note {
+  margin: 12px 0 0;
+  color: #8fa7bf;
+  font-size: 11px;
+}
+@media (max-width: 760px) {
+  .mn-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* TVA CLAIRE — calculateur de TVA local */
+.vt-wrap {
+  margin: 18px 0 8px;
+  display: grid;
+  gap: 16px;
+}
+.vt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.vt-toolbar .vt-select {
+  width: auto;
+  min-width: 110px;
+  margin-top: 0;
+}
+.vt-card {
+  border: 1px solid #293d58;
+  border-radius: 16px;
+  padding: 18px;
+  background: #0c1727;
+}
+.vt-card h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+.vt-card h3 {
+  margin: 18px 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #9bd0ff;
+}
+.vt-row {
+  margin-top: 12px;
+}
+.vt-label {
+  color: #dbe9f7;
+  font-size: 13px;
+}
+.vt-input-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.vt-input {
+  width: 100%;
+  border: 1px solid #334a68;
+  border-radius: 10px;
+  padding: 9px 11px;
+  background: #0a1421;
+  color: #edf4ff;
+  font: inherit;
+  font-size: 15px;
+}
+.vt-input:focus {
+  outline: 2px solid #72b8e8;
+  outline-offset: 1px;
+}
+.vt-input[aria-invalid="true"] {
+  border-color: #f87171;
+}
+.vt-select {
+  width: auto;
+  min-width: 90px;
+}
+.vt-suffix {
+  color: #8fa7bf;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.vt-custom-rate {
+  max-width: 320px;
+  margin-top: 8px;
+}
+.vt-custom-rate .vt-label {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+.vt-custom-rate .vt-input {
+  flex: 0 0 96px;
+  width: 96px;
+}
+.vt-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+.vt-chip {
+  border: 1px solid #334a68;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: transparent;
+  color: #cfe6fa;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.vt-chip:hover {
+  border-color: #72b8e8;
+}
+.vt-chip.active {
+  border-color: #72b8e8;
+  background: #12324a;
+  color: #eaf6ff;
+}
+.vt-hint {
+  margin: 6px 0 0;
+  color: #8fa7bf;
+  font-size: 11px;
+}
+.vt-error {
+  margin: 6px 0 0;
+  color: #f87171;
+  font-size: 12px;
+}
+.vt-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+.vt-tile {
+  border: 1px solid #22344c;
+  border-radius: 12px;
+  padding: 12px;
+  background: #0a1421;
+}
+.vt-tile dt {
+  color: #8fa7bf;
+  font-size: 11px;
+}
+.vt-tile dd {
+  margin: 4px 0 0;
+  font-size: 19px;
+  font-weight: 800;
+}
+.vt-tile-ttc {
+  border-color: #3b8067;
+}
+.vt-tile-ttc dd {
+  color: #34d399;
+}
+.vt-tile-vat dd {
+  color: #9bd0ff;
+}
+.vt-rounding {
+  max-width: 320px;
+}
+.vt-scroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.vt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.vt-table th {
+  text-align: left;
+  color: #8fa7bf;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 0 6px 6px;
+  white-space: nowrap;
+}
+.vt-table td {
+  padding: 4px 6px;
+  border-top: 1px solid #1c2c42;
+  vertical-align: top;
+}
+.vt-cell {
+  min-width: 78px;
+  padding: 7px 9px;
+  font-size: 14px;
+}
+.vt-cell-qty {
+  min-width: 58px;
+  max-width: 80px;
+}
+.vt-cell-price,
+.vt-cell-rate {
+  min-width: 84px;
+}
+.vt-cell-error {
+  display: block;
+  margin-top: 3px;
+  color: #f87171;
+  font-size: 10px;
+}
+.vt-num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.vt-remove {
+  border: 1px solid #334a68;
+  border-radius: 8px;
+  background: transparent;
+  color: #f0a7a7;
+  font-size: 16px;
+  line-height: 1;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+.vt-remove:hover {
+  border-color: #f87171;
+}
+.vt-invoice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.vt-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin: 16px 0 0;
+}
+.vt-totals > div {
+  border: 1px solid #22344c;
+  border-radius: 12px;
+  padding: 10px;
+  background: #0a1421;
+}
+.vt-totals dt {
+  color: #8fa7bf;
+  font-size: 11px;
+}
+.vt-totals dd {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+.vt-totals > div:first-child dd {
+  color: #34d399;
+}
+.vt-rate-table {
+  max-width: 520px;
+}
+.vt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.vt-disclaimer {
+  margin: 12px 0 0;
+  color: #8fa7bf;
+  font-size: 11px;
+}
+.vt-faq {
+  margin: 22px 0 8px;
+}
+.vt-faq h2 {
+  font-size: 20px;
+}
+.vt-faq details {
+  border-top: 1px solid #22344c;
+  padding: 10px 0;
+}
+.vt-faq summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #dbe9f7;
+}
+.vt-faq p {
+  margin: 8px 0 0;
+  color: #a9b8cb;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.vt-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 620px) {
+  .vt-table th:nth-child(4),
+  .vt-table td:nth-child(4) {
+    display: table-cell;
+  }
+}
+
+/* Hub des outils gratuits */
+.tools-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+  margin: 18px 0 8px;
+}
+.tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #293d58;
+  border-radius: 16px;
+  padding: 18px;
+  background: #0c1727;
+}
+.tool-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tool-category {
+  color: #9bd0ff;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tool-badges {
+  display: flex;
+  gap: 6px;
+}
+.tool-badge {
+  border: 1px solid #3b8067;
+  border-radius: 999px;
+  padding: 2px 9px;
+  color: #34d399;
+  font-size: 11px;
+}
+.tool-badge.alt {
+  border-color: #334a68;
+  color: #9fb6cd;
+}
+.tool-card h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+}
+.tool-subtitle {
+  margin: 0;
+  color: #cfe6fa;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tool-card .muted {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.tool-card .plan-cta {
+  align-self: flex-start;
+  margin-top: 6px;
+}
+.tool-notes {
+  margin: 22px 0 8px;
+  border: 1px solid #22344c;
+  border-radius: 16px;
+  padding: 16px 18px;
+  background: #0a1421;
+}
+.tool-notes h2 {
+  margin: 0 0 6px;
+  font-size: 14px;
+  color: #dbe9f7;
+}
+.tool-notes h2 + p {
+  margin-bottom: 14px;
+}
+.tool-notes h2:last-of-type + p {
+  margin-bottom: 0;
+}

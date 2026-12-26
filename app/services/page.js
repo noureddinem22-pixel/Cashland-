@@ -163,6 +163,70 @@ export default async function ServicesPage({ searchParams }) {
                 "Collez vos avis clients dans votre navigateur (aucune donnée envoyée sur un serveur), classez-les par thèmes et copiez une réponse prête à relire.",
               cta: "Tester ReviewPulse gratuitement",
             };
+  const marginCard =
+    locale === "en"
+      ? {
+          eyebrow: "FREE LOCAL CALCULATOR",
+          title: "Marge Nette — What is really left per order?",
+          detail:
+            "Enter price, costs, commissions, ads and returns: you get the real net margin, the maximum ad cost and the minimum price. Runs in the browser, nothing uploaded.",
+          cta: "Open Marge Nette",
+        }
+      : locale === "ar"
+        ? {
+            eyebrow: "حاسبة مجانية في المتصفح",
+            title: "Marge Nette — ما الذي يبقى فعلاً من كل طلب؟",
+            detail:
+              "أدخل السعر والتكاليف والعمولات والإعلان والمرتجعات لتحصل على الهامش الصافي الحقيقي وأقصى تكلفة إعلانية وأدنى سعر. الحساب داخل المتصفح دون إرسال أي بيانات.",
+            cta: "فتح Marge Nette",
+          }
+        : locale === "dz"
+          ? {
+              eyebrow: "حاسبة مجانية فالمتصفح",
+              title: "Marge Nette — شحال يبقى ليك بصح من كل طلب؟",
+              detail:
+                "دخّل السعر، التكاليف، العمولات، الإعلان والمرتجعات: تشوف الهامش الصافي الحقيقي، أقصى تكلفة إعلان وأدنى سعر. الحساب فالمتصفح بلا ما تبعث حتى داتا.",
+              cta: "افتح Marge Nette",
+            }
+          : {
+              eyebrow: "CALCULATEUR GRATUIT · 100 % LOCAL",
+              title: "Marge Nette — Combien reste-t-il vraiment par commande ?",
+              detail:
+                "Prix, coûts, commissions, publicité et retours : obtenez la marge nette réelle, le coût publicitaire maximal et le prix plancher. Calcul dans le navigateur, aucune donnée envoyée.",
+              cta: "Ouvrir Marge Nette",
+            };
+  const vatCard =
+    locale === "en"
+      ? {
+          eyebrow: "FREE VAT CALCULATOR",
+          title: "TVA CLAIRE — net, gross and VAT in one second",
+          detail:
+            "Turn a net price into gross (or back), check the VAT amount and split a multi-line invoice by rate (20%, 10%, 5.5%, 2.1%). Local calculation, CSV export, no sign-up.",
+          cta: "Open TVA CLAIRE",
+        }
+      : locale === "ar"
+        ? {
+            eyebrow: "حاسبة مجانية للضريبة",
+            title: "TVA CLAIRE — دون ضريبة، شامل الضريبة والضريبة في ثانية",
+            detail:
+              "حوّل السعر دون ضريبة إلى شامل الضريبة أو العكس، تحقق من مبلغ الضريبة ووزّع فاتورة متعددة الأسطر حسب النسبة (20%، 10%، 5,5%، 2,1%). حساب محلي وتصدير CSV دون تسجيل.",
+            cta: "فتح TVA CLAIRE",
+          }
+        : locale === "dz"
+          ? {
+              eyebrow: "حاسبة مجانية للضريبة",
+              title: "TVA CLAIRE — HT، TTC والضريبة في ثانية",
+              detail:
+                "حوّل السعر من دون ضريبة إلى شامل الضريبة ولا العكس، شوف مبلغ الضريبة ووزّع فاتورة بزاف أسطر حسب النسبة (20%، 10%، 5,5%، 2,1%). الحساب فالمتصفح مع تصدير CSV.",
+              cta: "افتح TVA CLAIRE",
+            }
+          : {
+              eyebrow: "CALCULATEUR GRATUIT · TVA FRANÇAISE",
+              title: "TVA CLAIRE — HT, TTC et TVA en une seconde",
+              detail:
+                "Passez d'un prix HT au TTC (ou l'inverse), vérifiez le montant de TVA et ventilez une facture multi-lignes par taux (20 %, 10 %, 5,5 %, 2,1 %). Calcul local et export CSV.",
+              cta: "Ouvrir TVA CLAIRE",
+            };
   const offerCompliance = () => {
     if (locale === "en") {
       return "EU/France compliance: VAT or exemption applies according to legal status and customer country. Invoicing is handled via approved quote while online checkout is disabled. No local DZD collection is promised without a configured provider.";
@@ -257,6 +321,28 @@ export default async function ServicesPage({ searchParams }) {
           </div>
         </section>
 
+        <section className="rp-services-banner" aria-labelledby="tva-claire-callout">
+          <p className="eyebrow">{vatCard.eyebrow}</p>
+          <h2 id="tva-claire-callout">{vatCard.title}</h2>
+          <p className="muted">{vatCard.detail}</p>
+          <div className="marketing-cta-row">
+            <Link className="plan-cta" href="/tva">
+              {vatCard.cta}
+            </Link>
+          </div>
+        </section>
+
+        <section className="rp-services-banner" aria-labelledby="marge-nette-callout">
+          <p className="eyebrow">{marginCard.eyebrow}</p>
+          <h2 id="marge-nette-callout">{marginCard.title}</h2>
+          <p className="muted">{marginCard.detail}</p>
+          <div className="marketing-cta-row">
+            <Link className="plan-cta" href="/marge">
+              {marginCard.cta}
+            </Link>
+          </div>
+        </section>
+
         {guardianPilot && guardianOffer ? (
           <section
             className="rp-services-banner"
@@ -334,6 +420,18 @@ export default async function ServicesPage({ searchParams }) {
         {" · "}
         <Link className="foot-link" href="/reviewpulse">
           ReviewPulse
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/marge">
+          Marge Nette
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/tva">
+          TVA CLAIRE
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/outils">
+          Tous les outils
         </Link>
         {" · "}
         <Link className="foot-link" href="/transparence-affiliation">

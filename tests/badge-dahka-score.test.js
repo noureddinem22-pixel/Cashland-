@@ -58,7 +58,7 @@ test("badge escapes hostile labels and rejects invalid input", () => {
     origin: ORIGIN,
   });
   assert.equal(badge.ok, true);
-  assert.doesNotMatch(badge.html, /<script>/);
+  assert.equal(badge.html.toLowerCase().includes("<script"), false);
   assert.match(badge.html, /&lt;script&gt;/);
 
   assert.equal(buildBadge({ score: 101, origin: ORIGIN }).ok, false);

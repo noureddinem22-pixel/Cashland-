@@ -99,7 +99,7 @@ export async function UniverseAppPage({ id }) {
   const messages = getMessages(locale);
   const app = getUniverseApp(id, locale);
   const prefix = EVENT_PREFIX[id];
-  const example = buildUniverseExample(id);
+  const example = buildUniverseExample(id, locale);
 
   return (
     <Shell locale={locale} messages={messages}>
@@ -207,7 +207,9 @@ export async function UniverseIndexPage() {
           <section className="mn-panel" key={app.id} aria-label={app.name}>
             <h2>{app.name}</h2>
             <p>{app.description}</p>
-            <p className="muted">{app.price}</p>
+            <p className="muted">
+              <strong>{app.status}</strong> · {app.price}
+            </p>
             <div className="marketing-cta-row">
               <FunnelLink
                 event="universe_app_click"

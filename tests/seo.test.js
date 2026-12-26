@@ -46,6 +46,7 @@ test("robots allows public pages and blocks API routes", () => {
       allow: [
         "/",
         "/services",
+        "/commerce-guardian",
         "/reviewpulse",
         "/outils",
         "/marge",
@@ -71,6 +72,7 @@ test("sitemap lists the revenue pages and skips legal pages until configured", (
     "https://dahka.test/",
     "https://dahka.test/pricing",
     "https://dahka.test/services",
+    "https://dahka.test/commerce-guardian",
     "https://dahka.test/reviewpulse",
     "https://dahka.test/outils",
     "https://dahka.test/marge",

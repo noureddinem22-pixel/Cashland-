@@ -410,6 +410,13 @@ export default async function ServicesPage({ searchParams }) {
               >
                 {guardianPilot.cta}
               </a>
+              <Link className="plan-cta secondary" href="/commerce-guardian">
+                {locale === "en"
+                  ? "Try the free catalogue check"
+                  : locale === "ar" || locale === "dz"
+                    ? "جرّب تشخيص الكتالوج المجاني"
+                    : "Essayer le diagnostic catalogue gratuit"}
+              </Link>
             </div>
           </section>
         ) : null}

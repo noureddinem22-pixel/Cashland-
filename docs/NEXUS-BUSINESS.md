@@ -30,8 +30,11 @@ pas une promesse de génération. C'est écrit dans la FAQ et dans l'avertisseme
 | Signaux du besoin | 20 | 5 points par mot-clé reconnu, 4 mots-clés maximum |
 | Projet neuf | 5 | outil actuel vide, « aucun », « none », « rien » ou « nothing » |
 
-Paliers : **A** à partir de 75, **B** à partir de 50, **C** en dessous. Plan : Enterprise
-si score ≥ 75 et effectif ≥ 50, Business si score ≥ 50, sinon Pro.
+Paliers : **A** à partir de 75, **B** à partir de 50, **C** en dessous. Plan : Gratuit si budget < 500 € (aucun plan payant recommandé sous le plancher,
+le risque `BUDGET_BELOW_PAID` le signale), sinon Enterprise si score ≥ 75 et
+effectif ≥ 50, Business si score ≥ 50, sinon Pro. `rankNexusLeads` classe un
+portefeuille de prospects de façon déterministe (score décroissant, nom en
+départage) et rapporte les entrées invalides sans les noter.
 
 Les mots-clés sont comparés sur des mots entiers (et leur pluriel) : « capital » ne
 déclenche pas `api`, « associer » ne déclenche pas `sso`. Signaux reconnus : `api`,

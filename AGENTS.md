@@ -245,14 +245,17 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   line in `HANDLERS`; never branch on the slug inside the route.
 - Every handler is deterministic and side-effect free: no network call, no
   database write, no payment, no outbound e-mail. AURA explicitly returns
-  `dryRun: true`; CLIC DINO never builds a tracked link; FIN-LOG never converts
+  `dryRun: true` (live execution is the server-only, approval-gated
+  `executeAutomation` in `lib/apps/aura.js`, never wired into `/api/apps`);
+  CLIC DINO never builds a tracked link; FIN-LOG never converts
   a currency (margin is `null` outside EUR).
 - `lib/apps/messages.js` holds FR/EN copy for the hub, categories, field labels,
   select options and every application. `tests/apps-registry.test.js` enforces key
   parity and completeness, so add both locales together.
 - Status is honest, not aspirational: `getAppStatus` in `lib/apps/status.js` marks
   CLIC DINO `degraded` until `CLIC_DINO_FEED_URL` is set. Do not claim BOALEM or
-  DziriGPT generate replies: they detect language and prepare a prompt/brief only.
+  DziriGPT generate model replies: BOALEM detects language/intent and prepares a
+  brief plus a labelled template draft, DziriGPT prepares a prompt only.
 - Tests live in `tests/apps-registry.test.js`, `tests/apps-domains.test.js`,
   `tests/apps-route.test.js`, `tests/apps-export.test.js`,
   `tests/apps-export-route.test.js` and `tests/e2e/apps.spec.js`.

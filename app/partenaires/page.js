@@ -104,6 +104,10 @@ export default function PartenairesPage() {
         <Link className="foot-link" href="/dahka-exchange">
           DAHKA Exchange
         </Link>
+        {" · "}
+        <Link className="foot-link" href="/affiliation">
+          Affiliation
+        </Link>
       </footer>
     </main>
   );

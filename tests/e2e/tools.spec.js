@@ -121,3 +121,18 @@ test("NEXUS REPAIR AI triages safety symptoms and stays honest", async ({ page }
     page.getByText("Décrivez le symptôme (1 000 caractères maximum)."),
   ).toBeVisible();
 });
+
+test("FIN-LOG cash-flow simulator recomputes by scenario, honestly labelled", async ({
+  page,
+}) => {
+  await page.goto("/dahka-fin-log");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.locator("body")).toContainText("0,00 €");
+  await expect(page.locator(".cf-table tbody tr")).toHaveCount(12);
+  const finalCash = page.getByTestId("cf-final-cash");
+  const central = await finalCash.textContent();
+  await page.getByRole("button", { name: /Prudent/ }).click();
+  await expect(finalCash).not.toHaveText(central);
+  await expect(page.locator('a[href="/tarifs-commerce-guardian"]')).toBeVisible();
+  await expect(page.locator('a[href="/services#devis"]').first()).toBeVisible();
+});

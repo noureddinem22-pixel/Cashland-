@@ -40,3 +40,29 @@ d'encaissement. Aucune conversion de devise n'est jamais inventée.
   revérifiés ; ne pas relancer sans décision.
 - Fonction interne (recommandée) ou verticale publique : décision du
   propriétaire, hors périmètre technique. Aucun positionnement changé ici.
+
+## Simulateur de flux financier (2026-12-26)
+
+La page publique `/dahka-fin-log` embarque un simulateur interactif
+100 % navigateur (`lib/fin-log/cashflow.js` + `copy.js` FR/EN/AR,
+`app/dahka-fin-log/cashflow-client.js`) : pilotes Commerce Guardian
+149 €/mois, conversion pilote → abonnement le mois suivant, répartition
+des paliers 9/19/29 € (source unique `lib/commerce-guardian/tiers.js`),
+ventes ProofFlow 49 €, coûts mensuels et trésorerie de départ. Sorties
+mois par mois sur 12 mois : revenus pilotes/abonnements/ProofFlow, coûts,
+flux net, trésorerie cumulée et piste de trésorerie. Chaque mois passe
+par le moteur réel `computeLedger` (MRR, marge, combustion nette, piste) :
+rentable en récurrent = piste sans limite (`null`), trésorerie épuisée
+= piste 0.
+
+C'est une **simulation d'hypothèses, pas un revenu réel** : revenus
+prouvés DAHKA 0,00 €, mention affichée sur la page dans les trois
+langues. Trois scénarios étiquetés hypothèses (prudent/central/ambitieux),
+aucun désabonnement (hypothèse optimiste écrite), abonnés en valeur
+attendue, hors taxes et frais de paiement. Aucune donnée envoyée : seul
+le compteur agrégé `finlog_simulation` (allowlist funnel, sans cookie ni
+IP, Do Not Track respecté) est émis à la première interaction. Liens vers
+`/tarifs-commerce-guardian` et CTA devis consenti `/services#devis`.
+Tests cas limites : `tests/finlog-cashflow.test.js` (0 vente, coûts >
+revenus, conversion 0 % et 100 %, parts ≠ 100 % rejetées) et E2E dans
+`tests/e2e/tools.spec.js`.

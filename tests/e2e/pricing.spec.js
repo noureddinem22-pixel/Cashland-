@@ -33,6 +33,12 @@ test.describe("market pricing link", () => {
     await expect(page.getByLabel("Devise")).toHaveValue("aed");
     await expect(page.locator("#pro")).toContainText("AED");
 
+    // The free plan must show a localized zero in the visitor's currency, not a
+    // bare "0" placeholder.
+    const freePrice = page.locator(".plan").first().locator(".price");
+    await expect(freePrice).toContainText("AED");
+    await expect(freePrice).not.toHaveText("0");
+
     await page.getByLabel("Devise").selectOption("usd");
     await expect(page).toHaveURL(/currency=usd/);
     await expect(page.getByLabel("Devise")).toHaveValue("usd");

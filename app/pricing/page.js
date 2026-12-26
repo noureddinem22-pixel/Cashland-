@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
-import { getBillingConfig } from "../../lib/billing/config.js";
+import { getBillingConfig, resolveManualOrderUrl } from "../../lib/billing/config.js";
 import { proPriceView } from "../../lib/billing/display.js";
 import { getPlan } from "../../lib/billing/plans.js";
 import { hasManualOrderChannel } from "../../lib/billing/readiness.js";
@@ -39,6 +39,13 @@ export async function generateMetadata() {
     normalizePricingLocale(storedLocale) ||
     detectLocale(requestHeaders, detectCountry(requestHeaders));
   const messages = pricingMessages(locale);
+  const ogBase = String(locale || "fr").slice(0, 2).toLowerCase();
+  const ogLocale =
+    ogBase === "en"
+      ? "en_US"
+      : ogBase === "ar" || ogBase === "dz"
+        ? "ar_SA"
+        : "fr_FR";
   return {
     title: messages.pageTitle,
     description: messages.subtitle,
@@ -49,6 +56,10 @@ export async function generateMetadata() {
       description: messages.subtitle,
       url: "/pricing",
       type: "website",
+      locale: ogLocale,
+      alternateLocale: ["fr_FR", "en_US", "ar_SA"].filter(
+        (item) => item !== ogLocale,
+      ),
     },
   };
 }
@@ -70,7 +81,7 @@ export default async function PricingPage({ searchParams }) {
   const leads = getLeadsConfig();
   const legal = getLegalConfig();
   const manualOrderChannel = hasManualOrderChannel({
-    orderUrl: config.orderUrl,
+    orderUrl: config.manualOrderConfigured,
     salesEmail: config.salesEmail,
     leadsConfigured: leads.configured,
     legalConfigured: legal.configured,
@@ -101,6 +112,7 @@ export default async function PricingPage({ searchParams }) {
   });
   const contentLocale = pricingContentLocale(monthly.locale);
   const messages = pricingMessages(contentLocale);
+  const manualOrderUrl = resolveManualOrderUrl(config, monthly.currency);
   const chargeCurrencies = [...new Set([monthly.chargeCurrency, yearly.chargeCurrency])]
     .map((code) => code.toUpperCase())
     .join(" / ");
@@ -307,10 +319,10 @@ export default async function PricingPage({ searchParams }) {
           ) : config.manualReady ? (
             <div className="plan-actions">
               {manualOrderChannel ? (
-                config.orderUrl ? (
+                manualOrderUrl ? (
                   <a
                     className="plan-cta"
-                    href={config.orderUrl}
+                    href={manualOrderUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                   >

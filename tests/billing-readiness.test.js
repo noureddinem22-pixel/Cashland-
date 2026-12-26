@@ -17,6 +17,7 @@ const ENV_KEYS = [
   "BILLING_SITE_URL",
   "BILLING_SALES_EMAIL",
   "MANUAL_ORDER_URL",
+  "MANUAL_ORDER_URL_AED",
   "BILLING_TRIAL_DAYS",
   "STRIPE_SECRET_KEY",
   "STRIPE_PRICE_PRO_MONTHLY",
@@ -221,6 +222,21 @@ test("a manual order URL alone is a valid order path", () => {
   configureLegal();
   const report = evaluateBillingReadiness(process.env);
   assert.equal(report.ok, true);
+  assert.equal(
+    report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"),
+    false,
+  );
+});
+
+test("a per-currency manual order URL alone is a valid order path", () => {
+  process.env.MANUAL_LICENSES = "true";
+  process.env.BILLING_COOKIE_SECRET = "s".repeat(40);
+  process.env.BILLING_SITE_URL = "https://dahka.test";
+  process.env.MANUAL_ORDER_URL_AED = "https://pay.dahka.test/ae";
+  configureLegal();
+  const report = evaluateBillingReadiness(process.env);
+  assert.equal(report.ok, true);
+  assert.equal(getBillingConfig(process.env).manualOrderConfigured, true);
   assert.equal(
     report.warnings.some((item) => item.code === "SALES_EMAIL_MISSING"),
     false,

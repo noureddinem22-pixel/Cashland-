@@ -183,7 +183,13 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   at an existing checkout page (a Shopify product, a Polar or PayPal payment
   link) so the owner takes payment without integrating a provider API; payment
   happens on that page and the key is delivered manually. When unset, the CTA is
-  the lead form or the `mailto:` fallback.
+  the lead form or the `mailto:` fallback. `MANUAL_ORDER_URL_<CUR>` (same
+  `<CUR>` suffix as the provider IDs, https only) sends that currency's visitor
+  to a market-specific payment page; `resolveManualOrderUrl` in
+  `lib/billing/config.js` picks the currency link and falls back to the base
+  URL. `config.manualOrderConfigured` is true when either the base link or any
+  per-currency link exists, so readiness reports and `billing:preflight` count
+  a per-currency-only setup as a valid order channel.
 - `BILLING_WHATSAPP_NUMBER` (international digits, no `+`, spaces or leading
   `00`) adds a `wa.me` order button next to e-mail on `/pricing` (Pro, Business,
   Enterprise) and `/services`. It is optional and hidden when the value cannot

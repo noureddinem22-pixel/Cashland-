@@ -53,7 +53,7 @@ test("funnel events are an exact allowlist", () => {
   assert.equal(isFunnelEvent("email"), false);
   assert.equal(isFunnelEvent(""), false);
   assert.equal(isFunnelEvent(null), false);
-  assert.equal(FUNNEL_EVENTS.size, 36);
+  assert.equal(FUNNEL_EVENTS.size, 39);
 });
 
 test("increment stores only day, event and total", async () => {

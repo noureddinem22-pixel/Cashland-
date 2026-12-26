@@ -26,6 +26,7 @@ export default function robots() {
           "/nexus-repair-ai",
           "/proofflow",
           "/dahka-one-universe",
+          "/entreprises",
           "/boalem-ai",
           "/dzirigpt-infinity",
           "/aura-automation-hub",

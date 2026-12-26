@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   repository_dispatch:
     types: [retry-deploy]
+  # Recover automatically from Vercel Hobby rate limits: a failed deploy leaves
+  # main ahead of production with no new push event, so nothing re-triggers it.
+  # Every 6h we POST the deploy hook only while the latest Vercel status is a
+  # rate-limit failure; once a deploy succeeds the status flips and this no-ops.
+  schedule:
+    - cron: "0 */6 * * *"
 
 permissions:
   contents: read

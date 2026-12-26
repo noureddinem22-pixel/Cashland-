@@ -448,10 +448,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   pushing during a rate-limit window can delay the deploy further.
 - `production-smoke.yml` runs a real chat round-trip after a successful production
   deployment. Unit tests mock `fetch`, so they cannot catch Worker edge behavior.
-- Vercel can rate-limit deployments. `deploy-retry.yml` is manual/`repository_dispatch`
-  only. It calls `VERCEL_DEPLOY_HOOK_URL` when configured and never pushes empty
-  commits. Vercel posts the commit status with context `Vercel`, so match the context
-  or `target_url`, not the project name.
+- Vercel can rate-limit deployments. `deploy-retry.yml` runs every 6h (plus
+  manual/`repository_dispatch`) and, only while the latest `Vercel` status is a
+  rate-limit failure, POSTs `VERCEL_DEPLOY_HOOK_URL` so main catches up without a
+  manual redeploy. Set that secret in the repo for it to act; without it the job
+  warns and exits. It never pushes empty commits. Vercel posts the commit status
+  with context `Vercel`, so match the context or `target_url`, not the project name.
 - `vercel-deploy.yml` is the manual production path: it needs `VERCEL_TOKEN`,
   `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`, builds, deploys and runs a real smoke.
   See `docs/DEPLOYMENT.md`.

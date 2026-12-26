@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MARGIN_COPY, getMarginCopy } from "../lib/margin/copy.js";
 import { MARGIN_FIELDS, MARGIN_PRESETS } from "../lib/margin/engine.js";
-import {
-  buildMarginJsonLd,
-  serializeJsonLd,
-} from "../lib/marketing/structured-data.js";
+import { buildMarginJsonLd, serializeJsonLd } from "../lib/marketing/structured-data.js";
 import sitemap from "../app/sitemap.js";
 import robots from "../app/robots.js";
 
@@ -81,17 +78,17 @@ test("copy covers every field, group, preset, flag and error code with non-empty
     }
     assert.ok(copy.assumptions.length >= 4, `${locale}.assumptions`);
     const all = strings(copy);
-    assert.ok(all.every((text) => text.trim().length > 0), `${locale} empty string`);
+    assert.ok(
+      all.every((text) => text.trim().length > 0),
+      `${locale} empty string`,
+    );
   }
 });
 
 test("Arabic copy is Arabic and avoids Moroccan Darija markers", () => {
   const arabic = MARGIN_COPY.ar;
   assert.match(arabic.title, /[\u0600-\u06FF]/);
-  assert.doesNotMatch(
-    JSON.stringify(arabic),
-    /واخا|دابا|ديالك|بزاف مزيان|شحال هادا/,
-  );
+  assert.doesNotMatch(JSON.stringify(arabic), /واخا|دابا|ديالك|بزاف مزيان|شحال هادا/);
 });
 
 test("Darija locale reuses the Arabic copy instead of French", () => {
@@ -117,9 +114,7 @@ test("JSON-LD exposes a factual free SoftwareApplication with no fake ratings", 
   assert.equal(appNode.url, "https://boalem.example.com/marge");
   assert.doesNotMatch(serialized, /aggregateRating|ratingValue|reviewCount/i);
 
-  const breadcrumb = jsonLd["@graph"].find(
-    (node) => node["@type"] === "BreadcrumbList",
-  );
+  const breadcrumb = jsonLd["@graph"].find((node) => node["@type"] === "BreadcrumbList");
   assert.deepEqual(
     breadcrumb.itemListElement.map((item) => item.name),
     ["DAHKA IA", "Applications", "Marge Nette"],
@@ -133,7 +128,10 @@ test("/marge is indexable, in the sitemap and linked from /services", () => {
   assert.deepEqual(r.rules[0].disallow, ["/api/"]);
 
   const urls = sitemap().map((entry) => entry.url);
-  assert.ok(urls.includes("https://boalem.example.com/marge"));
+  assert.equal(
+    urls.filter((url) => url === "https://boalem.example.com/marge").length,
+    1,
+  );
 
   const servicesSrc = readFileSync(
     new URL("../app/services/page.js", import.meta.url),
@@ -143,10 +141,7 @@ test("/marge is indexable, in the sitemap and linked from /services", () => {
 });
 
 test("the page and client keep the local, no-upload contract", () => {
-  const pageSrc = readFileSync(
-    new URL("../app/marge/page.js", import.meta.url),
-    "utf8",
-  );
+  const pageSrc = readFileSync(new URL("../app/marge/page.js", import.meta.url), "utf8");
   assert.match(pageSrc, /canonical: "\/marge"/);
   assert.match(pageSrc, /index: true/);
   assert.match(pageSrc, /buildMarginJsonLd/);
@@ -161,10 +156,7 @@ test("the page and client keep the local, no-upload contract", () => {
   assert.doesNotMatch(clientSrc, /sk_live_|sk_test_|buy\.stripe\.com/);
   assert.doesNotMatch(clientSrc, /fetch\(/);
 
-  const css = readFileSync(
-    new URL("../app/globals.css", import.meta.url),
-    "utf8",
-  );
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.mn-grid/);
   assert.match(css, /\.mn-headline/);
 });

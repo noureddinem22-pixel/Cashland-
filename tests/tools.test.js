@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TOOLS_COPY, getToolsCopy } from "../lib/tools/copy.js";
 import { TOOL_DEFINITIONS, getTool, listTools } from "../lib/tools/registry.js";
-import {
-  buildToolsJsonLd,
-  serializeJsonLd,
-} from "../lib/marketing/structured-data.js";
+import { buildToolsJsonLd, serializeJsonLd } from "../lib/marketing/structured-data.js";
 import sitemap from "../app/sitemap.js";
 import robots from "../app/robots.js";
 
@@ -93,12 +90,12 @@ test("/outils is indexable, in robots and sitemap, and links both tools", () => 
   process.env.SITE_URL = "https://boalem.example.com";
   assert.ok(robots().rules[0].allow.includes("/outils"));
   const urls = sitemap().map((entry) => entry.url);
-  assert.ok(urls.includes("https://boalem.example.com/outils"));
-
-  const pageSrc = readFileSync(
-    new URL("../app/outils/page.js", import.meta.url),
-    "utf8",
+  assert.equal(
+    urls.filter((url) => url === "https://boalem.example.com/outils").length,
+    1,
   );
+
+  const pageSrc = readFileSync(new URL("../app/outils/page.js", import.meta.url), "utf8");
   assert.match(pageSrc, /canonical: "\/outils"/);
   assert.match(pageSrc, /index: true/);
   assert.match(pageSrc, /buildToolsJsonLd/);
@@ -112,10 +109,7 @@ test("the calculators link back to the hub and the hub is in services", () => {
     new URL("../app/marge/page.js", import.meta.url),
     "utf8",
   );
-  const tvaSrc = readFileSync(
-    new URL("../app/tva/page.js", import.meta.url),
-    "utf8",
-  );
+  const tvaSrc = readFileSync(new URL("../app/tva/page.js", import.meta.url), "utf8");
   const servicesSrc = readFileSync(
     new URL("../app/services/page.js", import.meta.url),
     "utf8",

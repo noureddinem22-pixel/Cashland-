@@ -2,10 +2,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { VAT_COPY, getVatCopy } from "../lib/vat/copy.js";
-import {
-  buildVatJsonLd,
-  serializeJsonLd,
-} from "../lib/marketing/structured-data.js";
+import { buildVatJsonLd, serializeJsonLd } from "../lib/marketing/structured-data.js";
 import sitemap from "../app/sitemap.js";
 import robots from "../app/robots.js";
 
@@ -62,7 +59,10 @@ test("copy covers every error code with non-empty text", () => {
     for (const code of FIELD_ERROR_CODES) {
       assert.ok(copy.fieldErrors[code], `${locale}.fieldErrors.${code}`);
     }
-    assert.ok(strings(copy).every((text) => text.trim().length > 0), locale);
+    assert.ok(
+      strings(copy).every((text) => text.trim().length > 0),
+      locale,
+    );
     for (const item of copy.faq) {
       assert.ok(item.q.trim().length > 10, `${locale} question`);
       assert.ok(item.a.trim().length > 30, `${locale} answer`);
@@ -122,7 +122,7 @@ test("/tva is allowed in robots, in the sitemap and linked from other pages", ()
   process.env.SITE_URL = "https://boalem.example.com";
   assert.ok(robots().rules[0].allow.includes("/tva"));
   const urls = sitemap().map((entry) => entry.url);
-  assert.ok(urls.includes("https://boalem.example.com/tva"));
+  assert.equal(urls.filter((url) => url === "https://boalem.example.com/tva").length, 1);
 
   const servicesSrc = readFileSync(
     new URL("../app/services/page.js", import.meta.url),
@@ -138,10 +138,7 @@ test("/tva is allowed in robots, in the sitemap and linked from other pages", ()
 });
 
 test("the page and client keep the local, no-upload contract", () => {
-  const pageSrc = readFileSync(
-    new URL("../app/tva/page.js", import.meta.url),
-    "utf8",
-  );
+  const pageSrc = readFileSync(new URL("../app/tva/page.js", import.meta.url), "utf8");
   assert.match(pageSrc, /canonical: "\/tva"/);
   assert.match(pageSrc, /index: true/);
   assert.match(pageSrc, /buildVatJsonLd/);
@@ -157,10 +154,7 @@ test("the page and client keep the local, no-upload contract", () => {
   assert.doesNotMatch(clientSrc, /sk_live_|sk_test_|buy\.stripe\.com/);
   assert.doesNotMatch(clientSrc, /fetch\(/);
 
-  const css = readFileSync(
-    new URL("../app/globals.css", import.meta.url),
-    "utf8",
-  );
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /\.vt-card/);
   assert.match(css, /\.vt-faq/);
 });

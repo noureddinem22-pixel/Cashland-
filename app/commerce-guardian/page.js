@@ -32,7 +32,15 @@ export async function generateMetadata() {
   return {
     title: copy.metaTitle,
     description: copy.metaDescription,
-    alternates: { canonical: "/commerce-guardian" },
+    alternates: {
+      canonical: "/commerce-guardian",
+      languages: {
+        fr: "/commerce-guardian",
+        es: "/es/commerce-guardian",
+        pt: "/pt/commerce-guardian",
+        "x-default": "/commerce-guardian",
+      },
+    },
     // Produit en production et validé pour la découverte : page indexable,
     // présente dans le sitemap et autorisée par robots.txt.
     robots: { index: true, follow: true },
@@ -52,8 +60,11 @@ export async function generateMetadata() {
   };
 }
 
-export default async function CommerceGuardianPage() {
-  const locale = await currentLocale();
+// forcedLocale : routes dédiées /es/commerce-guardian et /pt/commerce-guardian.
+// Le sélecteur global reste FR/EN/AR/DZ (cookie) tant que tout le site
+// n'est pas traduit en ES/PT ; ces routes ne l'affichent donc pas.
+export default async function CommerceGuardianPage({ forcedLocale } = {}) {
+  const locale = forcedLocale || (await currentLocale());
   const messages = getMessages(locale);
   const copy = getGuardianCopy(locale);
   const example = buildExampleReport(locale);
@@ -69,7 +80,21 @@ export default async function CommerceGuardianPage() {
           {messages.brand}
         </Link>
         <div className="top-actions">
-          <LocaleSwitcher />
+          {forcedLocale ? (
+            <>
+              <Link className="plan-cta secondary" href="/commerce-guardian" hrefLang="fr">
+                FR
+              </Link>
+              <Link className="plan-cta secondary" href="/es/commerce-guardian" hrefLang="es">
+                ES
+              </Link>
+              <Link className="plan-cta secondary" href="/pt/commerce-guardian" hrefLang="pt">
+                PT
+              </Link>
+            </>
+          ) : (
+            <LocaleSwitcher />
+          )}
           <Link className="plan-cta secondary" href="/services">
             {copy.backServices}
           </Link>
@@ -84,7 +109,7 @@ export default async function CommerceGuardianPage() {
           <FunnelLink event="pilot_click" className="plan-cta" href={PILOT_HREF}>
             {copy.pilotCta}
           </FunnelLink>
-          <Link className="plan-cta secondary" href={EXAMPLE_REPORT_HREF}>
+          <Link className="plan-cta secondary" href={forcedLocale ? `/${forcedLocale}/commerce-guardian#exemple-rapport` : EXAMPLE_REPORT_HREF}>
             {copy.exampleTitle}
           </Link>
         </div>
@@ -209,8 +234,25 @@ export default async function CommerceGuardianPage() {
           {copy.backServices}
         </Link>
         {" · "}
-        <Link className="foot-link" href="/guides">
-          Guides
+        <Link
+          className="foot-link"
+          href={locale === "es" ? "/es/guides" : "/guides"}
+          hrefLang={locale === "es" ? "es" : undefined}
+        >
+          {locale === "es" ? "Guías" : locale === "pt" ? "Guias" : "Guides"}
+        </Link>
+        {" · "}
+        <Link
+          className="foot-link"
+          href={
+            locale === "es"
+              ? "/es/precios-commerce-guardian"
+              : locale === "pt"
+                ? "/pt/precos-commerce-guardian"
+                : "/tarifs-commerce-guardian"
+          }
+        >
+          {locale === "es" ? "Precios" : locale === "pt" ? "Preços" : "Tarifs"}
         </Link>
         {" · "}
         <Link className="foot-link" href="/checklist-catalogue">

@@ -16,7 +16,15 @@ export function generateMetadata() {
     title: "Tarifs Commerce Guardian en euros | Pricing in EUR — DAHKA",
     description:
       "Diagnostic catalogue gratuit, pilote accompagné 149 € en paiement unique sur devis, surveillance 9/19/29 €/mois après le pilote. Prix en euros, limites honnêtes, aucun prélèvement depuis cette page. Free catalogue check, €149 guided pilot, €9/19/29 monthly monitoring after the pilot.",
-    alternates: { canonical: "/tarifs-commerce-guardian" },
+    alternates: {
+      canonical: "/tarifs-commerce-guardian",
+      languages: {
+        fr: "/tarifs-commerce-guardian",
+        es: "/es/precios-commerce-guardian",
+        pt: "/pt/precos-commerce-guardian",
+        "x-default": "/tarifs-commerce-guardian",
+      },
+    },
     robots: { index: true, follow: true },
     openGraph: {
       title: "Tarifs Commerce Guardian en euros | Pricing in EUR",
@@ -72,9 +80,48 @@ const PLANS_EN = [
   })),
 ];
 
-export default function TarifsCommerceGuardianPage() {
+
+const PLANS_ES = [
+  {
+    name: "Diagnóstico gratuito",
+    price: "0 €",
+    body: "14 controles sobre una exportación CSV de tu catálogo, puntuación de salud y 3 correcciones prioritarias. Análisis 100 % local en tu navegador: sin acceso a la tienda, sin enviar datos.",
+  },
+  {
+    name: "Piloto acompañado — 149 € (pago único)",
+    price: "149 €",
+    body: "Análisis completo de tu catálogo, plan de corrección priorizado y revisión de seguimiento tras las correcciones. Con presupuesto escrito validado, sin cargo automático y sin promesa de ventas: juzga por el informe.",
+  },
+  ...getGuardianTiers("es").tiers.map((tier) => ({
+    name: tier.name,
+    price: `${tier.priceEur} €/mes`,
+    body: tier.body,
+  })),
+];
+
+const PLANS_PT = [
+  {
+    name: "Diagnóstico gratuito",
+    price: "0 €",
+    body: "14 controlos sobre uma exportação CSV do seu catálogo, pontuação de saúde e 3 correções prioritárias. Análise 100 % local no seu navegador: sem acesso à loja, sem envio de dados.",
+  },
+  {
+    name: "Piloto acompanhado — 149 € (pagamento único)",
+    price: "149 €",
+    body: "Análise completa do seu catálogo, plano de correção priorizado e revisão de acompanhamento após as correções. Com orçamento escrito validado, sem débito automático e sem promessa de vendas: julgue pelo relatório.",
+  },
+  ...getGuardianTiers("pt").tiers.map((tier) => ({
+    name: tier.name,
+    price: `${tier.priceEur} €/mês`,
+    body: tier.body,
+  })),
+];
+
+// forcedLocale : routes dédiées /es/precios-commerce-guardian et
+// /pt/precos-commerce-guardian (hreflang réciproque avec cette page).
+export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
   return (
-    <main className="shell marketing" lang="fr">
+    <main className="shell marketing" lang={forcedLocale || "fr"}>
       <header className="top">
         <Link className="brand" href="/">
           DAHKA IA
@@ -91,6 +138,8 @@ export default function TarifsCommerceGuardianPage() {
 
       <article className="marketing-body">
         <p className="eyebrow">Commerce Guardian — tarifs en euros (EUR)</p>
+        {!forcedLocale || forcedLocale === "fr" ? (
+          <>
         <h1>Tarifs Commerce Guardian</h1>
         <p className="marketing-lead">
           Tous les prix sont en euros. Le diagnostic est gratuit ; le pilote
@@ -134,6 +183,9 @@ export default function TarifsCommerceGuardianPage() {
           </Link>
         </div>
 
+          </>
+        ) : null}
+        {!forcedLocale || forcedLocale === "en" ? (
         <section lang="en">
           <h2>Pricing in euros (EUR)</h2>
           <p>
@@ -171,6 +223,8 @@ export default function TarifsCommerceGuardianPage() {
             </Link>
           </div>
         </section>
+        ) : null}
+        {!forcedLocale || forcedLocale === "ar" ? (
         <section lang="ar" dir="rtl">
           <h2>الأسعار باليورو (EUR)</h2>
           <p>
@@ -206,6 +260,88 @@ export default function TarifsCommerceGuardianPage() {
             </Link>
           </div>
         </section>
+
+        ) : null}
+        {!forcedLocale || forcedLocale === "es" ? (
+        <section lang="es">
+          <h2>Precios en euros (EUR)</h2>
+          <p>
+            Todos los precios están en euros. El diagnóstico es gratuito; el
+            piloto acompañado cuesta 149 € en pago único, con presupuesto
+            escrito validado; la supervisión de 9/19/29 €/mes se activa tras
+            el piloto. No se cobra ningún pago desde esta página.
+          </p>
+          <ul className="marketing-highlights">
+            {PLANS_ES.map((plan) => (
+              <li key={plan.name}>
+                <strong>{plan.name}</strong>
+                <p>{plan.body}</p>
+              </li>
+            ))}
+          </ul>
+          <p>{getGuardianTiers("es").note}</p>
+          <p>
+            Commerce Guardian detecta y aconseja; nunca modifica tu tienda y
+            no garantiza ningún aumento de ventas. Durante la fase piloto, el
+            análisis se hace con una exportación CSV. El cobro en línea aún no
+            está abierto: el piloto se paga tras el presupuesto escrito
+            validado, una vez finalizadas las condiciones de facturación y
+            conformidad. Los avisos legales y las condiciones de venta
+            completas se publicarán antes de cualquier primer cobro.
+          </p>
+          <div className="marketing-cta-row">
+            <Link className="plan-cta" href="/es/commerce-guardian">
+              Probar mi catálogo gratis
+            </Link>
+            <Link
+              className="plan-cta secondary"
+              href="/services?offer=commerce-guardian#devis"
+            >
+              Solicitar el piloto acompañado — 149 €
+            </Link>
+          </div>
+        </section>
+        ) : null}
+        {!forcedLocale || forcedLocale === "pt" ? (
+        <section lang="pt">
+          <h2>Preços em euros (EUR)</h2>
+          <p>
+            Todos os preços estão em euros. O diagnóstico é gratuito; o piloto
+            acompanhado custa 149 € em pagamento único, com orçamento escrito
+            validado; a supervisão de 9/19/29 €/mês ativa-se após o piloto.
+            Nenhum pagamento é cobrado a partir desta página.
+          </p>
+          <ul className="marketing-highlights">
+            {PLANS_PT.map((plan) => (
+              <li key={plan.name}>
+                <strong>{plan.name}</strong>
+                <p>{plan.body}</p>
+              </li>
+            ))}
+          </ul>
+          <p>{getGuardianTiers("pt").note}</p>
+          <p>
+            O Commerce Guardian deteta e aconselha; nunca modifica a sua loja
+            e não garante nenhum aumento de vendas. Durante a fase piloto, a
+            análise faz-se com uma exportação CSV. A cobrança online ainda não
+            está aberta: o piloto paga-se após o orçamento escrito validado,
+            depois de finalizadas as condições de faturação e conformidade. Os
+            avisos legais e as condições de venda completas serão publicados
+            antes de qualquer primeira cobrança.
+          </p>
+          <div className="marketing-cta-row">
+            <Link className="plan-cta" href="/pt/commerce-guardian">
+              Testar o meu catálogo grátis
+            </Link>
+            <Link
+              className="plan-cta secondary"
+              href="/services?offer=commerce-guardian#devis"
+            >
+              Pedir o piloto acompanhado — 149 €
+            </Link>
+          </div>
+        </section>
+        ) : null}
       </article>
 
       <footer className="foot">

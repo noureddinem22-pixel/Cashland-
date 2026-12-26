@@ -100,6 +100,10 @@ export default function PartenairesPage() {
         <Link className="foot-link" href="/guides">
           Guides
         </Link>
+        {" · "}
+        <Link className="foot-link" href="/dahka-exchange">
+          DAHKA Exchange
+        </Link>
       </footer>
     </main>
   );

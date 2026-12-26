@@ -35,6 +35,7 @@ export default function robots() {
           "/badge-dahka-score",
           "/dahka-exchange",
           "/affiliation",
+          "/generer-fonds",
           "/boalem-ai",
           "/dzirigpt-infinity",
           "/aura-automation-hub",

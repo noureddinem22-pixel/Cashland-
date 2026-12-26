@@ -134,6 +134,10 @@ export default async function AffiliationPage() {
           DAHKA Exchange
         </Link>
         {" · "}
+        <Link className="foot-link" href="/generer-fonds">
+          Générer des fonds
+        </Link>
+        {" · "}
         <Link className="foot-link" href="/transparence-affiliation">
           Transparence affiliation
         </Link>

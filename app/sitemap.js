@@ -104,6 +104,7 @@ const PUBLIC_ROUTES = Object.freeze([
   { path: "/badge-dahka-score", priority: 0.8, changeFrequency: "monthly" },
   { path: "/dahka-exchange", priority: 0.8, changeFrequency: "monthly" },
   { path: "/affiliation", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/generer-fonds", priority: 0.7, changeFrequency: "monthly" },
   { path: "/dahka-one-universe", priority: 0.7, changeFrequency: "monthly" },
   { path: "/boalem-ai", priority: 0.7, changeFrequency: "monthly" },
   { path: "/dzirigpt-infinity", priority: 0.7, changeFrequency: "monthly" },

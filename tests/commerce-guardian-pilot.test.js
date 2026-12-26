@@ -20,14 +20,13 @@ import {
 
 const MOROCCAN_LEXICON = /(دابا|زوين|مزيان|كيداير|واخا|شنو|ديال)/;
 
-test("DAHKA Commerce Guardian pilot offer is registered with 149 EUR / USD / DZD and 5-SKU trial metadata", () => {
+test("DAHKA Commerce Guardian pilot offer is registered with 149 EUR / USD / DZD and 5000-reference scope", () => {
   assert.ok(SERVICE_OFFER_IDS.includes("commerce-guardian"));
   const offer = getServiceOffer("commerce-guardian");
   assert.ok(offer);
   assert.equal(offer.amount, 14900);
   assert.equal(offer.cadence, "one-off");
-  assert.equal(offer.trialSkuCount, 5);
-  assert.equal(offer.maxSkuCount, 50);
+  assert.equal(offer.maxReferenceCount, 5000);
   assert.deepEqual(offer.referencePrices, {
     EUR: 14900,
     USD: 16100,
@@ -49,7 +48,8 @@ test("Commerce Guardian pilot copy is factual across FR, EN, AR RTL and Algerian
     const pilot = messages.services.guardianPilot;
 
     assert.ok(offerCopy?.name.includes("Commerce Guardian"), `${locale}.name`);
-    assert.match(offerCopy.detail, /5[\s-]*SKU|5\s*منتجات\s*SKU/i, `${locale}.detail 5 SKU`);
+    assert.match(offerCopy.detail, /5[\s,]000/, `${locale}.detail 5000 references`);
+    assert.doesNotMatch(offerCopy.detail, /50 SKU|50 منتج/, `${locale}.detail no legacy 50 SKU`);
     assert.ok(pilot?.eyebrow.length > 0, `${locale}.pilot.eyebrow`);
     assert.match(pilot.title, /149/, `${locale}.pilot.title 149`);
     assert.ok(Array.isArray(pilot.bullets) && pilot.bullets.length >= 4, `${locale}.pilot.bullets`);

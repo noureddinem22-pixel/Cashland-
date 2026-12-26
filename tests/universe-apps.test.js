@@ -41,10 +41,12 @@ test("universe examples are computed by the real engines and honest", () => {
     }
   }
   const boalem = Object.fromEntries(buildUniverseExample("boalem-ai"));
-  assert.equal(boalem["Généré par modèle"], "false");
+  assert.equal(boalem["Généré par modèle"], "non");
+  assert.match(boalem["Langue / écriture"], /darija/);
+  assert.equal(boalem.Intention, "suivi de commande");
   const aura = Object.fromEntries(buildUniverseExample("aura-automation-hub"));
-  assert.match(aura.Mode, /dryRun: true/);
-  assert.match(aura.Mode, /executed: false/);
+  assert.match(aura.Mode, /simulation/);
+  assert.equal(aura["Approbation requise"], "oui");
   const dreaming = Object.fromEntries(buildUniverseExample("dreaming"));
   assert.equal(dreaming.Résultats, "1");
 });
@@ -63,6 +65,9 @@ test("universe index links the 14 applications with real statuses", () => {
   assert.match(byId.proofflow.price, /49/);
   assert.match(byId["clic-dino"].price, /BLOQUÉ/);
   assert.doesNotMatch(byId["boalem-ai"].price, /\d+\s*€/);
+  const counts = {};
+  for (const app of fr) counts[app.status] = (counts[app.status] || 0) + 1;
+  assert.deepEqual(counts, { "EN PRODUCTION": 1, "EN COURS": 12, "BLOQUÉ": 1 });
 });
 
 test("universe pages carry funnel counters, quote CTA, sitemap and robots", () => {

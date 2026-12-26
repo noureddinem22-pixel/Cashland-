@@ -97,7 +97,7 @@ export default async function ProofFlowPage() {
               {copy.completeness} : {example.incomplete.completenessPercent} %
             </strong>{" "}
             · {copy.gateBlocked} · {copy.missing} :{" "}
-            {example.incomplete.missing.join(", ")}
+            {example.incomplete.missing.map((proof) => copy.proofLabels[proof] || proof).join(", ")}
           </p>
           <p>{copy.completeLead}</p>
           <p>

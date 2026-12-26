@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { GUIDE_ARTICLES, GUIDES_INDEX } from "../../lib/guides/articles.js";
+import FunnelTracker from "../funnel-tracker.js";
 
 export const dynamic = "force-static";
 
@@ -28,6 +29,7 @@ export function generateMetadata() {
 export default function GuidesPage() {
   return (
     <main className="shell marketing" lang="fr">
+      <FunnelTracker event="guides_view" />
       <header className="top">
         <Link className="brand" href="/">
           DAHKA IA

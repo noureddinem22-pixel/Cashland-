@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { trackFunnel } from "../../lib/funnel-client.js";
 import { analyzeCatalogue } from "../../lib/commerce-guardian/engine.js";
 import { CSV_TEMPLATE, parseCatalogueCsv } from "../../lib/commerce-guardian/csv.js";
 import { getGuardianCopy } from "../../lib/commerce-guardian/copy.js";
@@ -19,8 +20,16 @@ export default function GuardianClient({ locale = "fr" }) {
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState("all");
   const [shareCopied, setShareCopied] = useState(false);
+  const viewSent = useRef(false);
+
+  useEffect(() => {
+    if (viewSent.current) return;
+    viewSent.current = true;
+    trackFunnel("guardian_view");
+  }, []);
 
   function runAnalysis(text) {
+    trackFunnel("csv_import_started");
     const parsed = parseCatalogueCsv(text);
     if (!parsed.ok) {
       setError(parsed.message);
@@ -31,6 +40,7 @@ export default function GuardianClient({ locale = "fr" }) {
     setError(null);
     setMeta(parsed);
     setReport(analyzeCatalogue(parsed.products, { locale }));
+    trackFunnel("report_generated");
     setFilter("all");
   }
 
@@ -172,7 +182,11 @@ export default function GuardianClient({ locale = "fr" }) {
             <button type="button" className="plan-cta secondary" onClick={() => window.print()}>
               {copy.printReport}
             </button>
-            <a className="plan-cta" href={PILOT_HREF}>
+            <a
+              className="plan-cta"
+              href={PILOT_HREF}
+              onClick={() => trackFunnel("pilot_click")}
+            >
               {copy.pilotCta}
             </a>
           </div>

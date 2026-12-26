@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PARTNERS_PAGE } from "../../lib/growth/techniques.js";
 import { EXAMPLE_REPORT_HREF, PILOT_HREF } from "../../lib/commerce-guardian/example.js";
+import FunnelTracker from "../funnel-tracker.js";
 
 export const dynamic = "force-static";
 
@@ -29,6 +30,7 @@ export function generateMetadata() {
 export default function PartenairesPage() {
   return (
     <main className="shell marketing" lang="fr">
+      <FunnelTracker event="partenaires_view" />
       <header className="top">
         <Link className="brand" href="/">
           DAHKA IA

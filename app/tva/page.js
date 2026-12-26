@@ -123,6 +123,10 @@ export default async function VatPage() {
           {copy.backMargin}
         </Link>
         {" · "}
+        <Link className="foot-link" href="/roas">
+          ROAS
+        </Link>
+        {" · "}
         <Link className="foot-link" href="/outils">
           Outils
         </Link>

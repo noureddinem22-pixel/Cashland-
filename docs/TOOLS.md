@@ -3,13 +3,13 @@
 Date : 2026-12-26. Périmètre : `Cashland-` (`dahka-chatbot@1.3.0`).
 
 Le hub `/outils` regroupe les calculateurs gratuits, locaux et sans inscription :
-MARGE NETTE (`/marge`) et TVA CLAIRE (`/tva`).
+MARGE NETTE (`/marge`), TVA CLAIRE (`/tva`) et ROAS CLAIRE (`/roas`).
 
 ## Rôle du hub
 
 - Une seule page d'entrée pour la suite d'outils, indexable et liée depuis
   `/services` ainsi que depuis chaque calculateur.
-- Un `ItemList` JSON-LD décrit les deux applications (gratuites, sans note
+- Un `ItemList` JSON-LD décrit les trois applications (gratuites, sans note
   inventée) en plus de `WebPage` et `BreadcrumbList`.
 - Les textes FR / EN / AR / DZ vivent dans `lib/tools/copy.js` ; le registre
   `lib/tools/registry.js` est la source unique des noms, chemins et catégories.
@@ -21,24 +21,30 @@ MARGE NETTE (`/marge`) et TVA CLAIRE (`/tva`).
 | `lib/tools/registry.js`     | `TOOL_DEFINITIONS`, `listTools(locale)`, `getTool(slug, locale)`.        |
 | `lib/tools/copy.js`         | Textes du hub (4 locales, cartes, confidentialité, avertissement).       |
 | `app/outils/page.js`        | Page serveur : métadonnées, JSON-LD, cartes, notes.                      |
-| `app/globals.css`           | Styles `.tools-grid`, `.tool-card`, `.tool-notes`.                        |
+| `app/globals.css`           | Styles `.tools-grid`, `.tool-card`, `.tool-notes`, primitives `.vt-*`.    |
+| `scripts/tools-audit.mjs`   | Audit de conformité de chaque outil (`npm run tools:audit`).             |
 | `tests/tools.test.js`       | Unicité du registre, parité i18n, JSON-LD, sitemap/robots, liens croisés. |
+| `tests/tools-audit.test.js` | L'audit passe sur le dépôt et signale chaque pièce manquante.             |
 
 ## Ajouter un outil
 
-1. Créer la page, l'API, la copie et les tests de l'outil (voir
-   `docs/MARGE-NETTE.md` et `docs/TVA.md` comme modèles).
-2. Ajouter une entrée dans `TOOL_DEFINITIONS` avec `slug`, `path`, `name`,
-   `category` et le chargeur de copie.
-3. Ajouter le chemin dans `app/sitemap.js` et `app/robots.js`.
-4. Lancer `npm test` : `tests/tools.test.js` vérifie l'unicité, la parité de
-   copie et la présence des liens.
+1. Lire `docs/APP-FACTORY.md` : c'est le contrat complet (moteur, API, copie,
+   page, JSON-LD, sitemap, tests, doc).
+2. Créer le moteur et ses tests, puis l'API, le client et la page
+   (`docs/MARGE-NETTE.md`, `docs/TVA.md`, `docs/ROAS.md` servent de modèles).
+3. Ajouter une entrée dans `TOOL_DEFINITIONS` avec `slug`, `path`, `name`,
+   `category`, `module`, `api`, `docs` et le chargeur de copie.
+4. Ajouter le chemin dans `app/sitemap.js` et `app/robots.js`, puis un parcours
+   dans `tests/e2e/tools.spec.js`.
+5. Lancer `npm run tools:audit` puis `npm test` : le premier vérifie que chaque
+   pièce existe pour chaque outil, le second l'unicité et la parité de copie.
 
 ## Conventions
 
-- Noms de marque en majuscules (`MARGE NETTE`, `TVA CLAIRE`), sous-titres
-  localisés issus de la copie de chaque outil.
+- Noms de marque en majuscules (`MARGE NETTE`, `TVA CLAIRE`, `ROAS CLAIRE`),
+  sous-titres localisés issus de la copie de chaque outil.
 - Aucune donnée utilisateur dans le hub : il ne collecte rien et ne fait aucun
   appel externe. Les calculateurs restent 100 % navigateur.
 - L'avertissement du hub est explicite : aide au calcul, pas de conseil
-  comptable ou fiscal, pas de logiciel de facturation conforme.
+  comptable, fiscal ou publicitaire, pas de logiciel de facturation conforme.
+- Le registre ne contient aucune note, aucun avis et aucun chiffre d'audience.

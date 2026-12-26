@@ -31,7 +31,7 @@ test("the tools registry is unique and complete", () => {
   const paths = TOOL_DEFINITIONS.map((tool) => tool.path);
   assert.equal(new Set(slugs).size, slugs.length);
   assert.equal(new Set(paths).size, paths.length);
-  assert.deepEqual(slugs, ["marge", "tva"]);
+  assert.deepEqual(slugs, ["marge", "tva", "roas"]);
 
   for (const tool of TOOL_DEFINITIONS) {
     assert.match(tool.path, /^\/[a-z-]+$/);
@@ -50,6 +50,12 @@ test("the tools registry is unique and complete", () => {
   assert.equal(getTool("tva").name, "TVA CLAIRE");
   assert.equal(getTool("unknown"), null);
   assert.equal(listTools("en")[0].name, "MARGE NETTE");
+  assert.equal(getTool("roas").name, "ROAS CLAIRE");
+  for (const tool of listTools("fr")) {
+    assert.ok(tool.module);
+    assert.ok(tool.api);
+    assert.ok(tool.docs);
+  }
 });
 
 test("hub copy exists in FR, EN, AR and DZ with identical structure", () => {
@@ -61,20 +67,25 @@ test("hub copy exists in FR, EN, AR and DZ with identical structure", () => {
   for (const copy of Object.values(TOOLS_COPY)) {
     assert.ok(copy.categories.commerce.trim().length > 0);
     assert.ok(copy.categories.facturation.trim().length > 0);
+    assert.ok(copy.categories.marketing.trim().length > 0);
     assert.ok(copy.disclaimer.trim().length > 80);
   }
 });
 
-test("tools JSON-LD lists both free applications without fake ratings", () => {
+test("tools JSON-LD lists every free application without fake ratings", () => {
   const jsonLd = buildToolsJsonLd({
     siteUrl: "https://boalem.example.com",
     locale: "fr",
   });
   const list = jsonLd["@graph"].find((node) => node["@type"] === "ItemList");
-  assert.equal(list.numberOfItems, 2);
+  assert.equal(list.numberOfItems, 3);
   assert.deepEqual(
     list.itemListElement.map((entry) => entry.url),
-    ["https://boalem.example.com/marge", "https://boalem.example.com/tva"],
+    [
+      "https://boalem.example.com/marge",
+      "https://boalem.example.com/tva",
+      "https://boalem.example.com/roas",
+    ],
   );
   for (const entry of list.itemListElement) {
     assert.equal(entry.item.isAccessibleForFree, true);
@@ -86,7 +97,7 @@ test("tools JSON-LD lists both free applications without fake ratings", () => {
   );
 });
 
-test("/outils is indexable, in robots and sitemap, and links both tools", () => {
+test("/outils is indexable, in robots and sitemap, and links every tool", () => {
   process.env.SITE_URL = "https://boalem.example.com";
   assert.ok(robots().rules[0].allow.includes("/outils"));
   const urls = sitemap().map((entry) => entry.url);

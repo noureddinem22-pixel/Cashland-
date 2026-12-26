@@ -227,6 +227,38 @@ export default async function ServicesPage({ searchParams }) {
                 "Passez d'un prix HT au TTC (ou l'inverse), vérifiez le montant de TVA et ventilez une facture multi-lignes par taux (20 %, 10 %, 5,5 %, 2,1 %). Calcul local et export CSV.",
               cta: "Ouvrir TVA CLAIRE",
             };
+  const roasCard =
+    locale === "en"
+      ? {
+          eyebrow: "FREE AD ROI CALCULATOR",
+          title: "ROAS CLAIRE — which ROAS actually makes you money?",
+          detail:
+            "Enter ad spend, gross revenue, COGS, shipping and fees: you get net ROAS, break-even ROAS, maximum CPA and real profit per campaign. Multi-campaign table, CSV export, local calculation.",
+          cta: "Open ROAS CLAIRE",
+        }
+      : locale === "ar"
+        ? {
+            eyebrow: "حاسبة مجانية لعائد الإعلان",
+            title: "ROAS CLAIRE — أي ROAS يجعل حملتك مربحة فعلاً؟",
+            detail:
+              "أدخل ميزانية الإعلان والإيرادات شاملة الضريبة وتكلفة المنتج والتوصيل والعمولات لتحصل على ROAS دون ضريبة وROAS التعادل وأقصى تكلفة طلب والربح الحقيقي لكل حملة. جدول حملات متعدد وتصدير CSV وحساب محلي.",
+            cta: "فتح ROAS CLAIRE",
+          }
+        : locale === "dz"
+          ? {
+              eyebrow: "حاسبة مجانية لعائد الإعلان",
+              title: "ROAS CLAIRE — أشمن ROAS يخلي الحملة تربح صح؟",
+              detail:
+                "دخّل ميزانية الإعلان، الإيرادات شاملة الضريبة، تكلفة المنتج، التوصيل والعمولات: تشوف ROAS دون ضريبة، ROAS التعادل، أقصى تكلفة طلب والربح الحقيقي لكل حملة. جدول حملات وتصدير CSV.",
+              cta: "افتح ROAS CLAIRE",
+            }
+          : {
+              eyebrow: "CALCULATEUR GRATUIT · RENTABILITÉ PUBLICITAIRE",
+              title: "ROAS CLAIRE — quel ROAS vous fait vraiment gagner de l'argent ?",
+              detail:
+                "Budget publicitaire, CA TTC, COGS, livraison et frais : obtenez le ROAS HT, le ROAS d'équilibre, le CPA maximal et le profit réel par campagne. Tableau multi-campagnes, export CSV, calcul dans le navigateur.",
+              cta: "Ouvrir ROAS CLAIRE",
+            };
   const offerCompliance = () => {
     if (locale === "en") {
       return "EU/France compliance: VAT or exemption applies according to legal status and customer country. Invoicing is handled via approved quote while online checkout is disabled. No local DZD collection is promised without a configured provider.";
@@ -343,6 +375,17 @@ export default async function ServicesPage({ searchParams }) {
           </div>
         </section>
 
+        <section className="rp-services-banner" aria-labelledby="roas-claire-callout">
+          <p className="eyebrow">{roasCard.eyebrow}</p>
+          <h2 id="roas-claire-callout">{roasCard.title}</h2>
+          <p className="muted">{roasCard.detail}</p>
+          <div className="marketing-cta-row">
+            <Link className="plan-cta" href="/roas">
+              {roasCard.cta}
+            </Link>
+          </div>
+        </section>
+
         {guardianPilot && guardianOffer ? (
           <section
             className="rp-services-banner"
@@ -428,6 +471,10 @@ export default async function ServicesPage({ searchParams }) {
         {" · "}
         <Link className="foot-link" href="/tva">
           TVA CLAIRE
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/roas">
+          ROAS CLAIRE
         </Link>
         {" · "}
         <Link className="foot-link" href="/outils">

@@ -24,6 +24,7 @@ export default function robots() {
           "/roas",
           "/nexus-business-ai",
           "/nexus-repair-ai",
+          "/proofflow",
           "/mentions-legales",
           "/cgv",
           "/confidentialite",

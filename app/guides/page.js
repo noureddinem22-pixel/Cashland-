@@ -1,0 +1,83 @@
+import Link from "next/link";
+import { GUIDE_ARTICLES, GUIDES_INDEX } from "../../lib/guides/articles.js";
+
+export const dynamic = "force-static";
+
+export function generateMetadata() {
+  return {
+    title: GUIDES_INDEX.metaTitle,
+    description: GUIDES_INDEX.metaDescription,
+    alternates: { canonical: "/guides" },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: GUIDES_INDEX.metaTitle,
+      description: GUIDES_INDEX.metaDescription,
+      url: "/guides",
+      siteName: "DAHKA IA",
+      locale: "fr_FR",
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: GUIDES_INDEX.metaTitle,
+      description: GUIDES_INDEX.metaDescription,
+    },
+  };
+}
+
+export default function GuidesPage() {
+  return (
+    <main className="shell marketing" lang="fr">
+      <header className="top">
+        <Link className="brand" href="/">
+          DAHKA IA
+        </Link>
+        <div className="top-actions">
+          <Link className="plan-cta secondary" href="/commerce-guardian">
+            Commerce Guardian
+          </Link>
+        </div>
+      </header>
+
+      <article className="marketing-body">
+        <p className="eyebrow">Guides Commerce Guardian</p>
+        <h1>{GUIDES_INDEX.title}</h1>
+        <p className="marketing-lead">{GUIDES_INDEX.lead}</p>
+
+        <ul className="marketing-highlights">
+          {GUIDE_ARTICLES.map((article) => (
+            <li key={article.slug}>
+              <Link className="foot-link" href={`/guides/${article.slug}`}>
+                {article.title}
+              </Link>
+              <p>{article.metaDescription}</p>
+            </li>
+          ))}
+        </ul>
+
+        <div className="marketing-cta-row">
+          <Link className="plan-cta" href="/commerce-guardian">
+            Tester mon catalogue gratuitement
+          </Link>
+          <Link className="plan-cta secondary" href="/commerce-guardian#exemple-rapport">
+            Voir un exemple de rapport
+          </Link>
+        </div>
+      </article>
+
+      <footer className="foot">
+        <Link className="foot-link" href="/">
+          Accueil
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/services">
+          Services
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/commerce-guardian">
+          Commerce Guardian
+        </Link>
+      </footer>
+    </main>
+  );
+}

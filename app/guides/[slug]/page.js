@@ -5,6 +5,7 @@ import {
   GUIDE_SLUGS,
   getGuideArticle,
 } from "../../../lib/guides/articles.js";
+import { getGuideEnSlugForFr } from "../../../lib/guides/articles-en.js";
 import { serializeJsonLd } from "../../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../../lib/site.js";
 
@@ -23,7 +24,14 @@ export async function generateMetadata({ params }) {
     title: article.metaTitle,
     description: article.metaDescription,
     keywords: article.keywords,
-    alternates: { canonical: `/guides/${article.slug}` },
+    alternates: {
+      canonical: `/guides/${article.slug}`,
+      languages: {
+        fr: `/guides/${article.slug}`,
+        en: `/en/guides/${getGuideEnSlugForFr(article.slug)}`,
+        "x-default": `/guides/${article.slug}`,
+      },
+    },
     robots: { index: true, follow: true },
     openGraph: {
       title: article.metaTitle,
@@ -69,6 +77,13 @@ export default async function GuideArticlePage({ params }) {
           DAHKA IA
         </Link>
         <div className="top-actions">
+          <Link
+            className="plan-cta secondary"
+            href={`/en/guides/${getGuideEnSlugForFr(article.slug)}`}
+            hrefLang="en"
+          >
+            Read in English
+          </Link>
           <Link className="plan-cta secondary" href="/guides">
             Tous les guides
           </Link>

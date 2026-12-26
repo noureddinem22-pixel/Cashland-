@@ -8,7 +8,10 @@ export function generateMetadata() {
   return {
     title: GUIDES_INDEX.metaTitle,
     description: GUIDES_INDEX.metaDescription,
-    alternates: { canonical: "/guides" },
+    alternates: {
+      canonical: "/guides",
+      languages: { fr: "/guides", en: "/en/guides", "x-default": "/guides" },
+    },
     robots: { index: true, follow: true },
     openGraph: {
       title: GUIDES_INDEX.metaTitle,
@@ -35,6 +38,9 @@ export default function GuidesPage() {
           DAHKA IA
         </Link>
         <div className="top-actions">
+          <Link className="plan-cta secondary" href="/en/guides" hrefLang="en">
+            English guides
+          </Link>
           <Link className="plan-cta secondary" href="/commerce-guardian">
             Commerce Guardian
           </Link>

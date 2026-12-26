@@ -2,6 +2,7 @@ import { getLegalConfig } from "../lib/legal/config.js";
 import { MARKETING_PAGES } from "../lib/marketing/pages.js";
 import { APP_SLUGS } from "../lib/apps/registry.js";
 import { GUIDE_SLUGS } from "../lib/guides/articles.js";
+import { GUIDE_ARTICLES_EN } from "../lib/guides/articles-en.js";
 import { getSiteUrl } from "../lib/site.js";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,26 @@ const PUBLIC_ROUTES = Object.freeze([
     path: `/guides/${slug}`,
     priority: 0.7,
     changeFrequency: "monthly",
+    alternates: {
+      languages: {
+        fr: `${getSiteUrl()}/guides/${slug}`,
+        en: `${getSiteUrl()}/en/guides/${GUIDE_ARTICLES_EN.find((a) => a.frSlug === slug)?.slug}`,
+      },
+    },
   })),
+  { path: "/en/guides", priority: 0.7, changeFrequency: "monthly" },
+  ...GUIDE_ARTICLES_EN.map((article) => ({
+    path: `/en/guides/${article.slug}`,
+    priority: 0.7,
+    changeFrequency: "monthly",
+    alternates: {
+      languages: {
+        fr: `${getSiteUrl()}/guides/${article.frSlug}`,
+        en: `${getSiteUrl()}/en/guides/${article.slug}`,
+      },
+    },
+  })),
+  { path: "/tarifs-commerce-guardian", priority: 0.8, changeFrequency: "monthly" },
   { path: "/reviewpulse", priority: 0.8, changeFrequency: "monthly" },
   { path: "/outils", priority: 0.9, changeFrequency: "monthly" },
   { path: "/marge", priority: 0.8, changeFrequency: "monthly" },
@@ -62,10 +82,11 @@ export default function sitemap() {
       routes.push({ path, priority: 0.3, changeFrequency: "yearly" });
     }
   }
-  return routes.map(({ path, priority, changeFrequency }) => ({
+  return routes.map(({ path, priority, changeFrequency, alternates }) => ({
     url: `${base}${path}`,
     lastModified,
     changeFrequency,
     priority,
+    ...(alternates ? { alternates } : {}),
   }));
 }

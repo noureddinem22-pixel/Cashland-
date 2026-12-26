@@ -262,6 +262,60 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   Their props stay limited to `app`, `category`, `format` and `status`; never add
   a free-text field or an e-mail.
 
+## MARGE NETTE (`/marge`)
+
+- Public unit-economics calculator for the affiliate/e-commerce business. The pure
+  engine is `lib/margin/engine.js` (no network, no storage, deterministic); copy
+  lives in `lib/margin/copy.js` (FR/EN/AR, `dz` reuses the Arabic copy) and the key
+  parity is enforced by `tests/margin-page.test.js`.
+- Money is computed in the exact minor unit of the selected currency through
+  `currencyDivisor`, never a hardcoded `/ 100`. The page stays within one currency
+  on purpose: no FX conversion.
+- Price and charged shipping are treated as VAT included; marketplace and
+  affiliate fees apply to the collected amount. Returns are modelled as lost ad
+  spend, non-refunded payment fees and two shipping legs, with resellable goods.
+  These assumptions are printed in the UI; do not turn them into silent changes.
+- Thresholds (breakeven CPA, floor price, maximum discount, target price) are
+  derived, not measured. When `1 − VAT share − fee share ≤ 0` the app fails closed
+  with `FEES_ABOVE_REVENUE` and null price thresholds instead of printing a number.
+- `/api/margin` is same-origin, 16 KB capped, `Cache-Control: no-store`, and
+  returns stable codes (`MARGIN_INVALID_INPUT`, `CROSS_ORIGIN_FORBIDDEN`, ...).
+  The client recalculates locally with the same engine and never calls an external
+  service.
+- `docs/MARGE-NETTE.md` records the formulas, assumptions and extension steps.
+  `/marge` is in the sitemap and robots and is linked from the `/services` banner
+  and footer, and from the free tools hub `/outils`.
+
+## TVA CLAIRE (`/tva`)
+
+- Public French VAT calculator: HT ↔ TTC conversion, VAT amount check, multi-line
+  invoice with a breakdown by rate. The pure engine is `lib/vat/engine.js`, copy and
+  SEO FAQ live in `lib/vat/copy.js` (FR/EN/AR, `dz` reuses Arabic), parity is
+  enforced by `tests/vat-page.test.js`.
+- Money is integer minor units through `currencyDivisor`; rates are entered in
+  points. Two rounding modes exist: `line` (each line rounded, totals are sums) and
+  `total` (unrounded lines summed per rate, rounded once). Both guarantee
+  `HT + TVA = TTC` and the per-rate totals add up to the invoice totals, but they can
+  differ by a few cents. That is expected and explained in the UI.
+- Rates shipped (20 %, 10 %, 5.5 %, 2.1 %) are French rates, not universal: the UI
+  and API always accept a custom rate. Never present them as applicable everywhere.
+- `/api/tva` is same-origin, 64 KB capped, `Cache-Control: no-store`, and returns
+  stable codes (`VAT_INVALID_INPUT` with per-field details, `CROSS_ORIGIN_FORBIDDEN`,
+  `REQUEST_TOO_LARGE`). The client recalculates locally and never calls an external
+  service.
+- CSV export is client-side: BOM, `;` separator, quoted cells and a `'` prefix for
+  `=`, `+`, `-`, `@`, tab or CR to block formula injection. Do not move it to a
+  server route that writes files.
+- `buildVatJsonLd` emits `WebPage`, a free `SoftwareApplication`, `FAQPage` (the six
+  visible questions) and `BreadcrumbList`; do not add ratings or reviews. `/tva` is
+  in the sitemap and robots, and linked from `/services` and `/marge`.
+- `docs/TVA.md` records the formulas, rounding rules, API and limits. This is not a
+  compliant invoice generator nor tax advice; keep that disclaimer visible.
+- `lib/tools/registry.js` is the single source for the free tools hub `/outils`
+  (name, path, category, copy loader). Adding a calculator means adding one registry
+  entry plus its own page, API, copy and tests; the hub, sitemap and JSON-LD follow.
+  `tests/tools.test.js` enforces unique slugs, locale parity and hub links.
+
 ## Gotchas
 
 - The chat route accepts at most 20 messages and forwards only the last 8. The client

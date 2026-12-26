@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cookies, headers } from "next/headers";
 import { getBillingConfig, resolveManualOrderUrl } from "../../lib/billing/config.js";
 import { proPriceView } from "../../lib/billing/display.js";
+import { formatMoney } from "../../lib/billing/format.js";
 import { getPlan } from "../../lib/billing/plans.js";
 import { hasManualOrderChannel } from "../../lib/billing/readiness.js";
 import {
@@ -113,6 +114,7 @@ export default async function PricingPage({ searchParams }) {
   const contentLocale = pricingContentLocale(monthly.locale);
   const messages = pricingMessages(contentLocale);
   const manualOrderUrl = resolveManualOrderUrl(config, monthly.currency);
+  const freePrice = formatMoney(0, monthly.currency, monthly.locale);
   const chargeCurrencies = [...new Set([monthly.chargeCurrency, yearly.chargeCurrency])]
     .map((code) => code.toUpperCase())
     .join(" / ");
@@ -264,7 +266,7 @@ export default async function PricingPage({ searchParams }) {
       <section className="plans">
         <article className="plan">
           <h2>{messages.free}</h2>
-          <p className="price">0</p>
+          <p className="price">{freePrice}</p>
           <ul>
             <li>{freeMessages}</li>
             <li>{messages.languages}</li>

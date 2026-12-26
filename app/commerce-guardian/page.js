@@ -188,6 +188,10 @@ export default async function CommerceGuardianPage() {
         <Link className="foot-link" href="/services">
           {copy.backServices}
         </Link>
+        {" · "}
+        <Link className="foot-link" href="/guides">
+          Guides
+        </Link>
       </footer>
     </main>
   );

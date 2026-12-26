@@ -16,6 +16,7 @@ import LocaleSwitcher from "../locale-switcher.js";
 import { REFERRAL_BLOCK } from "../../lib/growth/techniques.js";
 import GuardianClient from "./guardian-client.js";
 import { FunnelLink } from "../funnel-tracker.js";
+import CashAppsLinks from "../cash-apps-links.js";
 
 export const dynamic = "force-dynamic";
 
@@ -183,6 +184,8 @@ export default async function CommerceGuardianPage() {
             </div>
           </section>
         ) : null}
+
+        <CashAppsLinks locale={locale} currentId="commerce-guardian" />
 
         <section className="mn-panel" aria-labelledby="guardian-contact">
           <h2 id="guardian-contact">{copy.contactTitle}</h2>

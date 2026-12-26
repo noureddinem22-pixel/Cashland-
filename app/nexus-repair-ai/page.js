@@ -15,6 +15,9 @@ import { getSiteUrl } from "../../lib/site.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import MarketingTracker from "../marketing-tracker.js";
 import RepairClient from "./repair-client.js";
+import CashAppsLinks from "../cash-apps-links.js";
+import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import { getCashApps } from "../../lib/cash-apps.js";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +87,7 @@ export default async function NexusRepairPage() {
       </header>
 
       <MarketingTracker page="nexus-repair-ai" locale={locale} />
+      <FunnelTracker event="repair_view" />
 
       <article className="marketing-body">
         <p className="eyebrow">{copy.eyebrow}</p>
@@ -95,7 +99,14 @@ export default async function NexusRepairPage() {
         <section className="vt-faq" aria-labelledby="rp-offer-title">
           <h2 id="rp-offer-title">{copy.offerTitle}</h2>
           <p>{copy.offer}</p>
+          <div className="marketing-cta-row">
+            <FunnelLink event="repair_quote_click" className="plan-cta" href="/services#devis">
+              {getCashApps(locale).quoteCta}
+            </FunnelLink>
+          </div>
         </section>
+
+        <CashAppsLinks locale={locale} currentId="nexus-repair-ai" />
 
         <section className="vt-faq" aria-labelledby="rp-faq-title">
           <h2 id="rp-faq-title">{copy.faqTitle}</h2>

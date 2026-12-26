@@ -46,6 +46,7 @@ const PUBLIC_ROUTES = Object.freeze([
   { path: "/roas", priority: 0.8, changeFrequency: "monthly" },
   { path: "/nexus-business-ai", priority: 0.8, changeFrequency: "monthly" },
   { path: "/nexus-repair-ai", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/proofflow", priority: 0.8, changeFrequency: "monthly" },
   ...MARKETING_PAGES.map((page) => ({
     path: `/${page.slug}`,
     priority: 0.8,

@@ -15,6 +15,9 @@ import { getSiteUrl } from "../../lib/site.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import MarketingTracker from "../marketing-tracker.js";
 import NexusClient from "./nexus-client.js";
+import CashAppsLinks from "../cash-apps-links.js";
+import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import { getCashApps } from "../../lib/cash-apps.js";
 
 export const dynamic = "force-dynamic";
 
@@ -84,6 +87,7 @@ export default async function NexusBusinessPage() {
       </header>
 
       <MarketingTracker page="nexus-business-ai" locale={locale} />
+      <FunnelTracker event="business_view" />
 
       <article className="marketing-body">
         <p className="eyebrow">{copy.eyebrow}</p>
@@ -95,7 +99,14 @@ export default async function NexusBusinessPage() {
         <section className="vt-faq" aria-labelledby="nx-offer-title">
           <h2 id="nx-offer-title">{copy.offerTitle}</h2>
           <p>{copy.offer}</p>
+          <div className="marketing-cta-row">
+            <FunnelLink event="business_quote_click" className="plan-cta" href="/services#devis">
+              {getCashApps(locale).quoteCta}
+            </FunnelLink>
+          </div>
         </section>
+
+        <CashAppsLinks locale={locale} currentId="nexus-business-ai" />
 
         <section className="vt-faq" aria-labelledby="nx-faq-title">
           <h2 id="nx-faq-title">{copy.faqTitle}</h2>

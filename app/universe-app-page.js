@@ -94,7 +94,7 @@ function Shell({ locale, messages, children }) {
 // Page publique honnête d'une application DAHKA ONE UNIVERSE, selon le
 // pattern ProofFlow : exemple calculé par le moteur réel, CTA devis
 // consenti mesuré, offre et limites écrites, aucun prix inventé.
-export async function UniverseAppPage({ id }) {
+export async function UniverseAppPage({ id, children }) {
   const locale = await currentLocale();
   const messages = getMessages(locale);
   const app = getUniverseApp(id, locale);
@@ -132,6 +132,8 @@ export async function UniverseAppPage({ id }) {
             ))}
           </ul>
         </section>
+
+        {children}
 
         <section className="mn-panel" aria-labelledby="ua-try">
           <h2 id="ua-try">{app.ui.tryTitle}</h2>

@@ -12,6 +12,8 @@ const PUBLIC_ROUTES = Object.freeze([
   { path: "/services", priority: 0.8, changeFrequency: "monthly" },
   { path: "/commerce-guardian", priority: 0.9, changeFrequency: "monthly" },
   { path: "/guides", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/checklist-catalogue", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/partenaires", priority: 0.7, changeFrequency: "monthly" },
   ...GUIDE_SLUGS.map((slug) => ({
     path: `/guides/${slug}`,
     priority: 0.7,

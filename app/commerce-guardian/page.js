@@ -13,6 +13,7 @@ import {
   buildExampleReport,
 } from "../../lib/commerce-guardian/example.js";
 import LocaleSwitcher from "../locale-switcher.js";
+import { REFERRAL_BLOCK } from "../../lib/growth/techniques.js";
 import GuardianClient from "./guardian-client.js";
 
 export const dynamic = "force-dynamic";
@@ -167,6 +168,21 @@ export default async function CommerceGuardianPage() {
           <p className="muted">{copy.trustPending}</p>
         </section>
 
+        {locale === "fr" ? (
+          <section className="mn-panel" aria-labelledby="guardian-referral">
+            <h2 id="guardian-referral">{REFERRAL_BLOCK.title}</h2>
+            <p>{REFERRAL_BLOCK.body}</p>
+            <div className="marketing-cta-row">
+              <Link className="plan-cta secondary" href="/checklist-catalogue">
+                {REFERRAL_BLOCK.ctaChecklist}
+              </Link>
+              <Link className="plan-cta secondary" href="/partenaires">
+                {REFERRAL_BLOCK.ctaPartners}
+              </Link>
+            </div>
+          </section>
+        ) : null}
+
         <section className="mn-panel" aria-labelledby="guardian-contact">
           <h2 id="guardian-contact">{copy.contactTitle}</h2>
           <p>{copy.contactDetail}</p>
@@ -191,6 +207,14 @@ export default async function CommerceGuardianPage() {
         {" · "}
         <Link className="foot-link" href="/guides">
           Guides
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/checklist-catalogue">
+          Checklist
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/partenaires">
+          Partenaires
         </Link>
       </footer>
     </main>

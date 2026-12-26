@@ -13,6 +13,8 @@ export default function robots() {
           "/services",
           "/commerce-guardian",
           "/guides",
+          "/checklist-catalogue",
+          "/partenaires",
           "/reviewpulse",
           "/outils",
           "/marge",

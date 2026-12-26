@@ -220,6 +220,10 @@ export default async function CommerceGuardianPage() {
         <Link className="foot-link" href="/partenaires">
           Partenaires
         </Link>
+        {" · "}
+        <Link className="foot-link" href="/badge-dahka-score">
+          Badge DAHKA Score
+        </Link>
       </footer>
     </main>
   );

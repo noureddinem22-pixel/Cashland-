@@ -10,16 +10,20 @@ import {
   PILOT_HREF,
   SAMPLE_CSV,
 } from "../../lib/commerce-guardian/example.js";
+import { buildBadge, getBadgeCopy } from "../../lib/commerce-guardian/badge.js";
 
 const SEVERITY_ORDER = ["critical", "major", "minor"];
 
 export default function GuardianClient({ locale = "fr" }) {
   const copy = useMemo(() => getGuardianCopy(locale), [locale]);
+  const badgeCopy = useMemo(() => getBadgeCopy(locale), [locale]);
   const [report, setReport] = useState(null);
   const [meta, setMeta] = useState(null);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState("all");
   const [shareCopied, setShareCopied] = useState(false);
+  const [isSample, setIsSample] = useState(false);
+  const [badgeCopied, setBadgeCopied] = useState(false);
   const viewSent = useRef(false);
 
   useEffect(() => {
@@ -28,7 +32,7 @@ export default function GuardianClient({ locale = "fr" }) {
     trackFunnel("guardian_view");
   }, []);
 
-  function runAnalysis(text) {
+  function runAnalysis(text, sample = false) {
     trackFunnel("csv_import_started");
     const parsed = parseCatalogueCsv(text);
     if (!parsed.ok) {
@@ -39,6 +43,8 @@ export default function GuardianClient({ locale = "fr" }) {
     }
     setError(null);
     setMeta(parsed);
+    setIsSample(sample);
+    setBadgeCopied(false);
     setReport(analyzeCatalogue(parsed.products, { locale }));
     trackFunnel("report_generated");
     setFilter("all");
@@ -79,7 +85,7 @@ export default function GuardianClient({ locale = "fr" }) {
         <label htmlFor="guardian-csv">{copy.uploadLabel}</label>
         <input id="guardian-csv" type="file" accept=".csv,text/csv" onChange={onFile} />
         <div className="marketing-cta-row">
-          <button type="button" className="plan-cta secondary" onClick={() => runAnalysis(SAMPLE_CSV)}>
+          <button type="button" className="plan-cta secondary" onClick={() => runAnalysis(SAMPLE_CSV, true)}>
             {copy.sampleButton}
           </button>
           <button
@@ -191,8 +197,80 @@ export default function GuardianClient({ locale = "fr" }) {
             </a>
           </div>
           <p className="muted">{copy.pilotDetail}</p>
+
+          <h3>{badgeCopy.generateTitle}</h3>
+          {isSample ? (
+            <p className="muted">{badgeCopy.sampleNote}</p>
+          ) : (
+            <BadgePanel
+              report={report}
+              locale={locale}
+              badgeCopy={badgeCopy}
+              copied={badgeCopied}
+              onCopied={() => setBadgeCopied(true)}
+              download={download}
+            />
+          )}
         </div>
       ) : null}
     </section>
+  );
+}
+
+// Badge DAHKA Score : généré ici, dans le navigateur, depuis le rapport réel
+// de l'utilisateur. Aucune donnée catalogue n'est envoyée ; le code copiable
+// ne contient que le score, la date et le lien de vérification public.
+function BadgePanel({ report, locale, badgeCopy, copied, onCopied, download }) {
+  const badge = buildBadge({
+    score: report.score,
+    label: report.label,
+    locale,
+    origin: window.location.origin,
+  });
+  if (!badge.ok) return null;
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(badge.html);
+      onCopied();
+      trackFunnel("badge_copied");
+    } catch {
+      // Presse-papiers indisponible : le code reste sélectionnable ci-dessous.
+    }
+  }
+
+  return (
+    <div>
+      <p className="muted">{badgeCopy.generateLead}</p>
+      {/* eslint-disable-next-line @next/next/no-img-element -- SVG data-URI généré dans le navigateur. */}
+      <img dir="ltr" src={badge.imgSrc} alt={badge.altText} width={320} height={96} />
+      <label htmlFor="guardian-badge-code">{badgeCopy.copyCode}</label>
+      <textarea
+        id="guardian-badge-code"
+        readOnly
+        rows={4}
+        dir="ltr"
+        value={badge.html}
+        onFocus={(event) => event.target.select()}
+      />
+      <div className="marketing-cta-row">
+        <button type="button" className="plan-cta secondary" onClick={copyCode}>
+          {copied ? badgeCopy.copied : badgeCopy.copyCode}
+        </button>
+        <button
+          type="button"
+          className="plan-cta secondary"
+          onClick={() => {
+            download("badge-dahka-score.svg", badge.svg, "image/svg+xml");
+            trackFunnel("badge_downloaded");
+          }}
+        >
+          {badgeCopy.downloadSvg}
+        </button>
+        <a className="plan-cta secondary" href="/badge-dahka-score">
+          {badgeCopy.honestTitle}
+        </a>
+      </div>
+    </div>
   );
 }

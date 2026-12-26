@@ -12,7 +12,7 @@ existing Cloudflare Worker that owns the AI model and rate limiting.
 - Affiliate disclosure: `/transparence-affiliation` (public, FR/EN)
 - Funnel events: `app/api/events/route.js` (same-origin, PII-stripped)
 - DAHKA ONE applications: `/apps` and `/apps/<slug>` (twelve deterministic modules)
-- Free tools hub: `/outils` (MARGE NETTE `/marge`, TVA CLAIRE `/tva`, ROAS CLAIRE `/roas`)
+- Free tools hub: `/outils` (MARGE NETTE `/marge`, TVA CLAIRE `/tva`, ROAS CLAIRE `/roas`, NEXUS BUSINESS AI `/nexus-business-ai`)
 - Free tools APIs: `app/api/margin/route.js` and `app/api/tva/route.js` (same-origin, no-store)
 - Applications API: `app/api/apps/route.js` (same-origin, 64 KB body cap)
 - Applications export: `app/api/apps/export/route.js` (JSON/CSV attachment, same-origin)

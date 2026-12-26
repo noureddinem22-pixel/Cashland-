@@ -331,6 +331,24 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `docs/ROAS.md` records formulas, API, flags and limits. This is not advertising or
   accounting advice.
 
+## NEXUS BUSINESS AI (`/nexus-business-ai`)
+
+- `lib/nexus/engine.js` is the single scoring engine. `lib/apps/nexus-business.js`
+  re-exports the legacy `qualifyLead` contract for `/apps` and `/api/apps` (French
+  labels), while `calculateNexus` powers the public page with stable codes. Do not
+  fork the barème: one engine, two presentations.
+- Score out of 100: size 25, budget 30, timeline 20, need signals 20 (5 per
+  whole-word keyword, 4 max), new project 5. Tiers A/B/C at 75/50.
+- The public API is `POST /api/nexus-business-ai`, same-origin, 64 KB capped,
+  `Cache-Control: no-store`, `NEXUS_INVALID_INPUT` with a `fields` array.
+- The public page is a free tool in `/outils` (category `vente`) and stays a DAHKA ONE
+  app in `/apps`; the hub, sitemap and robots list `/nexus-business-ai`.
+- It is deterministic: no LLM, no network, no database, no e-mail, no storage. The
+  name "AI" is a brand; never claim generative qualification. The FAQ says it.
+- `docs/NEXUS-BUSINESS.md` records the barème, risk codes, question codes, API and
+  limits. `tests/nexus-engine.test.js`, `tests/nexus-route.test.js`,
+  `tests/nexus-page.test.js` and `tests/e2e/tools.spec.js` guard them.
+
 ## Building applications
 
 - `docs/APP-FACTORY.md` is the contract for a complete DAHKA application: registry,

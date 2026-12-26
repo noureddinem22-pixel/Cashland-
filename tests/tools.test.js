@@ -31,10 +31,10 @@ test("the tools registry is unique and complete", () => {
   const paths = TOOL_DEFINITIONS.map((tool) => tool.path);
   assert.equal(new Set(slugs).size, slugs.length);
   assert.equal(new Set(paths).size, paths.length);
-  assert.deepEqual(slugs, ["marge", "tva", "roas"]);
+  assert.deepEqual(slugs, ["marge", "tva", "roas", "nexus-business-ai"]);
 
   for (const tool of TOOL_DEFINITIONS) {
-    assert.match(tool.path, /^\/[a-z-]+$/);
+    assert.match(tool.path, /^\/[a-z0-9-]+$/);
     assert.ok(tool.name.trim().length > 0);
     for (const locale of ["fr", "en", "ar", "dz"]) {
       const copy = tool.copy(locale);
@@ -68,6 +68,7 @@ test("hub copy exists in FR, EN, AR and DZ with identical structure", () => {
     assert.ok(copy.categories.commerce.trim().length > 0);
     assert.ok(copy.categories.facturation.trim().length > 0);
     assert.ok(copy.categories.marketing.trim().length > 0);
+    assert.ok(copy.categories.vente.trim().length > 0);
     assert.ok(copy.disclaimer.trim().length > 80);
   }
 });
@@ -78,13 +79,14 @@ test("tools JSON-LD lists every free application without fake ratings", () => {
     locale: "fr",
   });
   const list = jsonLd["@graph"].find((node) => node["@type"] === "ItemList");
-  assert.equal(list.numberOfItems, 3);
+  assert.equal(list.numberOfItems, 4);
   assert.deepEqual(
     list.itemListElement.map((entry) => entry.url),
     [
       "https://boalem.example.com/marge",
       "https://boalem.example.com/tva",
       "https://boalem.example.com/roas",
+      "https://boalem.example.com/nexus-business-ai",
     ],
   );
   for (const entry of list.itemListElement) {

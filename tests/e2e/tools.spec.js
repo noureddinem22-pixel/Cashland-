@@ -4,11 +4,19 @@ test("the free tools hub lists every calculator", async ({ page }) => {
   await page.goto("/outils");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const cards = page.locator(".tool-card");
-  await expect(cards).toHaveCount(3);
+  await expect(cards).toHaveCount(4);
   await expect(cards.nth(0).getByRole("heading", { level: 2 })).toHaveText("MARGE NETTE");
   await expect(cards.nth(1).getByRole("heading", { level: 2 })).toHaveText("TVA CLAIRE");
   await expect(page.locator('a[data-tool="marge"]')).toHaveAttribute("href", "/marge");
   await expect(page.locator('a[data-tool="tva"]')).toHaveAttribute("href", "/tva");
+  await expect(cards.nth(2).getByRole("heading", { level: 2 })).toHaveText("ROAS CLAIRE");
+  await expect(cards.nth(3).getByRole("heading", { level: 2 })).toHaveText(
+    "NEXUS BUSINESS AI",
+  );
+  await expect(page.locator('a[data-tool="nexus-business-ai"]')).toHaveAttribute(
+    "href",
+    "/nexus-business-ai",
+  );
 });
 
 test("MARGE NETTE recomputes when a preset is applied", async ({ page }) => {
@@ -58,4 +66,24 @@ test("ROAS CLAIRE recomputes profit and break-even without VAT", async ({ page }
   await expect(page.getByTestId("rs-roas")).toHaveText("3,29");
   await expect(page.getByTestId("rs-breakeven")).toHaveText("2,28");
   await expect(page.getByTestId("rs-profit")).toContainText("380,50");
+});
+
+test("NEXUS BUSINESS AI scores a hot lead and updates live", async ({ page }) => {
+  await page.goto("/nexus-business-ai");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByTestId("nx-score")).toHaveText("51");
+
+  await page.getByLabel("Effectif").fill("300");
+  await page.getByLabel("Budget annuel envisagé (EUR)").fill("6000");
+  await page.getByRole("button", { name: "Immédiat", exact: true }).click();
+  await page.getByLabel("Besoin exprimé").fill("api sso integration support volume");
+
+  await expect(page.getByTestId("nx-score")).toHaveText("100");
+  await expect(page.getByTestId("nx-total")).toHaveText("100");
+  await expect(page.getByTestId("nx-next-action")).toContainText("appel découverte");
+  await expect(page.locator(".nx-tier-badge")).toHaveText("Palier A");
+  await expect(page.getByText("Enterprise — sans plafond applicatif")).toBeVisible();
+
+  await page.getByLabel("Entreprise").fill("");
+  await expect(page.getByText("Indiquez l'entreprise.")).toBeVisible();
 });

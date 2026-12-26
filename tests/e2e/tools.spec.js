@@ -4,7 +4,7 @@ test("the free tools hub lists every calculator", async ({ page }) => {
   await page.goto("/outils");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const cards = page.locator(".tool-card");
-  await expect(cards).toHaveCount(4);
+  await expect(cards).toHaveCount(5);
   await expect(cards.nth(0).getByRole("heading", { level: 2 })).toHaveText("MARGE NETTE");
   await expect(cards.nth(1).getByRole("heading", { level: 2 })).toHaveText("TVA CLAIRE");
   await expect(page.locator('a[data-tool="marge"]')).toHaveAttribute("href", "/marge");
@@ -16,6 +16,13 @@ test("the free tools hub lists every calculator", async ({ page }) => {
   await expect(page.locator('a[data-tool="nexus-business-ai"]')).toHaveAttribute(
     "href",
     "/nexus-business-ai",
+  );
+  await expect(cards.nth(4).getByRole("heading", { level: 2 })).toHaveText(
+    "NEXUS REPAIR AI",
+  );
+  await expect(page.locator('a[data-tool="nexus-repair-ai"]')).toHaveAttribute(
+    "href",
+    "/nexus-repair-ai",
   );
 });
 
@@ -86,4 +93,31 @@ test("NEXUS BUSINESS AI scores a hot lead and updates live", async ({ page }) =>
 
   await page.getByLabel("Entreprise").fill("");
   await expect(page.getByText("Indiquez l'entreprise.")).toBeVisible();
+  await expect(page.getByText(/aucun client et aucun prix prouvé/)).toBeVisible();
+});
+
+test("NEXUS REPAIR AI triages safety symptoms and stays honest", async ({ page }) => {
+  await page.goto("/nexus-repair-ai");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByTestId("rp-cause")).toContainText("Ventilation");
+  await expect(page.getByTestId("rp-severity")).toHaveText("Haute");
+
+  await page
+    .getByLabel("Symptôme décrit")
+    .fill("Odeur de brûlé, fumée et batterie gonflée");
+  await expect(page.getByTestId("rp-safety")).toBeVisible();
+  await expect(page.getByTestId("rp-cause")).toContainText("Risque sécurité");
+  await expect(page.getByTestId("rp-escalate")).toContainText("Escalade");
+
+  await page.getByLabel("Symptôme décrit").fill("Tombé dans l'eau, il ne s'allume plus");
+  await expect(page.getByTestId("rp-safety")).toBeVisible();
+  await expect(page.getByTestId("rp-cause")).toContainText("Dégât des eaux");
+
+  await expect(page.getByText(/pas une réparation automatique/)).toBeVisible();
+  await expect(page.getByText(/aucun client et aucun prix prouvé/)).toBeVisible();
+
+  await page.getByLabel("Symptôme décrit").fill("");
+  await expect(
+    page.getByText("Décrivez le symptôme (1 000 caractères maximum)."),
+  ).toBeVisible();
 });

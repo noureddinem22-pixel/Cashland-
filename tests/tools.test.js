@@ -31,7 +31,7 @@ test("the tools registry is unique and complete", () => {
   const paths = TOOL_DEFINITIONS.map((tool) => tool.path);
   assert.equal(new Set(slugs).size, slugs.length);
   assert.equal(new Set(paths).size, paths.length);
-  assert.deepEqual(slugs, ["marge", "tva", "roas", "nexus-business-ai"]);
+  assert.deepEqual(slugs, ["marge", "tva", "roas", "nexus-business-ai", "nexus-repair-ai"]);
 
   for (const tool of TOOL_DEFINITIONS) {
     assert.match(tool.path, /^\/[a-z0-9-]+$/);
@@ -79,7 +79,7 @@ test("tools JSON-LD lists every free application without fake ratings", () => {
     locale: "fr",
   });
   const list = jsonLd["@graph"].find((node) => node["@type"] === "ItemList");
-  assert.equal(list.numberOfItems, 4);
+  assert.equal(list.numberOfItems, 5);
   assert.deepEqual(
     list.itemListElement.map((entry) => entry.url),
     [
@@ -87,6 +87,7 @@ test("tools JSON-LD lists every free application without fake ratings", () => {
       "https://boalem.example.com/tva",
       "https://boalem.example.com/roas",
       "https://boalem.example.com/nexus-business-ai",
+    "https://boalem.example.com/nexus-repair-ai",
     ],
   );
   for (const entry of list.itemListElement) {

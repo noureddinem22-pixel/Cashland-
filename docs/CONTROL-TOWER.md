@@ -1,0 +1,31 @@
+# NEXUS CONTROL TOWER
+
+Date : 2026-12-26. Registre NEXUS : statut EN COURS.
+
+## Ce que c'est, et ce que ce n'est pas
+
+CONTROL TOWER n'a pas de slug autonome dans ce socle : c'est l'action
+`controlTower` du module DAHKA OS (`lib/apps/dahka-os.js`, contrat dans
+`docs/DAHKA-OS.md`), plus le dashboard construit dans l'espace
+`nexus-control-tower` à partir du registre NEXUS `apps.json`.
+
+Le dashboard est un instantané daté du registre en lecture seule (14
+applications, compteurs recalculés, filtres, checklists, aucun indicateur
+inventé) : pas de données en direct. Il doit être régénéré après chaque mise
+à jour du registre ; un enrichissement temps réel (API Vercel/GitHub,
+healthchecks horodatés) n'est pas construit.
+
+## Preuves et limites (registre, 2026-12-26)
+
+- Healthchecks transverses fusionnés sur `main` (PR #127,
+  `lib/monitoring/checks.js`, 7 tests, CI verte) ; le critère monitoring
+  reste à vérifier jusqu'à une semaine de bilans datés.
+- Candidat Vercel `nexus-control-center-private` prouvé dormant (dernier
+  déploiement 2026-12-14, aucun lien prospect/client) et pausé de façon
+  réversible le 2026-12-26 ; lien avec CONTROL TOWER jamais prouvé.
+- CI `control-tower` en échec le 2026-12-24 dans le dépôt privé, logs
+  inaccessibles : cause non prouvée depuis ce socle, aucun workflow privé
+  touché ici.
+- Readiness, bloqueurs et prochaine action suivent exactement le contrat
+  DAHKA OS, y compris le correctif du 2026-12-26 (`operational` impossible
+  avec un bloqueur). Verrouillages : `tests/finition-groupe-c.test.js`.

@@ -92,6 +92,11 @@ export default async function NexusBusinessPage() {
 
         <NexusClient locale={locale} />
 
+        <section className="vt-faq" aria-labelledby="nx-offer-title">
+          <h2 id="nx-offer-title">{copy.offerTitle}</h2>
+          <p>{copy.offer}</p>
+        </section>
+
         <section className="vt-faq" aria-labelledby="nx-faq-title">
           <h2 id="nx-faq-title">{copy.faqTitle}</h2>
           {copy.faq.map((item) => (

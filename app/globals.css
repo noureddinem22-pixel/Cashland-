@@ -1087,6 +1087,35 @@ body {
   margin: 0 0 4px;
   font-size: 18px;
 }
+/* BOALEM template draft: rendered as readable text (with its writing
+   direction), never presented as model-generated output. */
+.app-draft {
+  margin: 12px 0 4px;
+  border: 1px solid #3e6e8d;
+  border-radius: 12px;
+  padding: 14px;
+  background: #0e1c2e;
+}
+.app-draft h3 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.app-draft-text {
+  margin: 0 0 8px;
+  color: #edf4ff;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.app-draft-review {
+  margin: 8px 0 0;
+  border: 1px solid #75404a;
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: #40252b;
+  color: #ffd9d6;
+  font-size: 13px;
+}
 .app-result {
   margin: 10px 0 0;
   padding: 14px;

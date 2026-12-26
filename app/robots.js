@@ -23,6 +23,7 @@ export default function robots() {
           "/tva",
           "/roas",
           "/nexus-business-ai",
+          "/nexus-repair-ai",
           "/mentions-legales",
           "/cgv",
           "/confidentialite",

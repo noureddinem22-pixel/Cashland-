@@ -1,6 +1,6 @@
 # Applications DAHKA ONE
 
-Date : 2026-12-17. Périmètre : `Cashland-` (`dahka-chatbot@1.3.0`).
+Date : 2026-12-17, finition revue le 2026-12-26. Périmètre : `Cashland-` (`dahka-chatbot@1.3.0`).
 
 Les douze applications nommées dans le plan DAHKA ONE sont désormais des modules
 exécutables dans l'application Next.js. Elles partagent une page d'accueil
@@ -19,12 +19,14 @@ et aucun e-mail sortant.
 | `boalem-ai` | BOALEM AI | Détection de langue (fr, ar, darija, en) et d'intention, direction selon l'écriture réelle, stratégie de réponse, brief canal/public, glossaire darija, brouillon de réponse par gabarit étiqueté `source: template` | Prête (brouillon déterministe, pas de génération modèle) |
 | `dzirigpt-infinity` | DziriGPT Infinity | Nettoyage de l'historique, détection de langue et d'écriture (direction selon le script), prompt système, garde-fous, fenêtre de 8 messages, réponse de repli gabarit étiquetée non générée par modèle | Prête (prépare le prompt, ne génère pas la réponse) |
 | `aura-automation-hub` | AURA Automation Hub | Validation d'un scénario (déclencheur, étapes), détection des effets externes, approbation requise, simulation horodatée en mode sec ; `executeAutomation` côté serveur uniquement (mode live explicite, approbation, hôtes autorisés, émetteurs injectés) | Prête (API publique en simulation ; exécution réelle non exposée) |
-| `dahka-os` | DAHKA OS | Agrégation de l'état des services, score de disponibilité, disponibilité moyenne, blocages, prochaine action ; « operational » exige un parc entièrement sain, doublons rejetés | Prête (signaux fournis manuellement) |
+| `dahka-os` | DAHKA OS | Agrégation de l'état des services, score de disponibilité, disponibilité moyenne, blocages, prochaine action ; « operational » exige un parc entièrement sain (disponibilité ≥ 99 % partout, jamais de bloqueur masqué), doublons rejetés | Prête (socle interne, signaux fournis manuellement ; page `/dahka-os` hors index) |
 | `dreaming` | DREAMING | Recherche lexicale pondérée (titre ×3, tags ×2, corps ×1), correspondance par mot entier ou préfixe, extraits, classement et citations par extrait | Prête (pas d'embeddings) |
 | `dahka-fin-log` | DAHKA FIN-LOG | Total payé/ouvert/échoué, MRR, ARR, marge brute, marge %, combustion nette, piste de trésorerie sur combustion nette (`null` si rentable), taux d'encaissement, alerte piste < 6 mois | Prête (marge et combustion nette en EUR seulement) |
-| `innovatepro` | INNOVATEPRO | Score d'idée pondéré sur une vraie échelle 0–100, quadrant, recommandation, prochaine étape ; `rankIdeas` classe un portefeuille d'idées de façon déterministe | Prête |
-| `proofflow` | PROOFFLOW | Preuves exigées par livrable, libellés FR acceptés, preuves présentes/manquantes/inconnues, complétude %, porte pass/blocked | Prête (présence, pas validité juridique) |
+| `innovatepro` | INNOVATEPRO | Score d'idée pondéré sur une vraie échelle 0–100, quadrant, recommandation, prochaine étape ; mode `portfolio` branché sur l'API et l'espace : `rankIdeas` classe un portefeuille d'idées de façon déterministe (score décroissant, puis titre) | Prête |
+| `proofflow` | PROOFFLOW | Preuves exigées par livrable, libellés FR acceptés, preuves présentes/manquantes/inconnues, complétude %, porte pass/blocked ; documentation complète dans `docs/PROOFFLOW.md` | Prête (présence, pas validité juridique ; produit Stripe 49 € au catalogue, 0 vente prouvée) |
 | `projectflow` | PROJECTFLOW | Ordre topologique, cycles, incohérences (tâche terminée avant sa dépendance), tâches prêtes/bloquées, dépassement WIP, chemin critique du travail restant, prochaines actions ; dépendances invalides rejetées | Prête |
+
+Documentation par application (finition 2026-12-26) : `docs/DREAMING.md`, `docs/DAHKA-OS.md`, `docs/CONTROL-TOWER.md`, `docs/DZIRIGPT.md`, `docs/AURA.md`, `docs/FIN-LOG.md`, `docs/PROJECTFLOW.md`, `docs/PROOFFLOW.md`, `docs/NEXUS-REPAIR.md`. Verrouillages : `tests/finition-groupe-c.test.js`, `tests/finition-code-b.test.js`.
 
 ## Architecture
 

@@ -77,7 +77,7 @@ test("NEXUS is allowed in robots, in the sitemap and in the tools hub", () => {
   assert.equal(nexusTool.api, "nexus-business-ai");
   assert.equal(nexusTool.docs, "NEXUS-BUSINESS");
   assert.equal(nexusTool.title, NEXUS_COPY.fr.title);
-  assert.equal(tools.length, 4);
+  assert.equal(tools.length, 5);
 });
 
 test("the page and client keep the local, no-upload contract", () => {
@@ -94,6 +94,17 @@ test("the page and client keep the local, no-upload contract", () => {
   assert.match(client, /aria-invalid/);
   assert.match(client, /aria-live/);
   assert.doesNotMatch(client, /dangerouslySetInnerHTML/);
+});
+
+test("the offer is honest: no proven customer, no invented price", () => {
+  assert.match(NEXUS_COPY.fr.offer, /aucun client/);
+  assert.match(NEXUS_COPY.fr.offer, /aucun prix prouvé/);
+  assert.doesNotMatch(NEXUS_COPY.fr.offer, /\d+\s*€/);
+  assert.match(NEXUS_COPY.en.offer, /no proven customer/);
+  assert.doesNotMatch(NEXUS_COPY.en.offer, /€\s*\d|\$\s*\d/);
+  const page = readFileSync("app/nexus-business-ai/page.js", "utf8");
+  assert.match(page, /copy\.offerTitle/);
+  assert.match(page, /copy\.offer\}/);
 });
 
 function shape(value) {

@@ -114,6 +114,17 @@ avec des codes stables et des textes localisés. Un seul barème, deux présenta
 les tests `tests/apps-domains.test.js` et `tests/nexus-engine.test.js` vérifient les
 deux.
 
+## Offre et état réel
+
+L'outil de qualification est gratuit et local, et la page est servie par le site
+de production (vérifié le 2026-12-26 sur
+`dahka-chatbot-repaired.vercel.app/nexus-business-ai`). Au 2026-12-26, **aucun
+client et aucun prix prouvé** pour NEXUS BUSINESS AI en tant qu'offre autonome :
+les plans Pro/Business/Enterprise affichés sont la recommandation de plan du
+chatbot DAHKA, pas un devis pour cette application. La page le dit
+explicitement (section « Offre et état réel », FR/EN/AR) et renvoie vers un
+devis (`/services#devis`) pour un besoin d'équipe.
+
 ## Limites assumées
 
 - Le score reflète des informations **déclarées**, pas la probabilité réelle de signer.
@@ -126,4 +137,5 @@ deux.
 
 `tests/nexus-engine.test.js` (barème, bornes, normalisation, codes, CSV, parité de copie),
 `tests/nexus-route.test.js` (200/400/403/413), `tests/nexus-page.test.js` (JSON-LD,
-sitemap, robots, hub, contrat local) et `tests/e2e/tools.spec.js`.
+sitemap, robots, hub, contrat local, offre honnête sans prix inventé) et
+`tests/e2e/tools.spec.js`.

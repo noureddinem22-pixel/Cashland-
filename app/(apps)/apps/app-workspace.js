@@ -216,6 +216,24 @@ export default function AppWorkspace({ app, copy }) {
         <section className="app-result-block">
           <h2>{copy.result}</h2>
           <p className="app-hint">{copy.resultHint}</p>
+          {result.replyDraft ? (
+            <section className="app-draft" aria-label={copy.draftTitle}>
+              <h3>{copy.draftTitle}</h3>
+              <p
+                className="app-draft-text"
+                dir={result.replyDraft.direction || "ltr"}
+                lang={result.replyDraft.language || undefined}
+              >
+                {result.replyDraft.text}
+              </p>
+              <p className="app-hint">{copy.draftTemplateNote}</p>
+              {result.replyDraft.requiresHumanReview ? (
+                <p className="app-draft-review" role="alert">
+                  {copy.draftHumanReview}
+                </p>
+              ) : null}
+            </section>
+          ) : null}
           <pre className="app-result">{JSON.stringify(result, null, 2)}</pre>
           <div className="app-export-actions">
             <button

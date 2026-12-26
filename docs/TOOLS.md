@@ -3,14 +3,16 @@
 Date : 2026-12-26. Périmètre : `Cashland-` (`dahka-chatbot@1.3.0`).
 
 Le hub `/outils` regroupe les outils gratuits, locaux et sans inscription :
-MARGE NETTE (`/marge`), TVA CLAIRE (`/tva`), ROAS CLAIRE (`/roas`) et
-NEXUS BUSINESS AI (`/nexus-business-ai`), qui qualifie un prospect B2B sur 100.
+MARGE NETTE (`/marge`), TVA CLAIRE (`/tva`), ROAS CLAIRE (`/roas`),
+NEXUS BUSINESS AI (`/nexus-business-ai`), qui qualifie un prospect B2B sur 100,
+et NEXUS REPAIR AI (`/nexus-repair-ai`), qui trie les pannes d'appareil par
+règles (triage, pas réparation automatique).
 
 ## Rôle du hub
 
 - Une seule page d'entrée pour la suite d'outils, indexable et liée depuis
   `/services` ainsi que depuis chaque calculateur.
-- Un `ItemList` JSON-LD décrit les quatre applications (gratuites, sans note
+- Un `ItemList` JSON-LD décrit les cinq applications (gratuites, sans note
   inventée) en plus de `WebPage` et `BreadcrumbList`.
 - Les textes FR / EN / AR / DZ vivent dans `lib/tools/copy.js` ; le registre
   `lib/tools/registry.js` est la source unique des noms, chemins et catégories.

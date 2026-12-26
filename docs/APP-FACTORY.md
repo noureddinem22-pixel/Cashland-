@@ -92,6 +92,7 @@ robots, hors E2E, hub qui n'utilise plus le registre.
 | TVA CLAIRE | `/tva` | complet | taux d'autres pays si la demande est prouvée |
 | ROAS CLAIRE | `/roas` | complet | comparaison de scénarios de budget |
 | NEXUS BUSINESS AI | `/nexus-business-ai` | complet (promu depuis DAHKA ONE) | calibrage du barème sur les signatures réelles |
+| NEXUS REPAIR AI | `/nexus-repair-ai` | complet (promu depuis DAHKA ONE, finition 2026-12-26) | déploiement production à prouver, retours ateliers |
 
 ### Applications DAHKA ONE (`/apps`)
 

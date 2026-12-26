@@ -27,6 +27,7 @@ export default function robots() {
           "/proofflow",
           "/dahka-one-universe",
           "/entreprises",
+          "/badge-dahka-score",
           "/boalem-ai",
           "/dzirigpt-infinity",
           "/aura-automation-hub",

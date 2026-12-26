@@ -14,6 +14,29 @@ import { buildBadge, getBadgeCopy } from "../../lib/commerce-guardian/badge.js";
 
 const SEVERITY_ORDER = ["critical", "major", "minor"];
 
+// Messages d'erreur CSV localisés ES/PT (le parseur renvoie un code stable ;
+// FR/EN/AR conservent le message du parseur, comportement inchangé).
+const CSV_ERRORS = {
+  es: {
+    CSV_TOO_LARGE: "Archivo demasiado grande (20 MB como máximo).",
+    CSV_EMPTY: "El archivo está vacío.",
+    CSV_NO_ROWS: "No se encontró ninguna fila de producto.",
+    CSV_TOO_MANY_ROWS: "Demasiadas filas (50 000 como máximo).",
+    CSV_MISSING_COLUMNS:
+      "Columnas no reconocidas: se espera una exportación CSV de catálogo (Shopify o hoja de cálculo) con título y SKU.",
+    CSV_NO_PRODUCTS: "Ningún producto utilizable en el archivo.",
+  },
+  pt: {
+    CSV_TOO_LARGE: "Ficheiro demasiado grande (20 MB no máximo).",
+    CSV_EMPTY: "O ficheiro está vazio.",
+    CSV_NO_ROWS: "Nenhuma linha de produto encontrada.",
+    CSV_TOO_MANY_ROWS: "Demasiadas linhas (50 000 no máximo).",
+    CSV_MISSING_COLUMNS:
+      "Colunas não reconhecidas: espera-se uma exportação CSV de catálogo (Shopify ou folha de cálculo) com título e SKU.",
+    CSV_NO_PRODUCTS: "Nenhum produto utilizável no ficheiro.",
+  },
+};
+
 export default function GuardianClient({ locale = "fr" }) {
   const copy = useMemo(() => getGuardianCopy(locale), [locale]);
   const badgeCopy = useMemo(() => getBadgeCopy(locale), [locale]);
@@ -36,7 +59,7 @@ export default function GuardianClient({ locale = "fr" }) {
     trackFunnel("csv_import_started");
     const parsed = parseCatalogueCsv(text);
     if (!parsed.ok) {
-      setError(parsed.message);
+      setError(CSV_ERRORS[locale]?.[parsed.code] || parsed.message);
       setReport(null);
       setMeta(null);
       return;
@@ -51,7 +74,11 @@ export default function GuardianClient({ locale = "fr" }) {
   }
 
   async function shareExample() {
-    const url = `${window.location.origin}${EXAMPLE_REPORT_HREF}`;
+    const exampleHref =
+        locale === "es" || locale === "pt"
+          ? `/${locale}/commerce-guardian#exemple-rapport`
+          : EXAMPLE_REPORT_HREF;
+      const url = `${window.location.origin}${exampleHref}`;
     try {
       await navigator.clipboard.writeText(url);
       setShareCopied(true);

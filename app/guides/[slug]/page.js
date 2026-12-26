@@ -6,6 +6,7 @@ import {
   getGuideArticle,
 } from "../../../lib/guides/articles.js";
 import { getGuideEnSlugForFr } from "../../../lib/guides/articles-en.js";
+import { getGuideEsSlugForFr } from "../../../lib/guides/articles-es.js";
 import { serializeJsonLd } from "../../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../../lib/site.js";
 
@@ -29,6 +30,7 @@ export async function generateMetadata({ params }) {
       languages: {
         fr: `/guides/${article.slug}`,
         en: `/en/guides/${getGuideEnSlugForFr(article.slug)}`,
+        es: `/es/guides/${getGuideEsSlugForFr(article.slug)}`,
         "x-default": `/guides/${article.slug}`,
       },
     },

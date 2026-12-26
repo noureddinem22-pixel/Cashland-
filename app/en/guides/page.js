@@ -10,7 +10,7 @@ export function generateMetadata() {
     description: GUIDES_INDEX_EN.metaDescription,
     alternates: {
       canonical: "/en/guides",
-      languages: { fr: "/guides", en: "/en/guides", "x-default": "/guides" },
+      languages: { fr: "/guides", en: "/en/guides", es: "/es/guides", "x-default": "/guides" },
     },
     robots: { index: true, follow: true },
     openGraph: {

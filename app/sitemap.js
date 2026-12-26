@@ -3,6 +3,7 @@ import { MARKETING_PAGES } from "../lib/marketing/pages.js";
 import { APP_SLUGS } from "../lib/apps/registry.js";
 import { GUIDE_SLUGS } from "../lib/guides/articles.js";
 import { GUIDE_ARTICLES_EN } from "../lib/guides/articles-en.js";
+import { GUIDE_ARTICLES_ES } from "../lib/guides/articles-es.js";
 import { getSiteUrl } from "../lib/site.js";
 
 export const dynamic = "force-dynamic";
@@ -11,7 +12,18 @@ const PUBLIC_ROUTES = Object.freeze([
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
   { path: "/services", priority: 0.8, changeFrequency: "monthly" },
-  { path: "/commerce-guardian", priority: 0.9, changeFrequency: "monthly" },
+  {
+    path: "/commerce-guardian",
+    priority: 0.9,
+    changeFrequency: "monthly",
+    alternates: {
+      languages: {
+        fr: `${getSiteUrl()}/commerce-guardian`,
+        es: `${getSiteUrl()}/es/commerce-guardian`,
+        pt: `${getSiteUrl()}/pt/commerce-guardian`,
+      },
+    },
+  },
   { path: "/guides", priority: 0.7, changeFrequency: "monthly" },
   { path: "/checklist-catalogue", priority: 0.8, changeFrequency: "monthly" },
   { path: "/partenaires", priority: 0.7, changeFrequency: "monthly" },
@@ -23,6 +35,7 @@ const PUBLIC_ROUTES = Object.freeze([
       languages: {
         fr: `${getSiteUrl()}/guides/${slug}`,
         en: `${getSiteUrl()}/en/guides/${GUIDE_ARTICLES_EN.find((a) => a.frSlug === slug)?.slug}`,
+        es: `${getSiteUrl()}/es/guides/${GUIDE_ARTICLES_ES.find((a) => a.frSlug === slug)?.slug}`,
       },
     },
   })),
@@ -35,9 +48,49 @@ const PUBLIC_ROUTES = Object.freeze([
       languages: {
         fr: `${getSiteUrl()}/guides/${article.frSlug}`,
         en: `${getSiteUrl()}/en/guides/${article.slug}`,
+        es: `${getSiteUrl()}/es/guides/${GUIDE_ARTICLES_ES.find((a) => a.frSlug === article.frSlug)?.slug}`,
       },
     },
   })),
+  { path: "/es/guides", priority: 0.7, changeFrequency: "monthly" },
+  ...GUIDE_ARTICLES_ES.map((article) => ({
+    path: `/es/guides/${article.slug}`,
+    priority: 0.7,
+    changeFrequency: "monthly",
+    alternates: {
+      languages: {
+        fr: `${getSiteUrl()}/guides/${article.frSlug}`,
+        en: `${getSiteUrl()}/en/guides/${GUIDE_ARTICLES_EN.find((a) => a.frSlug === article.frSlug)?.slug}`,
+        es: `${getSiteUrl()}/es/guides/${article.slug}`,
+      },
+    },
+  })),
+  {
+    path: "/es/commerce-guardian",
+    priority: 0.9,
+    changeFrequency: "monthly",
+    alternates: {
+      languages: {
+        fr: `${getSiteUrl()}/commerce-guardian`,
+        es: `${getSiteUrl()}/es/commerce-guardian`,
+        pt: `${getSiteUrl()}/pt/commerce-guardian`,
+      },
+    },
+  },
+  {
+    path: "/pt/commerce-guardian",
+    priority: 0.9,
+    changeFrequency: "monthly",
+    alternates: {
+      languages: {
+        fr: `${getSiteUrl()}/commerce-guardian`,
+        es: `${getSiteUrl()}/es/commerce-guardian`,
+        pt: `${getSiteUrl()}/pt/commerce-guardian`,
+      },
+    },
+  },
+  { path: "/es/precios-commerce-guardian", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/pt/precos-commerce-guardian", priority: 0.8, changeFrequency: "monthly" },
   { path: "/tarifs-commerce-guardian", priority: 0.8, changeFrequency: "monthly" },
   { path: "/reviewpulse", priority: 0.8, changeFrequency: "monthly" },
   { path: "/outils", priority: 0.9, changeFrequency: "monthly" },

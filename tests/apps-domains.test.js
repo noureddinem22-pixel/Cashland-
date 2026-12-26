@@ -105,7 +105,7 @@ test("NEXUS Business AI scores and routes a lead", () => {
     existingTool: "outil",
   });
   assert.equal(cold.tier, "C");
-  assert.equal(cold.recommendedPlan, "Pro");
+  assert.equal(cold.recommendedPlan, "Gratuit");
 });
 
 test("NEXUS Business AI matches need signals on whole words, not substrings", () => {
@@ -239,7 +239,8 @@ test("DziriGPT Infinity prepares a guarded conversation", () => {
     history,
   });
   assert.equal(result.language, "darija");
-  assert.equal(result.direction, "rtl");
+  // Latin-script Darija (Arabizi) reads left-to-right.
+  assert.equal(result.direction, "ltr");
   assert.equal(result.historyCount, 10);
   assert.equal(result.skippedHistory, 1);
   assert.equal(result.messages.length, 9);
@@ -379,7 +380,7 @@ test("DAHKA FIN-LOG computes payments, MRR, margin and runway", () => {
   assert.equal(result.arrCents, 21780);
   assert.equal(result.marginCents, -13185);
   assert.equal(result.marginPercent, -726.45);
-  assert.equal(result.runwayMonths, 20);
+  assert.equal(result.runwayMonths, 22.75); // net burn: 300000 / (15000 - 1815)
   assert.ok(result.warnings.includes("OPEN_INVOICES"));
   assert.ok(result.warnings.includes("NEGATIVE_MARGIN"));
 
@@ -413,7 +414,7 @@ test("INNOVATEPRO scores ideas into a quadrant", () => {
     confidence: 4,
     strategicFit: 5,
   });
-  assert.equal(quick.score, 84);
+  assert.equal(quick.score, 80); // rescaled 0..100 (was 84 on a 20..100 scale)
   assert.equal(quick.quadrant, "quick-win");
   assert.ok(quick.recommendation.includes("pilote"));
 
@@ -425,7 +426,7 @@ test("INNOVATEPRO scores ideas into a quadrant", () => {
     confidence: 3,
     strategicFit: 3,
   });
-  assert.equal(avoid.score, 50);
+  assert.equal(avoid.score, 37.5); // rescaled 0..100 (was 50 on a 20..100 scale)
   assert.equal(avoid.quadrant, "avoid");
   assert.throws(
     () =>

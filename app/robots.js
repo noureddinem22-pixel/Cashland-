@@ -11,6 +11,7 @@ export default function robots() {
         allow: [
           "/",
           "/services",
+          "/commerce-guardian",
           "/reviewpulse",
           "/outils",
           "/marge",

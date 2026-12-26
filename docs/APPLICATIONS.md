@@ -15,16 +15,16 @@ et aucun e-mail sortant.
 | --- | --- | --- | --- |
 | `clic-dino` | CLIC DINO | Synthèse du catalogue : nombre de produits, marques, catégories, devise, fourchette et prix moyen, produits prêts à publier, raisons de blocage | Prête ; `degraded` tant que `CLIC_DINO_FEED_URL` est absent (saisie manuelle) |
 | `nexus-business-ai` | NEXUS Business AI | Score de prospect B2B (effectif, budget, échéance, besoin, outil actuel), palier A/B/C, plan recommandé, prochaine action, risques | Prête |
-| `nexus-repair-ai` | NEXUS Repair AI | Diagnostic de panne par règles : cause probable, gravité, étapes, durée estimée, escalade, risque garantie | Prête |
-| `boalem-ai` | BOALEM AI | Détection de langue (fr, ar, darija, en), direction d'écriture, stratégie de réponse, brief canal/public, glossaire darija | Prête |
-| `dzirigpt-infinity` | DziriGPT Infinity | Nettoyage de l'historique, détection de langue, prompt système, garde-fous, fenêtre de 8 messages | Prête (prépare le prompt, ne génère pas la réponse) |
-| `aura-automation-hub` | AURA Automation Hub | Validation d'un scénario (déclencheur, étapes), détection des effets externes, approbation requise, simulation horodatée en mode sec | Prête (simulation uniquement) |
-| `dahka-os` | DAHKA OS | Agrégation de l'état des services, score de disponibilité, disponibilité moyenne, blocages | Prête (signaux fournis manuellement) |
-| `dreaming` | DREAMING | Recherche lexicale pondérée (titre ×3, tags ×2, corps ×1), extraits, classement et citations par extrait | Prête (pas d'embeddings) |
-| `dahka-fin-log` | DAHKA FIN-LOG | Total payé/ouvert/échoué, MRR, ARR, marge brute, marge %, piste de trésorerie | Prête (marge en EUR seulement) |
-| `innovatepro` | INNOVATEPRO | Score d'idée pondéré, quadrant, recommandation, prochaine étape | Prête |
-| `proofflow` | PROOFFLOW | Preuves exigées par livrable, preuves présentes/manquantes, porte pass/blocked | Prête (présence, pas validité juridique) |
-| `projectflow` | PROJECTFLOW | Ordre topologique, cycles, tâches prêtes/bloquées, dépassement WIP, prochaines actions | Prête |
+| `nexus-repair-ai` | NEXUS Repair AI | Diagnostic de panne par règles : cause probable, causes secondaires, gravité, étapes, durée estimée, escalade, risque garantie ; fumée/batterie gonflée et dégât des eaux = risque sécurité escaladé | Prête |
+| `boalem-ai` | BOALEM AI | Détection de langue (fr, ar, darija, en) et d'intention, direction selon l'écriture réelle, stratégie de réponse, brief canal/public, glossaire darija, brouillon de réponse par gabarit étiqueté `source: template` | Prête (brouillon déterministe, pas de génération modèle) |
+| `dzirigpt-infinity` | DziriGPT Infinity | Nettoyage de l'historique, détection de langue et d'écriture (direction selon le script), prompt système, garde-fous, fenêtre de 8 messages, réponse de repli gabarit étiquetée non générée par modèle | Prête (prépare le prompt, ne génère pas la réponse) |
+| `aura-automation-hub` | AURA Automation Hub | Validation d'un scénario (déclencheur, étapes), détection des effets externes, approbation requise, simulation horodatée en mode sec ; `executeAutomation` côté serveur uniquement (mode live explicite, approbation, hôtes autorisés, émetteurs injectés) | Prête (API publique en simulation ; exécution réelle non exposée) |
+| `dahka-os` | DAHKA OS | Agrégation de l'état des services, score de disponibilité, disponibilité moyenne, blocages, prochaine action ; « operational » exige un parc entièrement sain, doublons rejetés | Prête (signaux fournis manuellement) |
+| `dreaming` | DREAMING | Recherche lexicale pondérée (titre ×3, tags ×2, corps ×1), correspondance par mot entier ou préfixe, extraits, classement et citations par extrait | Prête (pas d'embeddings) |
+| `dahka-fin-log` | DAHKA FIN-LOG | Total payé/ouvert/échoué, MRR, ARR, marge brute, marge %, combustion nette, piste de trésorerie sur combustion nette (`null` si rentable), taux d'encaissement, alerte piste < 6 mois | Prête (marge et combustion nette en EUR seulement) |
+| `innovatepro` | INNOVATEPRO | Score d'idée pondéré sur une vraie échelle 0–100, quadrant, recommandation, prochaine étape ; `rankIdeas` classe un portefeuille d'idées de façon déterministe | Prête |
+| `proofflow` | PROOFFLOW | Preuves exigées par livrable, libellés FR acceptés, preuves présentes/manquantes/inconnues, complétude %, porte pass/blocked | Prête (présence, pas validité juridique) |
+| `projectflow` | PROJECTFLOW | Ordre topologique, cycles, incohérences (tâche terminée avant sa dépendance), tâches prêtes/bloquées, dépassement WIP, chemin critique du travail restant, prochaines actions ; dépendances invalides rejetées | Prête |
 
 ## Architecture
 
@@ -42,11 +42,15 @@ et aucun e-mail sortant.
 ## Garanties et limites
 
 - Aucun secret n'est requis : les modules sont locaux et déterministes.
-- AURA ne fait que simuler ; `dryRun: true`, `executed: false`.
+- AURA simule par défaut ; le handler public retourne `dryRun: true`, `executed: false`. `executeAutomation` (même module) n'est pas branché sur `/api/apps` : il exige `mode: "live"`, une approbation explicite si des effets externes existent, une liste exacte d'hôtes HTTPS autorisés et des émetteurs injectés ; les conditions sont évaluées sur le contexte fourni et tout blocage arrête la suite.
 - CLIC DINO n'utilise pas `lib/affiliate/links.js` et ne fabrique aucun lien
   tracké ; la vitrine publique reste `/produits`, gated par le flux.
-- BOALEM et DziriGPT ne génèrent pas de réponse modèle : ils produisent un brief
-  ou un prompt système. Le Worker reste le seul moteur de génération.
+- BOALEM et DziriGPT ne génèrent pas de réponse modèle : BOALEM produit un brief
+  et un brouillon déterministe par gabarit (`source: "template"`,
+  `generatedByModel: false`, relecture humaine pour remboursement/plainte/humain
+  ou langue incertaine), DziriGPT un prompt système. Le Worker reste le seul
+  moteur de génération. La direction suit l'écriture réelle : darija en
+  caractères latins = `ltr`, en caractères arabes = `rtl`.
 - FIN-LOG ne convertit aucune devise ; une facture non-EUR donne `marginCents:
   null` et l'avertissement `MARGIN_REQUIRES_EUR`.
 - Aucune donnée n'est persistée : le résultat est calculé pour la requête.

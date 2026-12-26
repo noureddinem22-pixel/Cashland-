@@ -73,7 +73,8 @@ test("a low budget and a long cycle produce risks and nurture", () => {
     existingTool: "outil",
   });
   assert.equal(result.tier, "C");
-  assert.equal(result.recommendedPlan, "Pro");
+  // Budget below the paid floor: no paid plan is recommended.
+  assert.equal(result.recommendedPlan, "Gratuit");
   assert.equal(result.nextActionCode, "NURTURE");
   assert.deepEqual(result.riskCodes, ["BUDGET_BELOW_PAID", "LONG_CYCLE"]);
   assert.deepEqual(result.questionCodes, ["BUDGET_OWNER", "DECISION_PROCESS", "MIGRATION"]);

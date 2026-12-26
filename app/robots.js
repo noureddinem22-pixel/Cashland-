@@ -15,6 +15,7 @@ export default function robots() {
           "/outils",
           "/marge",
           "/tva",
+          "/roas",
           "/mentions-legales",
           "/cgv",
           "/confidentialite",

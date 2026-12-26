@@ -311,10 +311,39 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   in the sitemap and robots, and linked from `/services` and `/marge`.
 - `docs/TVA.md` records the formulas, rounding rules, API and limits. This is not a
   compliant invoice generator nor tax advice; keep that disclaimer visible.
+## ROAS CLAIRE (`/roas`)
+
+- `lib/roas/engine.js` computes per-campaign ROAS (net and gross), break-even ROAS,
+  ROI, CPA, maximum CPA, AOV and profit from gross revenue, VAT, COGS, shipping,
+  platform, affiliate and payment fees, all in integer minor units.
+- Break-even ROAS is `net revenue / gross profit before ads`. A good ROAS can still
+  lose money: keep the disclaimer and the `BELOW_BREAKEVEN_ROAS` /
+  `NEGATIVE_PROFIT` flags. Blended metrics use the totals, never an average of
+  campaign ROAS.
+- VAT at 20% is a default, not an assumption: `vatRatePct` is editable and `0` is
+  valid. Net ROAS is the piloting metric; gross ROAS exists only to compare with ad
+  platforms.
+- `buildRoasCsv` is client-side and formula-safe like the VAT export. `/api/roas` is
+  same-origin, 64 KB capped and returns `Cache-Control: no-store`.
+- `buildRoasJsonLd` emits `WebPage`, a free `SoftwareApplication`, `FAQPage` (five
+  visible questions) and `BreadcrumbList`; no ratings or reviews. `/roas` is in the
+  sitemap, robots and the hub, and links to `/marge` and `/tva`.
+- `docs/ROAS.md` records formulas, API, flags and limits. This is not advertising or
+  accounting advice.
+
+## Building applications
+
+- `docs/APP-FACTORY.md` is the contract for a complete DAHKA application: registry,
+  pure engine, copy in FR/EN/AR/DZ, thin same-origin API, client, page with JSON-LD,
+  sitemap/robots, unit/route/page/E2E tests and a doc. Follow it before adding a tool.
 - `lib/tools/registry.js` is the single source for the free tools hub `/outils`
-  (name, path, category, copy loader). Adding a calculator means adding one registry
-  entry plus its own page, API, copy and tests; the hub, sitemap and JSON-LD follow.
-  `tests/tools.test.js` enforces unique slugs, locale parity and hub links.
+  (name, path, category, `module`, `api`, `docs`, copy loader). Adding a calculator
+  means adding one registry entry plus its own page, API, copy and tests; the hub,
+  sitemap and JSON-LD follow. `tests/tools.test.js` enforces unique slugs, locale
+  parity and hub links.
+- `npm run tools:audit` is the conformance gate: it fails when a registered tool is
+  missing its page, client, API, engine, copy, engine/page tests, doc, sitemap,
+  robots or E2E path, or when the hub stopped using the registry. Keep it green.
 
 ## Gotchas
 

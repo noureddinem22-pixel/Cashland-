@@ -15,6 +15,7 @@ import {
 import LocaleSwitcher from "../locale-switcher.js";
 import { REFERRAL_BLOCK } from "../../lib/growth/techniques.js";
 import GuardianClient from "./guardian-client.js";
+import { FunnelLink } from "../funnel-tracker.js";
 
 export const dynamic = "force-dynamic";
 
@@ -79,9 +80,9 @@ export default async function CommerceGuardianPage() {
         <h1>{copy.title}</h1>
         <p className="marketing-lead">{copy.lead}</p>
         <div className="marketing-cta-row">
-          <Link className="plan-cta" href={PILOT_HREF}>
+          <FunnelLink event="pilot_click" className="plan-cta" href={PILOT_HREF}>
             {copy.pilotCta}
-          </Link>
+          </FunnelLink>
           <Link className="plan-cta secondary" href={EXAMPLE_REPORT_HREF}>
             {copy.exampleTitle}
           </Link>
@@ -140,9 +141,9 @@ export default async function CommerceGuardianPage() {
           </ul>
           <p className="muted">{copy.howScore}</p>
           <div className="marketing-cta-row">
-            <Link className="plan-cta" href={PILOT_HREF}>
+            <FunnelLink event="pilot_click" className="plan-cta" href={PILOT_HREF}>
               {copy.pilotCta}
-            </Link>
+            </FunnelLink>
           </div>
         </section>
 
@@ -156,9 +157,9 @@ export default async function CommerceGuardianPage() {
           <h3>{copy.offerLimitsTitle}</h3>
           <p className="muted">{copy.offerLimits}</p>
           <div className="marketing-cta-row">
-            <Link className="plan-cta" href={PILOT_HREF}>
+            <FunnelLink event="pilot_click" className="plan-cta" href={PILOT_HREF}>
               {copy.pilotCta}
-            </Link>
+            </FunnelLink>
           </div>
         </section>
 
@@ -173,12 +174,12 @@ export default async function CommerceGuardianPage() {
             <h2 id="guardian-referral">{REFERRAL_BLOCK.title}</h2>
             <p>{REFERRAL_BLOCK.body}</p>
             <div className="marketing-cta-row">
-              <Link className="plan-cta secondary" href="/checklist-catalogue">
+              <FunnelLink event="checklist_click" className="plan-cta secondary" href="/checklist-catalogue">
                 {REFERRAL_BLOCK.ctaChecklist}
-              </Link>
-              <Link className="plan-cta secondary" href="/partenaires">
+              </FunnelLink>
+              <FunnelLink event="partenaires_click" className="plan-cta secondary" href="/partenaires">
                 {REFERRAL_BLOCK.ctaPartners}
-              </Link>
+              </FunnelLink>
             </div>
           </section>
         ) : null}
@@ -187,9 +188,9 @@ export default async function CommerceGuardianPage() {
           <h2 id="guardian-contact">{copy.contactTitle}</h2>
           <p>{copy.contactDetail}</p>
           <div className="marketing-cta-row">
-            <Link className="plan-cta" href={PILOT_HREF}>
+            <FunnelLink event="pilot_click" className="plan-cta" href={PILOT_HREF}>
               {copy.contactCta}
-            </Link>
+            </FunnelLink>
           </div>
         </section>
       </article>

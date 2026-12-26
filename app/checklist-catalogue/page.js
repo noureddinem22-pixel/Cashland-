@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CHECKLIST_PAGE, checklistItems } from "../../lib/growth/techniques.js";
 import { EXAMPLE_REPORT_HREF } from "../../lib/commerce-guardian/example.js";
+import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
 
 export const dynamic = "force-static";
 
@@ -32,6 +33,7 @@ export default function ChecklistCataloguePage() {
   const items = checklistItems("fr");
   return (
     <main className="shell marketing" lang="fr">
+      <FunnelTracker event="checklist_view" />
       <header className="top">
         <Link className="brand" href="/">
           DAHKA IA
@@ -53,9 +55,9 @@ export default function ChecklistCataloguePage() {
           <Link className="plan-cta" href="/commerce-guardian">
             {CHECKLIST_PAGE.ctaTest}
           </Link>
-          <a className="plan-cta secondary" href="/checklist-catalogue/telecharger" download>
+          <FunnelLink event="checklist_download" className="plan-cta secondary" href="/checklist-catalogue/telecharger" download>
             {CHECKLIST_PAGE.ctaDownload}
-          </a>
+          </FunnelLink>
           <Link className="plan-cta secondary" href={EXAMPLE_REPORT_HREF}>
             {CHECKLIST_PAGE.ctaExample}
           </Link>

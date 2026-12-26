@@ -25,6 +25,7 @@ import { getSiteUrl } from "../../lib/site.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import MarketingTracker from "../marketing-tracker.js";
 import ServiceLeadForm from "./lead-form.js";
+import FunnelTracker from "../funnel-tracker.js";
 
 export const dynamic = "force-dynamic";
 
@@ -279,6 +280,7 @@ export default async function ServicesPage({ searchParams }) {
       lang={locale === "dz" ? "ar-DZ" : locale}
       dir={getLocaleDirection(locale)}
     >
+      <FunnelTracker event="services_view" />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(servicesJsonLd) }}

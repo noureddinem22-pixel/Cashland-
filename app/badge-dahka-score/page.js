@@ -97,11 +97,13 @@ export default async function BadgeDahkaScorePage() {
         <section className="mn-panel" aria-labelledby="badge-example">
           <h2 id="badge-example">{copy.exampleTitle}</h2>
           {exampleBadge.ok ? (
-            <div
+            // eslint-disable-next-line @next/next/no-img-element -- SVG data-URI généré localement, aucune ressource externe.
+            <img
               dir="ltr"
-              // SVG généré par buildBadge : toutes les valeurs sont échappées,
-              // aucune ressource externe, aucun script.
-              dangerouslySetInnerHTML={{ __html: exampleBadge.html }}
+              src={exampleBadge.imgSrc}
+              alt={exampleBadge.altText}
+              width={320}
+              height={96}
             />
           ) : null}
           <p className="muted">{copy.exampleNote}</p>

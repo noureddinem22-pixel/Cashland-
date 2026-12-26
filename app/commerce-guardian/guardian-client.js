@@ -242,11 +242,8 @@ function BadgePanel({ report, locale, badgeCopy, copied, onCopied, download }) {
   return (
     <div>
       <p className="muted">{badgeCopy.generateLead}</p>
-      <div
-        dir="ltr"
-        // SVG généré par buildBadge : valeurs échappées, aucune ressource externe.
-        dangerouslySetInnerHTML={{ __html: badge.html }}
-      />
+      {/* eslint-disable-next-line @next/next/no-img-element -- SVG data-URI généré dans le navigateur. */}
+      <img dir="ltr" src={badge.imgSrc} alt={badge.altText} width={320} height={96} />
       <label htmlFor="guardian-badge-code">{badgeCopy.copyCode}</label>
       <textarea
         id="guardian-badge-code"

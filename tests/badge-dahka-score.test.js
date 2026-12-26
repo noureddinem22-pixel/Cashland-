@@ -107,6 +107,8 @@ test("badge page, sitemap, robots and funnel events are wired", () => {
   assert.match(client, /buildBadge/);
   assert.match(client, /isSample/);
   assert.match(client, /badge_copied/);
+  assert.doesNotMatch(client, /dangerouslySetInnerHTML/);
+  assert.doesNotMatch(page, /dangerouslySetInnerHTML/);
 
   const urls = sitemap().map((entry) => entry.url);
   assert.ok(urls.some((url) => url.endsWith("/badge-dahka-score")));

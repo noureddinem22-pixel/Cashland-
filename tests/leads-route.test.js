@@ -1,7 +1,7 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { POST } from "../app/api/leads/route.js";
-import { normalizeLead } from "../lib/leads.js";
+import { getLeadsConfig, normalizeLead } from "../lib/leads.js";
 
 const originalFetch = globalThis.fetch;
 const ENV_KEYS = ["LEADS_WEBHOOK_URL", "LEADS_WEBHOOK_TOKEN"];
@@ -33,6 +33,24 @@ function validLead(overrides = {}) {
     ...overrides,
   };
 }
+
+test("lead webhook URL allows HTTPS and loopback HTTP only", () => {
+  const https = getLeadsConfig({ LEADS_WEBHOOK_URL: "https://hooks.test/leads" });
+  assert.equal(https.webhookConfigured, true);
+
+  const local = getLeadsConfig({ LEADS_WEBHOOK_URL: "http://localhost:3000/leads" });
+  assert.equal(local.webhookConfigured, true);
+
+  for (const unsafeUrl of [
+    "ftp://localhost/leads",
+    "file://localhost/leads",
+    "http://hooks.test/leads",
+  ]) {
+    const config = getLeadsConfig({ LEADS_WEBHOOK_URL: unsafeUrl });
+    assert.equal(config.webhookConfigured, false, unsafeUrl);
+    assert.equal(config.url, "", unsafeUrl);
+  }
+});
 
 test("normalizeLead trims, lowercases and validates required fields", () => {
   const result = normalizeLead(validLead());

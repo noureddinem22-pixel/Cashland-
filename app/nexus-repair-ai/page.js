@@ -100,7 +100,7 @@ export default async function NexusRepairPage() {
           <h2 id="rp-offer-title">{copy.offerTitle}</h2>
           <p>{copy.offer}</p>
           <div className="marketing-cta-row">
-            <FunnelLink event="repair_quote_click" className="plan-cta" href="/services#devis">
+            <FunnelLink event="repair_quote_click" className="plan-cta" href="/services?offer=diagnostic#devis">
               {getCashApps(locale).quoteCta}
             </FunnelLink>
           </div>

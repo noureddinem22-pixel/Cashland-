@@ -17,8 +17,6 @@ jobs:
   retry:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    env:
-      DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
     steps:
       - name: Read latest Vercel status
         id: vercel
@@ -34,14 +32,16 @@ jobs:
           echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "description=$description" >> "$GITHUB_OUTPUT"
           echo "Vercel: $state — $description"
-      - name: Trigger Vercel deploy hook
-        if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited') && env.DEPLOY_HOOK != ''
-        run: curl --fail --silent --show-error -X POST "$DEPLOY_HOOK"
-      - name: Explain missing deploy hook
-        if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited') && env.DEPLOY_HOOK == ''
+      - name: Trigger Vercel deploy hook when rate limited
+        if: steps.vercel.outputs.state == 'failure' && contains(steps.vercel.outputs.description, 'rate limited')
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
         run: |
-          echo "::warning::VERCEL_DEPLOY_HOOK_URL is not configured. No deployment was triggered and no empty commit was pushed."
-          echo "Add the secret or wait for the Vercel rate limit to clear, then run this workflow manually."
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::warning::VERCEL_DEPLOY_HOOK_URL is not configured. No deployment was triggered."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 30 -X POST "$DEPLOY_HOOK"
       - name: Report no retry needed
         if: steps.vercel.outputs.state != 'failure' || !contains(steps.vercel.outputs.description, 'rate limited')
         run: echo "No Vercel rate-limit retry needed (state=${{ steps.vercel.outputs.state }})."

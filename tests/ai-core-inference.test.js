@@ -72,6 +72,16 @@ test("rejects invalid JSON and invalid messages", async () => {
   assert.equal((await badMessages.json()).code, "INVALID_MESSAGES");
 });
 
+test("rejects inference request bodies larger than the configured limit", async () => {
+  const oversized = req({ messages: [{ role: "user", content: "x".repeat(66 * 1024) }] });
+  const response = await handleInference(oversized, {
+    env: baseEnv,
+    fetchImpl: async () => upstreamJson({ reply: "must not be called" }),
+  });
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).code, "PAYLOAD_TOO_LARGE");
+});
+
 test("preview fails closed without a dedicated worker", async () => {
   const response = await handleInference(req(messages), {
     env: { ...baseEnv, DAHKA_AI_WORKER_URL: undefined },

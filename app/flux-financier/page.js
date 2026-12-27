@@ -202,6 +202,10 @@ export default async function FluxFinancierPage({ forcedLocale } = {}) {
           Système revenus
         </Link>
         {" · "}
+        <Link className="foot-link" href="/revenus-international">
+          Revenus internationaux
+        </Link>
+        {" · "}
         <Link className="foot-link" href="/dahka-fin-log">
           DAHKA FIN-LOG
         </Link>

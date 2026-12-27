@@ -65,8 +65,8 @@ test("structure: copies 5 langues complètes et honnêtes", () => {
   assert.equal(getStructureCopy("xx"), STRUCTURE_COPY.fr);
 });
 
-test("structure: funnel agrégé porté à 189 événements", () => {
-  assert.equal(FUNNEL_EVENTS.size, 189);
+test("structure: funnel agrégé porté à 196 événements", () => {
+  assert.equal(FUNNEL_EVENTS.size, 196);
   for (const event of [
     "structure_view", "structure_quote_click", "structure_test_click",
     "structure_tower_click", "structure_schema_click",

@@ -145,6 +145,10 @@ export default async function GenererFondsPage() {
           Partenaires
         </Link>
         {" · "}
+        <Link className="foot-link" href="/flux-financier">
+          Flux financier
+        </Link>
+        {" · "}
         <Link className="foot-link" href="/systeme-revenus">
           Système revenus
         </Link>

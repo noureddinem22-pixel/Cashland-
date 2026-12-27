@@ -21,10 +21,31 @@ export default async function Page() {
           {snapshot.apps.map((app) => (
             <li key={app.id}>
               <strong>{app.name}</strong> · {copy.status[app.status]} · {app.proven}/14 ({app.readinessPercent} %){" "}
-              {copy.proven} · {copy.next[app.next]}
+              {copy.proven} · {copy.next[app.next]} · {copy.owner[app.nextOwner]}
             </li>
           ))}
         </ul>
+      </section>
+      <section className="mn-panel" aria-labelledby="ct-organisation">
+        <h2 id="ct-organisation">{copy.organisation}</h2>
+        <ul>
+          {snapshot.organization.map((branch) => (
+            <li key={branch.branch}>
+              <strong>{copy.branch[branch.branch]}</strong> · {branch.applications} · {branch.provenCriteria}/
+              {branch.totalCriteria} ({branch.readinessPercent} %) {copy.proven}
+            </li>
+          ))}
+        </ul>
+        <ol>
+          {snapshot.repairQueue.map((id) => {
+            const app = snapshot.apps.find((candidate) => candidate.id === id);
+            return (
+              <li key={id}>
+                <strong>{app.name}</strong> · {copy.next[app.next]} · {copy.owner[app.nextOwner]}
+              </li>
+            );
+          })}
+        </ol>
       </section>
     </UniverseAppPage>
   );

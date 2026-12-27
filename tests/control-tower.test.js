@@ -17,7 +17,7 @@ test("control tower engine refuses an incoherent snapshot", () => {
   const bad = {
     date: "2026-12-27",
     provenRevenueEur: 0,
-    apps: [{ id: "x", name: "X", status: "EN COURS", proven: 14, absent: 1, toVerify: 0, next: "verify" }],
+    apps: [{ id: "x", name: "X", status: "EN COURS", proven: 14, absent: 1, toVerify: 0, next: "verify", branch: "nexus" }],
   };
   assert.throws(() => summarizeControlTower(bad), /checklist sum/);
   const dup = { ...bad, apps: [bad.apps[0], { ...bad.apps[0], proven: 13, absent: 1 }] };
@@ -56,4 +56,30 @@ test("readiness and commercial priority are deterministic, never finished", () =
   assert.equal(clic.readinessPercent, 0);
   assert.equal(clic.commercialPriority, 6);
   for (const app of s.apps) assert.ok(app.readinessPercent < 100, app.id);
+});
+
+test("total organisation groups every app in exactly one branch", () => {
+  const s = summarizeControlTower();
+  assert.equal(s.organization.length, 5);
+  const ids = s.organization.flatMap((b) => b.appIds);
+  assert.equal(ids.length, 14);
+  assert.equal(new Set(ids).size, 14);
+  const proven = s.organization.reduce((sum, b) => sum + b.provenCriteria, 0);
+  assert.equal(proven, 102);
+  const business = s.organization.find((b) => b.branch === "business");
+  assert.equal(business.applications, 6);
+  assert.equal(business.blocked, 1);
+  for (const app of s.apps) assert.ok(app.nextOwner, app.id);
+});
+
+test("repair queue is deterministic: commercial priority, blocked last", () => {
+  const s = summarizeControlTower();
+  assert.equal(s.repairQueue.length, 14);
+  assert.equal(s.repairQueue[s.repairQueue.length - 1], "clic-dino");
+  const first = s.apps.find((a) => a.id === s.repairQueue[0]);
+  assert.equal(first.commercialPriority, 1);
+  const clic = s.apps.find((a) => a.id === "clic-dino");
+  assert.equal(clic.nextOwner, "owner");
+  const cg = s.apps.find((a) => a.id === "commerce-guardian");
+  assert.equal(cg.nextOwner, "market");
 });

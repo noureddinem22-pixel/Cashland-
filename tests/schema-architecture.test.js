@@ -119,5 +119,5 @@ test("funnel events for the schema page are allowlisted", () => {
   ]) {
     assert.ok(FUNNEL_EVENTS.has(event), event);
   }
-  assert.equal(FUNNEL_EVENTS.size, 245);
+  assert.equal(FUNNEL_EVENTS.size, 252);
 });

@@ -26,6 +26,22 @@ export default async function Page() {
           ))}
         </ul>
       </section>
+      <section className="mn-panel" aria-labelledby="ct-functional">
+        <h2 id="ct-functional">{copy.functional}</h2>
+        <p>{copy.functionalNote}</p>
+        <ul>
+          {snapshot.apps.map((app) => (
+            <li key={app.id}>
+              <strong>{app.name}</strong> ·{" "}
+              {app.functionalTest.runnable ? (
+                <a href={app.functionalTest.path}>{app.functionalTest.path}</a>
+              ) : (
+                copy.status[app.status]
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="mn-panel" aria-labelledby="ct-organisation">
         <h2 id="ct-organisation">{copy.organisation}</h2>
         <ul>

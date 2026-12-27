@@ -17,7 +17,7 @@ test("control tower engine refuses an incoherent snapshot", () => {
   const bad = {
     date: "2026-12-27",
     provenRevenueEur: 0,
-    apps: [{ id: "x", name: "X", status: "EN COURS", proven: 14, absent: 1, toVerify: 0, next: "verify", branch: "nexus" }],
+    apps: [{ id: "x", name: "X", status: "EN COURS", proven: 14, absent: 1, toVerify: 0, next: "verify", branch: "nexus", path: "/x" }],
   };
   assert.throws(() => summarizeControlTower(bad), /checklist sum/);
   const dup = { ...bad, apps: [bad.apps[0], { ...bad.apps[0], proven: 13, absent: 1 }] };
@@ -82,4 +82,18 @@ test("repair queue is deterministic: commercial priority, blocked last", () => {
   assert.equal(clic.nextOwner, "owner");
   const cg = s.apps.find((a) => a.id === "commerce-guardian");
   assert.equal(cg.nextOwner, "market");
+});
+
+test("functional test plan covers every app, blocked has no route", () => {
+  const s = summarizeControlTower();
+  assert.deepEqual(s.functionalTests, { total: 15, runnable: 14, blocked: 1 });
+  const paths = s.apps.filter((a) => a.functionalTest.runnable).map((a) => a.functionalTest.path);
+  assert.equal(new Set(paths).size, 14);
+  for (const app of s.apps) {
+    if (app.functionalTest.runnable) assert.equal(app.functionalTest.expectedHttpStatus, 200, app.id);
+  }
+  const clic = s.apps.find((a) => a.id === "clic-dino");
+  assert.equal(clic.functionalTest.runnable, false);
+  assert.equal(clic.functionalTest.path, null);
+  for (const locale of ["fr", "en", "ar"]) assert.ok(controlTowerCopy(locale).functional.length > 0);
 });

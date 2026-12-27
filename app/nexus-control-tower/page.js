@@ -20,7 +20,7 @@ export default async function Page() {
         <ul>
           {snapshot.apps.map((app) => (
             <li key={app.id}>
-              <strong>{app.name}</strong> · {copy.status[app.status]} · {app.proven}/14{" "}
+              <strong>{app.name}</strong> · {copy.status[app.status]} · {app.proven}/14 ({app.readinessPercent} %){" "}
               {copy.proven} · {copy.next[app.next]}
             </li>
           ))}

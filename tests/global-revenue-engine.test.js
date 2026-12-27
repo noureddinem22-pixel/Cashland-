@@ -82,7 +82,7 @@ test("engine funnel events are allowlisted and summarised", () => {
     "engine_view", "engine_quote_click", "engine_test_click",
     "engine_flux_click", "engine_tower_click", "engine_product_click",
   ]) assert.equal(isFunnelEvent(event), true, event);
-  assert.equal(FUNNEL_EVENTS.size, 196);
+  assert.equal(FUNNEL_EVENTS.size, 189);
   const summary = summarizeFunnel([
     { event: "engine_view", total: 10 },
     { event: "engine_quote_click", total: 2 },

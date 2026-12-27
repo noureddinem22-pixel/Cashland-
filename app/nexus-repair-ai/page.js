@@ -21,14 +21,22 @@ import { getCashApps } from "../../lib/cash-apps.js";
 
 export const dynamic = "force-dynamic";
 
-async function currentLocale() {
+const REPAIR_PATHS = {
+  fr: "/nexus-repair-ai",
+  es: "/es/nexus-repair-ai",
+  pt: "/pt/nexus-repair-ai",
+};
+
+async function currentLocale(forcedLocale) {
+  if (forcedLocale) return forcedLocale;
   const store = await cookies();
   return normalizeLocale(store.get(LOCALE_COOKIE)?.value);
 }
 
-export async function generateMetadata() {
-  const locale = await currentLocale();
+export async function generateMetadata({ forcedLocale } = {}) {
+  const locale = await currentLocale(forcedLocale);
   const copy = getRepairCopy(locale);
+  const canonical = REPAIR_PATHS[locale] || REPAIR_PATHS.fr;
   const ogLocale =
     locale === "en"
       ? "en_US"
@@ -36,16 +44,28 @@ export async function generateMetadata() {
         ? "ar_SA"
         : locale === "dz"
           ? "ar_DZ"
-          : "fr_FR";
+          : locale === "es"
+            ? "es_ES"
+            : locale === "pt"
+              ? "pt_PT"
+              : "fr_FR";
   return {
     title: copy.metaTitle,
     description: copy.metaDescription,
-    alternates: { canonical: "/nexus-repair-ai" },
+    alternates: {
+      canonical,
+      languages: {
+        fr: REPAIR_PATHS.fr,
+        es: REPAIR_PATHS.es,
+        pt: REPAIR_PATHS.pt,
+        "x-default": REPAIR_PATHS.fr,
+      },
+    },
     robots: { index: true, follow: true },
     openGraph: {
       title: copy.metaTitle,
       description: copy.metaDescription,
-      url: "/nexus-repair-ai",
+      url: canonical,
       siteName: "DAHKA IA",
       locale: ogLocale,
       type: "website",
@@ -58,8 +78,8 @@ export async function generateMetadata() {
   };
 }
 
-export default async function NexusRepairPage() {
-  const locale = await currentLocale();
+export default async function NexusRepairPage({ forcedLocale } = {}) {
+  const locale = await currentLocale(forcedLocale);
   const messages = getMessages(locale);
   const copy = getRepairCopy(locale);
   const jsonLd = buildRepairJsonLd({ siteUrl: getSiteUrl(), locale });
@@ -95,6 +115,11 @@ export default async function NexusRepairPage() {
         <p className="marketing-lead">{copy.lead}</p>
 
         <RepairClient locale={locale} />
+
+        <section className="vt-faq" aria-labelledby="rp-b2b-title">
+          <h2 id="rp-b2b-title">{copy.b2bTitle}</h2>
+          <p>{copy.b2b}</p>
+        </section>
 
         <section className="vt-faq" aria-labelledby="rp-offer-title">
           <h2 id="rp-offer-title">{copy.offerTitle}</h2>

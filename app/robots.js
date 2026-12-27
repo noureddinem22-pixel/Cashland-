@@ -29,6 +29,8 @@ export default function robots() {
           "/roas",
           "/nexus-business-ai",
           "/nexus-repair-ai",
+          "/es/nexus-repair-ai",
+          "/pt/nexus-repair-ai",
           "/proofflow",
           "/dahka-one-universe",
           "/entreprises",

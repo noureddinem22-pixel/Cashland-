@@ -17,9 +17,9 @@ afterEach(() => {
   else process.env.SITE_URL = ORIGINAL_SITE_URL;
 });
 
-test("FR, EN, AR and DZ copy share the same structure", () => {
+test("FR, EN, AR, DZ, ES and PT copy share the same structure", () => {
   const reference = JSON.stringify(shape(REPAIR_COPY.fr));
-  for (const locale of ["en", "ar", "dz"]) {
+  for (const locale of ["en", "ar", "dz", "es", "pt"]) {
     assert.equal(JSON.stringify(shape(REPAIR_COPY[locale])), reference, locale);
   }
   assert.equal(getRepairCopy("xx"), REPAIR_COPY.fr);
@@ -80,6 +80,10 @@ test("REPAIR is allowed in robots, in the sitemap and in the tools hub", () => {
   assert.ok(repair, "sitemap entry");
   assert.equal(repair.priority, 0.8);
   assert.ok(robots().rules[0].allow.includes("/nexus-repair-ai"));
+  for (const path of ["/es/nexus-repair-ai", "/pt/nexus-repair-ai"]) {
+    assert.ok(entries.some((entry) => entry.url.endsWith(path)), path);
+    assert.ok(robots().rules[0].allow.includes(path), path);
+  }
 
   const tools = listTools("fr");
   const repairTool = tools.find((tool) => tool.slug === "nexus-repair-ai");
@@ -96,7 +100,10 @@ test("the page and client keep the local, no-upload triage contract", () => {
   const page = readFileSync("app/nexus-repair-ai/page.js", "utf8");
   const client = readFileSync("app/nexus-repair-ai/repair-client.js", "utf8");
   assert.match(page, /robots:\s*\{\s*index:\s*true/);
-  assert.match(page, /canonical:\s*"\/nexus-repair-ai"/);
+  assert.match(page, /fr: "\/nexus-repair-ai"/);
+  assert.match(page, /es: "\/es\/nexus-repair-ai"/);
+  assert.match(page, /pt: "\/pt\/nexus-repair-ai"/);
+  assert.match(page, /copy\.b2b/);
   assert.match(page, /<RepairClient locale=\{locale\}/);
   assert.match(page, /buildRepairJsonLd/);
   assert.match(page, /copy\.offer/);
@@ -107,6 +114,9 @@ test("the page and client keep the local, no-upload triage contract", () => {
   assert.match(client, /aria-invalid/);
   assert.match(client, /aria-live/);
   assert.match(client, /rp-safety/);
+  assert.match(client, /rp-summary/);
+  assert.match(client, /technicianSummary/);
+  assert.match(client, /locale,/);
   assert.doesNotMatch(client, /dangerouslySetInnerHTML/);
 });
 

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { jsonError, jsonOk, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 import { diagnose } from "../../../lib/repair/engine.js";
+import { REPAIR_LOCALES } from "../../../lib/apps/nexus-repair.js";
 import { AppInputError } from "../../../lib/apps/validation.js";
 import {
   REPAIR_DEFAULTS,
@@ -23,6 +24,7 @@ export async function GET() {
     devices: REPAIR_DEVICES,
     priorRepairs: REPAIR_PRIOR_REPAIRS,
     urgencies: REPAIR_URGENCIES,
+    locales: REPAIR_LOCALES,
     defaults: REPAIR_DEFAULTS,
   });
 }

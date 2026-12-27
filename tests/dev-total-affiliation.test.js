@@ -100,5 +100,5 @@ test("funnel events are allowlisted", () => {
   ]) {
     assert.equal(isFunnelEvent(event), true);
   }
-  assert.equal(FUNNEL_EVENTS.size, 231);
+  assert.equal(FUNNEL_EVENTS.size, 238);
 });

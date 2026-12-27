@@ -145,6 +145,10 @@ export default async function AffiliationPage() {
         <Link className="foot-link" href="/services">
           {copy.backServices}
         </Link>
+              {" · "}
+        <Link className="foot-link" href="/systeme-revenus">
+          Système revenus
+        </Link>
       </footer>
     </main>
   );

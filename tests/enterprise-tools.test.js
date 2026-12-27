@@ -31,7 +31,7 @@ test("enterprise portal: 6 needs, FR/EN/AR parity, honest statuses", () => {
 });
 
 test("enterprise APIs: only real routes, same-origin, no secret", () => {
-  assert.equal(ENTERPRISE_APIS.length, 8);
+  assert.equal(ENTERPRISE_APIS.length, 9);
   for (const api of ENTERPRISE_APIS) {
     const route = `app${api.path}/route.js`;
     assert.equal(existsSync(new URL(`../${route}`, import.meta.url)), true, route);

@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { summarizeControlTower } from "../lib/control-tower/engine.js";
+import { controlTowerCopy } from "../lib/control-tower/snapshot.js";
+import { GET } from "../app/api/control-tower/route.js";
+
+test("control tower snapshot recalculates the proven registry totals", () => {
+  const s = summarizeControlTower();
+  assert.equal(s.date, "2026-12-27");
+  assert.equal(s.applications, 14);
+  assert.deepEqual(s.byStatus, { "EN PRODUCTION": 1, "EN COURS": 12, "BLOQUÉ": 1 });
+  assert.deepEqual(s.criteria, { proven: 97, absent: 32, toVerify: 67, total: 196 });
+  assert.equal(s.provenRevenueEur, 0);
+});
+
+test("control tower engine refuses an incoherent snapshot", () => {
+  const bad = {
+    date: "2026-12-27",
+    provenRevenueEur: 0,
+    apps: [{ id: "x", name: "X", status: "EN COURS", proven: 14, absent: 1, toVerify: 0, next: "verify" }],
+  };
+  assert.throws(() => summarizeControlTower(bad), /checklist sum/);
+  const dup = { ...bad, apps: [bad.apps[0], { ...bad.apps[0], proven: 13, absent: 1 }] };
+  assert.throws(() => summarizeControlTower(dup), /duplicate|checklist/);
+});
+
+test("control tower copy exists in fr, en and ar with honest limits", () => {
+  for (const locale of ["fr", "en", "ar", "dz"]) {
+    const copy = controlTowerCopy(locale);
+    assert.ok(copy.title.length > 0);
+    assert.ok(copy.lead.includes("196"));
+    assert.ok(copy.next.blocked.length > 0);
+  }
+});
+
+test("GET /api/control-tower serves the dated snapshot without secrets", async () => {
+  const res = await GET();
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get("cache-control"), "no-store");
+  const body = await res.json();
+  assert.equal(body.snapshot.applications, 14);
+  assert.equal(body.snapshot.criteria.proven, 97);
+  assert.equal(body.snapshot.provenRevenueEur, 0);
+  assert.ok(!JSON.stringify(body).match(/secret|token|password/i));
+});

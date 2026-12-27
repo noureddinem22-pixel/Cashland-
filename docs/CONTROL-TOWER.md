@@ -1,6 +1,21 @@
 # NEXUS CONTROL TOWER
 
-Date : 2026-12-26. Registre NEXUS : statut EN COURS.
+Date : 2026-12-27. Registre NEXUS : statut EN COURS.
+
+## Lot finalisation du 27/12/2026
+
+Moteur dédié `lib/control-tower/` : instantané daté du registre
+(`snapshot.js`, 14 applications, statuts et compteurs de checklist) et
+recalcul déterministe (`engine.js`) qui refuse tout instantané incohérent
+(somme différente de 14 critères, doublon, statut inconnu). Totaux
+verrouillés par `tests/control-tower.test.js` : 1 EN PRODUCTION,
+12 EN COURS, 1 BLOQUÉ, 97 prouvés / 32 absents / 67 à vérifier sur 196,
+revenus prouvés 0,00 €. La page `/nexus-control-tower` affiche le registre
+complet FR/EN/AR et `GET /api/control-tower` sert le même instantané en
+lecture seule (`Cache-Control: no-store`, aucune donnée personnelle).
+Limite inchangée : instantané daté à resynchroniser après chaque mise à
+jour du registre, pas de données en direct ; monitoring, base de données,
+authentification, sauvegarde propre et commercial restent à vérifier.
 
 ## Ce que c'est, et ce que ce n'est pas
 

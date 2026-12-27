@@ -117,5 +117,5 @@ test("funnel events registered, aggregate only", () => {
   ]) {
     assert.ok(FUNNEL_EVENTS.has(event), event);
   }
-  assert.equal(FUNNEL_EVENTS.size, 210);
+  assert.equal(FUNNEL_EVENTS.size, 217);
 });

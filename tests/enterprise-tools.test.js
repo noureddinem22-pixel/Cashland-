@@ -17,7 +17,7 @@ test("enterprise portal: 6 needs, FR/EN/AR parity, honest statuses", () => {
     assert.equal(categories.length, 6, locale);
     assert.ok(ui.title.length > 0 && ui.limits.length > 0, locale);
     const hrefs = categories.flatMap((c) => c.tools.map((t) => t.href));
-    assert.equal(hrefs.length, 17, locale);
+    assert.equal(hrefs.length, 18, locale);
     for (const href of hrefs) assert.match(href, /^\//);
     for (const category of categories) {
       for (const tool of category.tools) {

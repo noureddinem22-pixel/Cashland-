@@ -1,0 +1,208 @@
+import Link from "next/link";
+import { cookies } from "next/headers";
+import {
+  LOCALE_COOKIE,
+  getLocaleDirection,
+  normalizeLocale,
+} from "../../lib/i18n/locales.js";
+import { getMessages } from "../../lib/i18n/messages.js";
+import {
+  FINISHING_QUEUE,
+  FINITION_ES_PATH,
+  FINITION_PATH,
+  FINITION_PT_PATH,
+  getFinitionCopy,
+  summarizeFinition,
+} from "../../lib/finition-genie.js";
+import LocaleSwitcher from "../locale-switcher.js";
+import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+
+export const dynamic = "force-dynamic";
+
+async function currentLocale(forcedLocale) {
+  if (forcedLocale) return forcedLocale;
+  const store = await cookies();
+  return normalizeLocale(store.get(LOCALE_COOKIE)?.value);
+}
+
+export async function generateMetadata({ forcedLocale } = {}) {
+  const locale = await currentLocale(forcedLocale);
+  const copy = getFinitionCopy(locale);
+  const canonical =
+    locale === "es"
+      ? FINITION_ES_PATH
+      : locale === "pt"
+        ? FINITION_PT_PATH
+        : FINITION_PATH;
+  const ogLocale =
+    locale === "en"
+      ? "en_US"
+      : locale === "ar" || locale === "dz"
+        ? "ar_DZ"
+        : locale === "es"
+          ? "es_ES"
+          : locale === "pt"
+            ? "pt_PT"
+            : "fr_FR";
+  return {
+    title: copy.metaTitle,
+    description: copy.metaDescription,
+    alternates: {
+      canonical,
+      languages: {
+        fr: FINITION_PATH,
+        es: FINITION_ES_PATH,
+        pt: FINITION_PT_PATH,
+        "x-default": FINITION_PATH,
+      },
+    },
+    robots: { index: true, follow: true },
+    openGraph: {
+      title: copy.metaTitle,
+      description: copy.metaDescription,
+      url: canonical,
+      siteName: "DAHKA IA",
+      locale: ogLocale,
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: copy.metaTitle,
+      description: copy.metaDescription,
+    },
+  };
+}
+
+export default async function FinitionPage({ forcedLocale } = {}) {
+  const locale = await currentLocale(forcedLocale);
+  const messages = getMessages(locale === "es" || locale === "pt" ? "fr" : locale);
+  const copy = getFinitionCopy(locale);
+  const summary = summarizeFinition();
+
+  return (
+    <main
+      id="contenu"
+      tabIndex={-1}
+      className="shell marketing"
+      lang={locale === "dz" ? "ar-DZ" : locale}
+      dir={getLocaleDirection(locale)}
+    >
+      <header className="top">
+        <Link className="brand" href="/">
+          {messages.brand}
+        </Link>
+        <div className="top-actions">
+          <LocaleSwitcher />
+          <Link className="plan-cta secondary" href="/commerce-guardian">
+            Commerce Guardian
+          </Link>
+        </div>
+      </header>
+
+      <FunnelTracker event="finition_view" />
+
+      <article className="marketing-body">
+        <p className="eyebrow">{copy.eyebrow}</p>
+        <h1>{copy.title}</h1>
+        <p className="marketing-lead">{copy.lead}</p>
+        <div className="marketing-cta-row">
+          <FunnelLink
+            event="finition_quote_click"
+            className="plan-cta"
+            href="/services?offer=commerce-guardian#devis"
+          >
+            {copy.ctaQuote}
+          </FunnelLink>
+          <FunnelLink
+            event="finition_test_click"
+            className="plan-cta secondary"
+            href="/commerce-guardian#exemple-rapport"
+          >
+            {copy.ctaTest}
+          </FunnelLink>
+          <FunnelLink
+            event="finition_tower_click"
+            className="plan-cta secondary"
+            href="/nexus-control-tower"
+          >
+            {copy.ctaTower}
+          </FunnelLink>
+          <FunnelLink
+            event="finition_universe_click"
+            className="plan-cta secondary"
+            href="/dahka-one-universe"
+          >
+            {copy.ctaUniverse}
+          </FunnelLink>
+        </div>
+
+        <section className="mn-panel" aria-labelledby="finition-summary">
+          <h2 id="finition-summary">{copy.summaryTitle}</h2>
+          <p>
+            {summary.applications} {copy.appsLabel} · {summary.remainingCriteria}{" "}
+            {copy.remainingLabel} · {summary.readinessPct} %{" "}
+            {copy.readinessLabel} · {summary.provenCriteria}/
+            {summary.totalCriteria} {copy.criteriaLabel} · 0,00 €{" "}
+            {copy.revenueLabel}
+          </p>
+        </section>
+
+        <section aria-labelledby="finition-queue">
+          <h2 id="finition-queue">{copy.queueTitle}</h2>
+          <p>{copy.queueBody}</p>
+          <ul>
+            {FINISHING_QUEUE.map((entry) => (
+              <li key={entry.id}>
+                {entry.path ? (
+                  <FunnelLink event="finition_app_click" href={entry.path}>
+                    {entry.name}
+                  </FunnelLink>
+                ) : (
+                  entry.name
+                )}{" "}
+                — {copy.statuses[entry.status]} · {entry.proven}/14{" "}
+                {copy.criteriaWord} ·{" "}
+                {entry.remaining} {copy.remainingWord} · {copy.owners[entry.owner]}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="mn-panel" aria-labelledby="finition-owners">
+          <h2 id="finition-owners">{copy.ownersTitle}</h2>
+          <p>{copy.ownersBody}</p>
+        </section>
+
+        <section className="mn-panel" aria-labelledby="finition-gates">
+          <h2 id="finition-gates">{copy.gatesTitle}</h2>
+          <p>{copy.gatesBody}</p>
+        </section>
+
+        <section className="mn-panel" aria-labelledby="finition-honest">
+          <h2 id="finition-honest">{copy.honestTitle}</h2>
+          <p>{copy.honestBody}</p>
+        </section>
+      </article>
+
+      <footer className="foot">
+        <span>{copy.footerNote}</span>
+        {" · "}
+        <Link className="foot-link" href="/">
+          {copy.backHome}
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/affiliation">
+          Affiliation
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/dahka-one-universe">
+          DAHKA ONE UNIVERSE
+        </Link>
+        {" · "}
+        <Link className="foot-link" href="/generer-fonds">
+          Générer des fonds
+        </Link>
+      </footer>
+    </main>
+  );
+}

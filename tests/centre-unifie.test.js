@@ -64,7 +64,7 @@ test("centre: funnel agrégé 8 événements", () => {
   ]) {
     assert.equal(isFunnelEvent(event), true, event);
   }
-  assert.equal(FUNNEL_EVENTS.size, 175);
+  assert.equal(FUNNEL_EVENTS.size, 182);
   const summary = summarizeFunnel([
     { event: "centre_view", total: 10 },
     { event: "centre_quote_click", total: 2 },

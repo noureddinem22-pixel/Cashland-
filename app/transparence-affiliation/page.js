@@ -28,7 +28,7 @@ export default async function AffiliateDisclosurePage() {
   const legal = getLegalConfig();
 
   return (
-    <main className="shell legal">
+    <main id="contenu" tabIndex={-1} className="shell legal">
       <header className="top">
         <Link className="brand" href="/">
           {messages.brand}

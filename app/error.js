@@ -2,7 +2,7 @@
 
 export default function Error({ reset }) {
   return (
-    <main className="shell">
+    <main id="contenu" tabIndex={-1} className="shell">
       <header className="top">
         <div className="brand">DAHKA + AI</div>
       </header>

@@ -32,7 +32,7 @@ const SEVERITY_LABEL = { critical: "Critique", major: "Majeure", minor: "Mineure
 export default function ChecklistCataloguePage() {
   const items = checklistItems("fr");
   return (
-    <main className="shell marketing" lang="fr">
+    <main id="contenu" tabIndex={-1} className="shell marketing" lang="fr">
       <FunnelTracker event="checklist_view" />
       <header className="top">
         <Link className="brand" href="/">

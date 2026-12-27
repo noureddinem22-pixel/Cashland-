@@ -24,7 +24,7 @@ export default async function LegalLayout({ children }) {
   const copy = legalMessages(locale).layout;
 
   return (
-    <main
+    <main id="contenu" tabIndex={-1}
       className="shell legal"
       dir={legalDirection(locale)}
       lang={legalHtmlLang(locale)}

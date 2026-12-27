@@ -69,7 +69,7 @@ export default async function GuideArticlePage({ params }) {
   const otherGuides = GUIDE_ARTICLES.filter((entry) => entry.slug !== article.slug);
 
   return (
-    <main className="shell marketing" lang="fr">
+    <main id="contenu" tabIndex={-1} className="shell marketing" lang="fr">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}

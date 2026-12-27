@@ -50,7 +50,7 @@ export default async function Page({ params }) {
   const status = getAppStatus(slug);
 
   return (
-    <main className="shell apps">
+    <main id="contenu" tabIndex={-1} className="shell apps">
       <header className="top">
         <Link className="brand" href="/">
           {messages.brand}

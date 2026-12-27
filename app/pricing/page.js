@@ -215,7 +215,7 @@ export default async function PricingPage({ searchParams }) {
           : "";
 
   return (
-    <main className="shell pricing" dir={getLocaleDirection(contentLocale)} lang={contentLocale === "dz" ? "ar-DZ" : contentLocale}>
+    <main id="contenu" tabIndex={-1} className="shell pricing" dir={getLocaleDirection(contentLocale)} lang={contentLocale === "dz" ? "ar-DZ" : contentLocale}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}

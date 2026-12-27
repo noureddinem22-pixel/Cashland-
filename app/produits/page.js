@@ -52,7 +52,7 @@ export default async function ProductsPage() {
   const products = catalog.products;
 
   return (
-    <main className="shell catalog" lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
+    <main id="contenu" tabIndex={-1} className="shell catalog" lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
       <CatalogTracker locale={locale} count={products.length} />
       <header className="top">
         <Link className="brand" href="/">

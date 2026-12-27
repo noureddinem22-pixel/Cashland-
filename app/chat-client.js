@@ -167,7 +167,7 @@ export default function Chat({ showLegal = false, showCatalog = false }) {
         : "pill";
 
   return (
-    <main className="shell">
+    <main id="contenu" tabIndex={-1} className="shell">
       <header className="top">
         <div className="brand">{t.brand}</div>
         <div className="top-actions">

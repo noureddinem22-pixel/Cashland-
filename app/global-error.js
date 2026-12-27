@@ -12,7 +12,7 @@ export default function GlobalError({ reset }) {
   return (
     <html lang="fr">
       <body style={{ margin: 0, background: "#08111f" }}>
-        <main style={shell}>
+        <main id="contenu" tabIndex={-1} style={shell}>
           <h1>DAHKA IA indisponible</h1>
           <p style={{ color: "#a9b8cb" }}>
             Le service a rencontré une erreur inattendue.

@@ -40,7 +40,7 @@ export default async function Page() {
   const counts = summarizeStatuses(apps.map((app) => app.slug));
 
   return (
-    <main className="shell apps">
+    <main id="contenu" tabIndex={-1} className="shell apps">
       <header className="top">
         <Link className="brand" href="/">
           {messages.brand}

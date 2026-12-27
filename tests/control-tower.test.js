@@ -7,9 +7,9 @@ import { GET } from "../app/api/control-tower/route.js";
 test("control tower snapshot recalculates the proven registry totals", () => {
   const s = summarizeControlTower();
   assert.equal(s.date, "2026-12-27");
-  assert.equal(s.applications, 14);
-  assert.deepEqual(s.byStatus, { "EN PRODUCTION": 1, "EN COURS": 12, "BLOQUÉ": 1 });
-  assert.deepEqual(s.criteria, { proven: 102, absent: 32, toVerify: 62, total: 196 });
+  assert.equal(s.applications, 15);
+  assert.deepEqual(s.byStatus, { "EN PRODUCTION": 1, "EN COURS": 13, "BLOQUÉ": 1 });
+  assert.deepEqual(s.criteria, { proven: 110, absent: 35, toVerify: 65, total: 210 });
   assert.equal(s.provenRevenueEur, 0);
 });
 
@@ -28,7 +28,7 @@ test("control tower copy exists in fr, en and ar with honest limits", () => {
   for (const locale of ["fr", "en", "ar", "dz"]) {
     const copy = controlTowerCopy(locale);
     assert.ok(copy.title.length > 0);
-    assert.ok(copy.lead.includes("196"));
+    assert.ok(copy.lead.includes("210"));
     assert.ok(copy.next.blocked.length > 0);
   }
 });
@@ -38,8 +38,8 @@ test("GET /api/control-tower serves the dated snapshot without secrets", async (
   assert.equal(res.status, 200);
   assert.equal(res.headers.get("cache-control"), "no-store");
   const body = await res.json();
-  assert.equal(body.snapshot.applications, 14);
-  assert.equal(body.snapshot.criteria.proven, 102);
+  assert.equal(body.snapshot.applications, 15);
+  assert.equal(body.snapshot.criteria.proven, 110);
   assert.equal(body.snapshot.provenRevenueEur, 0);
   assert.ok(!JSON.stringify(body).match(/secret|token|password/i));
 });
@@ -62,19 +62,19 @@ test("total organisation groups every app in exactly one branch", () => {
   const s = summarizeControlTower();
   assert.equal(s.organization.length, 5);
   const ids = s.organization.flatMap((b) => b.appIds);
-  assert.equal(ids.length, 14);
-  assert.equal(new Set(ids).size, 14);
+  assert.equal(ids.length, 15);
+  assert.equal(new Set(ids).size, 15);
   const proven = s.organization.reduce((sum, b) => sum + b.provenCriteria, 0);
-  assert.equal(proven, 102);
+  assert.equal(proven, 110);
   const business = s.organization.find((b) => b.branch === "business");
-  assert.equal(business.applications, 6);
+  assert.equal(business.applications, 7);
   assert.equal(business.blocked, 1);
   for (const app of s.apps) assert.ok(app.nextOwner, app.id);
 });
 
 test("repair queue is deterministic: commercial priority, blocked last", () => {
   const s = summarizeControlTower();
-  assert.equal(s.repairQueue.length, 14);
+  assert.equal(s.repairQueue.length, 15);
   assert.equal(s.repairQueue[s.repairQueue.length - 1], "clic-dino");
   const first = s.apps.find((a) => a.id === s.repairQueue[0]);
   assert.equal(first.commercialPriority, 1);

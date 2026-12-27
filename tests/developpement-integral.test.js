@@ -106,5 +106,5 @@ test("dev funnel events are allowlisted", () => {
   ]) {
     assert.equal(FUNNEL_EVENTS.has(event), true, event);
   }
-  assert.equal(FUNNEL_EVENTS.size, 175);
+  assert.equal(FUNNEL_EVENTS.size, 182);
 });

@@ -31,7 +31,7 @@ export function generateMetadata() {
 
 export default function GuidesPageEn() {
   return (
-    <main className="shell marketing" lang="en">
+    <main id="contenu" tabIndex={-1} className="shell marketing" lang="en">
       <FunnelTracker event="guides_view" />
       <header className="top">
         <Link className="brand" href="/">

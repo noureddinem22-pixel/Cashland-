@@ -29,7 +29,7 @@ export function generateMetadata() {
 
 export default function PartenairesPage() {
   return (
-    <main className="shell marketing" lang="fr">
+    <main id="contenu" tabIndex={-1} className="shell marketing" lang="fr">
       <FunnelTracker event="partenaires_view" />
       <header className="top">
         <Link className="brand" href="/">

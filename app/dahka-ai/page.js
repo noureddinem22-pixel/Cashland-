@@ -50,7 +50,7 @@ export default async function DahkaAiPage() {
   const copy = getDahkaAiCopy(locale);
 
   return (
-    <main
+    <main id="contenu" tabIndex={-1}
       className="shell marketing"
       lang={locale === "dz" ? "ar-DZ" : locale}
       dir={getLocaleDirection(locale)}

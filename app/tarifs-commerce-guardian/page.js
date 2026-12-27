@@ -121,7 +121,7 @@ const PLANS_PT = [
 // /pt/precos-commerce-guardian (hreflang réciproque avec cette page).
 export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
   return (
-    <main className="shell marketing" lang={forcedLocale || "fr"}>
+    <main id="contenu" tabIndex={-1} className="shell marketing" lang={forcedLocale || "fr"}>
       <header className="top">
         <Link className="brand" href="/">
           DAHKA IA

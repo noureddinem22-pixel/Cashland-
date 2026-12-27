@@ -53,7 +53,7 @@ export async function universeMetadata(id) {
 
 function Shell({ locale, messages, children }) {
   return (
-    <main
+    <main id="contenu" tabIndex={-1}
       className="shell marketing"
       lang={locale === "dz" ? "ar-DZ" : locale}
       dir={getLocaleDirection(locale)}

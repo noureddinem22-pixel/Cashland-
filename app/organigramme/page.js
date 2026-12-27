@@ -54,7 +54,7 @@ const BRANCHES = [
 
 export default function OrganigrammePage() {
   return (
-    <main className="shell org">
+    <main id="contenu" tabIndex={-1} className="shell org">
       <header className="top">
         <Link className="brand" href="/">
           DAHKA + AI

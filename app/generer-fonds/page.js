@@ -49,7 +49,7 @@ export default async function GenererFondsPage() {
   const copy = getFondsCopy(locale);
 
   return (
-    <main
+    <main id="contenu" tabIndex={-1}
       className="shell marketing"
       lang={locale === "dz" ? "ar-DZ" : locale}
       dir={getLocaleDirection(locale)}

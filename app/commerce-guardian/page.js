@@ -70,7 +70,7 @@ export default async function CommerceGuardianPage({ forcedLocale } = {}) {
   const example = buildExampleReport(locale);
 
   return (
-    <main
+    <main id="contenu" tabIndex={-1}
       className="shell marketing"
       lang={locale === "dz" ? "ar-DZ" : locale}
       dir={getLocaleDirection(locale)}

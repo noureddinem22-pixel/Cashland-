@@ -45,7 +45,7 @@ export default async function MarketingPage({ pageKey }) {
   const otherPages = MARKETING_PAGES.filter((entry) => entry.key !== pageKey);
 
   return (
-    <main className="shell marketing">
+    <main id="contenu" tabIndex={-1} className="shell marketing">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}

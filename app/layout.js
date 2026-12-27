@@ -39,6 +39,8 @@ export async function generateMetadata() {
       ),
       type: "website",
     },
+    appleWebApp: { capable: true, title: "DAHKA", statusBarStyle: "black-translucent" },
+    formatDetection: { telephone: false },
     twitter: {
       card: "summary",
       title: messages.meta.title,
@@ -61,6 +63,9 @@ export default async function RootLayout({ children }) {
   return (
     <html lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
       <body>
+        <a className="skip-link" href="#contenu">
+          {messages.a11y.skipToContent}
+        </a>
         <LocaleProvider locale={locale} messages={messages}>
           <AttributionCapture />
           <PwaRegister />

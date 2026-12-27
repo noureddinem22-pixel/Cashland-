@@ -77,7 +77,7 @@ export default async function FluxFinancierPage({ forcedLocale } = {}) {
   const ordered = [...FLUX_CHANNELS].sort((a, b) => a.priority - b.priority);
 
   return (
-    <main
+    <main id="contenu" tabIndex={-1}
       className="shell marketing"
       lang={locale === "dz" ? "ar-DZ" : locale}
       dir={getLocaleDirection(locale)}

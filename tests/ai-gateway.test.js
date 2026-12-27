@@ -15,6 +15,11 @@ const OPENAI_ENV = {
   AI_GATEWAY_OPENAI_MODEL: "test-model",
 };
 
+const GOOGLE_ENV = {
+  AI_GATEWAY_GOOGLE_API_KEY: "google-key",
+  AI_GATEWAY_GOOGLE_MODEL: "gemini-test",
+};
+
 function jsonResponse(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -47,14 +52,32 @@ test("normalizeMessages trims, validates and keeps the last window", () => {
 test("checkGateway reports configured providers without secrets", () => {
   const base = checkGateway({});
   assert.equal(base.configured, true);
-  assert.equal(base.providers[0].name, "cloudflare-worker");
-  assert.equal(base.providers[0].configured, true);
-  assert.equal(base.providers[1].configured, false);
+  assert.deepEqual(base.order, [
+    "google",
+    "cloudflare-worker",
+    "openai-compatible",
+  ]);
+  const worker = base.providers.find((provider) => provider.name === "cloudflare-worker");
+  assert.equal(worker.configured, true);
+  const openai = base.providers.find((provider) => provider.name === "openai-compatible");
+  assert.equal(openai.configured, false);
+  const google = base.providers.find((provider) => provider.name === "google");
+  assert.equal(google.configured, false);
   assert.equal(JSON.stringify(base).includes("test-key"), false);
 
   const withFallback = checkGateway(OPENAI_ENV);
-  assert.equal(withFallback.providers[1].configured, true);
-  assert.deepEqual(withFallback.order, ["cloudflare-worker", "openai-compatible"]);
+  assert.equal(
+    withFallback.providers.find((provider) => provider.name === "openai-compatible")
+      .configured,
+    true,
+  );
+
+  const withGoogle = checkGateway(GOOGLE_ENV);
+  assert.equal(
+    withGoogle.providers.find((provider) => provider.name === "google").configured,
+    true,
+  );
+  assert.equal(JSON.stringify(withGoogle).includes("google-key"), false);
 });
 
 test("resolveGatewayProviders honours AI_GATEWAY_ORDER", () => {
@@ -64,6 +87,33 @@ test("resolveGatewayProviders honours AI_GATEWAY_ORDER", () => {
   });
   assert.equal(providers[0].name, "openai-compatible");
   assert.equal(providers[1].name, "cloudflare-worker");
+  assert.equal(providers[2].name, "google");
+});
+
+test("a configured Google key is preferred and uses Gemini's OpenAI endpoint", async () => {
+  const calls = [];
+  const result = await completeChat({
+    messages: [{ role: "user", content: "Bonjour" }],
+    env: GOOGLE_ENV,
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), init });
+      return jsonResponse({
+        id: "gemini-1",
+        choices: [{ message: { content: "Réponse Gemini" } }],
+      });
+    },
+  });
+
+  assert.equal(result.provider, "google");
+  assert.equal(result.reply, "Réponse Gemini");
+  assert.equal(result.requestId, "gemini-1");
+  assert.equal(result.attempts.length, 1);
+  assert.equal(
+    calls[0].url,
+    "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+  );
+  assert.equal(calls[0].init.headers.authorization, "Bearer google-key");
+  assert.equal(JSON.parse(calls[0].init.body).model, "gemini-test");
 });
 
 test("completeChat calls the Cloudflare worker and returns its reply", async () => {
@@ -139,7 +189,7 @@ test("completeChat classifies network and timeout failures", async () => {
       completeChat({
         messages: [{ role: "user", content: "Bonjour" }],
         env: {},
-        providers: [resolveGatewayProviders({})[0]],
+        providers: [resolveGatewayProviders({}).find((p) => p.name === "cloudflare-worker")],
         fetchImpl: async () => {
           throw new TypeError("fetch failed");
         },
@@ -155,7 +205,7 @@ test("completeChat classifies network and timeout failures", async () => {
   const result = await completeChat({
     messages: [{ role: "user", content: "Bonjour" }],
     env: {},
-    providers: [resolveGatewayProviders({})[0]],
+    providers: [resolveGatewayProviders({}).find((p) => p.name === "cloudflare-worker")],
     fetchImpl: async () => {
       throw timeout;
     },
@@ -169,7 +219,7 @@ test("completeChat rejects invalid provider responses", async () => {
       completeChat({
         messages: [{ role: "user", content: "Bonjour" }],
         env: {},
-        providers: [resolveGatewayProviders({})[0]],
+        providers: [resolveGatewayProviders({}).find((p) => p.name === "cloudflare-worker")],
         fetchImpl: async () => jsonResponse({}),
       }),
     (error) => {

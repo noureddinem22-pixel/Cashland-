@@ -35,6 +35,11 @@ Documentation par application (finition 2026-12-26) : `docs/DREAMING.md`, `docs/
 - `lib/apps/run.js` : dispatcher slug → handler.
 - `app/api/apps/route.js` : `GET` (registre + statut) et `POST` (exécution),
   même origine, corps limité à 64 Ko, `Cache-Control: no-store`.
+- `lib/apps/ai.js` : construction du message du copilote, ancré sur le résultat
+  déterministe (aucun chiffre recalculé).
+- `app/api/apps/ai/route.js` : `POST` du copilote IA, même origine, corps limité à
+  64 Ko, `Cache-Control: no-store`, codes stables (`AI_NOT_CONFIGURED`,
+  `INVALID_QUESTION`, `RATE_LIMITED`, `ALL_PROVIDERS_FAILED`).
 - `app/(apps)/apps/page.js` : hub `/apps`.
 - `app/(apps)/apps/[slug]/page.js` + `app-workspace.js` : formulaire généré depuis
   le registre et rendu du résultat JSON.
@@ -56,6 +61,28 @@ Documentation par application (finition 2026-12-26) : `docs/DREAMING.md`, `docs/
 - FIN-LOG ne convertit aucune devise ; une facture non-EUR donne `marginCents:
   null` et l'avertissement `MARGIN_REQUIRES_EUR`.
 - Aucune donnée n'est persistée : le résultat est calculé pour la requête.
+
+## Copilote IA (optionnel)
+
+Chaque espace de travail expose un copilote IA qui explique le résultat de
+l'application. Il ne remplace pas le moteur : `runApp` calcule d'abord le
+résultat déterministe, puis `lib/apps/ai.js` l'envoie au gateway (`lib/ai/gateway.js`)
+comme source de vérité, avec la question de l'utilisateur. Le résultat affiché
+reste celui du moteur.
+
+- Fournisseur : Google Gemini (même famille de modèles que les démos Astra) via
+  son endpoint OpenAI-compatible, avec `AI_GATEWAY_GOOGLE_API_KEY` et
+  `AI_GATEWAY_GOOGLE_MODEL` (défaut `gemini-2.5-pro`). Un fournisseur
+  OpenAI-compatible générique reste possible. Sans fournisseur configuré, le
+  copilote échoue proprement avec `AI_NOT_CONFIGURED` : le résultat déterministe
+  reste disponible et le Worker du chat n'est pas utilisé comme repli.
+- Le chat public (`/api/chat`) ne passe pas par ce gateway : il reste branché sur
+  le Worker, avec sa limite de débit et sa tarification.
+- Astra au sens « Gemini Live » (multimodal temps réel en streaming WebSocket)
+  n'est pas branché : une route Next.js requête/réponse ne peut pas porter ce
+  flux. Le copilote utilise Gemini en mode texte.
+- Testé par `tests/apps-ai.test.js`, `tests/apps-ai-route.test.js` et
+  `tests/ai-gateway.test.js`.
 
 ## Export
 
@@ -100,7 +127,8 @@ directs en production : `/apps` 200, `/apps/dreaming` 200, `/apps/nope` 404,
 
 ## Hors périmètre
 
-- Pas de génération de réponse IA propre à BOALEM ou DziriGPT.
+- Pas de génération de réponse IA propre à BOALEM ou DziriGPT : le copilote
+  explique le résultat, il ne produit pas le brouillon de l'application.
 - Pas d'embeddings ni de recherche sémantique.
 - Pas de données de marché, de stock ou de facturation réelles injectées.
 - Les blocages propriétaire restants sont inchangés : identité légale

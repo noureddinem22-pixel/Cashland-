@@ -245,6 +245,17 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   table, UTF-8 with BOM, capped at 10 000 rows (`_truncated`). Cells starting with
   `=`, `+`, `-`, `@`, tab or CR are prefixed with an apostrophe to block formula
   injection.
+- `app/api/apps/ai/route.js` is an optional AI copilot, not part of the
+  deterministic core. It runs the same pure handler first, then asks the shared
+  gateway (`lib/ai/gateway.js`) to explain that JSON result. It is same-origin,
+  64 KB capped, `Cache-Control: no-store`, and returns stable codes
+  (`AI_NOT_CONFIGURED`, `INVALID_QUESTION`, `RATE_LIMITED`,
+  `ALL_PROVIDERS_FAILED`). Google Gemini is the preferred provider
+  (`AI_GATEWAY_GOOGLE_API_KEY`, `AI_GATEWAY_GOOGLE_MODEL`, default
+  `gemini-2.5-pro`). The copilot only uses an explicitly configured
+  OpenAI-compatible model and fails closed with `AI_NOT_CONFIGURED` otherwise;
+  it never borrows the product chat Worker. The public chat route still bypasses
+  the gateway. Never move model calls into `/api/apps` or the app handlers.
 - `lib/apps/registry.js` is the single source of truth for slugs, categories,
   actions and input fields. `lib/apps/run.js` maps each slug to one pure handler.
   Adding an application means adding a registry entry, a domain module and one
@@ -264,7 +275,8 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   brief plus a labelled template draft, DziriGPT prepares a prompt only.
 - Tests live in `tests/apps-registry.test.js`, `tests/apps-domains.test.js`,
   `tests/apps-route.test.js`, `tests/apps-export.test.js`,
-  `tests/apps-export-route.test.js` and `tests/e2e/apps.spec.js`.
+  `tests/apps-export-route.test.js`, `tests/apps-ai.test.js`,
+  `tests/apps-ai-route.test.js` and `tests/e2e/apps.spec.js`.
   `docs/APPLICATIONS.md` records what each application really computes and what
   remains out of scope.
 - `app_view`, `app_run` and `app_export` are allowlisted in `lib/analytics.js`.
@@ -483,7 +495,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `dahka.tasks` needs `UNIQUE (tenant_id,id)` for the composite foreign keys in
   `approvals` and `agent_runs`; without it the migration fails on PostgreSQL.
 - `lib/ai/gateway.js` is the provider-neutral chat gateway. `AI_GATEWAY_ORDER`
-  defaults to `cloudflare-worker,openai-compatible`; the fallback activates only
+  defaults to `google,cloudflare-worker,openai-compatible`. The Google provider
+  uses Gemini's OpenAI-compatible endpoint and activates when
+  `AI_GATEWAY_GOOGLE_API_KEY` is set (`AI_GATEWAY_GOOGLE_MODEL`, default
+  `gemini-2.5-pro`; `AI_GATEWAY_GOOGLE_BASE_URL` overrides the endpoint). The
+  generic OpenAI-compatible fallback activates only
   when `AI_GATEWAY_OPENAI_BASE_URL`, `AI_GATEWAY_OPENAI_API_KEY` and
   `AI_GATEWAY_OPENAI_MODEL` are all set. It returns stable codes
   (`RATE_LIMITED`, `UPSTREAM_ERROR`, `PROVIDER_UNAVAILABLE`,

@@ -22,3 +22,23 @@ test("DREAMING runs and exports a CSV deliverable", async ({ page }) => {
   ]);
   expect(download.suggestedFilename()).toMatch(/^dahka-dreaming-\d{8}-\d{6}\.csv$/);
 });
+
+test("the AI copilot explains a deterministic result", async ({ page }) => {
+  await page.route("**/api/apps/ai", (route) =>
+    route.fulfill({
+      json: {
+        status: "ok",
+        provider: "google",
+        answer: "Résumé IA de test.",
+        deterministic: { answers: [] },
+      },
+    }),
+  );
+
+  await page.goto("/apps/dreaming");
+  await page.locator(".app-ai textarea").fill("Que faire ?");
+  await page.getByRole("button", { name: "Demander à l'IA" }).click();
+
+  await expect(page.getByRole("heading", { name: "Réponse de l'IA" })).toBeVisible();
+  await expect(page.getByText("Résumé IA de test.")).toBeVisible();
+});

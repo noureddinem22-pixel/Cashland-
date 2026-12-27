@@ -29,12 +29,17 @@ function readInput(app, values) {
   return input;
 }
 
-export default function AppWorkspace({ app, copy }) {
+export default function AppWorkspace({ app, copy, locale = "fr" }) {
   const [values, setValues] = useState(() => initialValues(app.fields));
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState("");
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
+  const [question, setQuestion] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiAnswer, setAiAnswer] = useState("");
+  const [aiProvider, setAiProvider] = useState("");
+  const [aiError, setAiError] = useState("");
 
   useEffect(() => {
     trackEvent("app_view", { app: app.slug, category: app.category });
@@ -94,6 +99,53 @@ export default function AppWorkspace({ app, copy }) {
       });
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleAskAi(event) {
+    event.preventDefault();
+    setAiError("");
+    setAiAnswer("");
+    setAiProvider("");
+
+    let input;
+    try {
+      input = readInput(app, values);
+    } catch {
+      setAiError(copy.invalidInput);
+      return;
+    }
+
+    const trimmed = question.trim();
+    if (!trimmed) {
+      setAiError(copy.aiQuestionRequired);
+      return;
+    }
+
+    setAiBusy(true);
+    try {
+      const response = await fetch("/api/apps/ai", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          app: app.slug,
+          input,
+          question: trimmed,
+          locale,
+        }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) {
+        setAiError(payload?.error || copy.aiUnavailable);
+        return;
+      }
+      setAiAnswer(payload?.answer || "");
+      setAiProvider(payload?.provider || "");
+      if (payload?.deterministic) setResult(payload.deterministic);
+    } catch {
+      setAiError(copy.aiUnavailable);
+    } finally {
+      setAiBusy(false);
     }
   }
 
@@ -255,6 +307,45 @@ export default function AppWorkspace({ app, copy }) {
           </div>
         </section>
       ) : null}
+
+      <section className="app-ai" aria-label={copy.aiTitle}>
+        <h2>{copy.aiTitle}</h2>
+        <p className="app-hint">{copy.aiHint}</p>
+        <form className="app-ai-form" onSubmit={handleAskAi}>
+          <label className="app-field">
+            <span>{copy.aiQuestion}</span>
+            <textarea
+              rows={3}
+              maxLength={500}
+              value={question}
+              placeholder={copy.aiPlaceholder}
+              onChange={(event) => setQuestion(event.target.value)}
+            />
+          </label>
+          <button className="plan-cta secondary" type="submit" disabled={aiBusy}>
+            {aiBusy ? copy.aiAsking : copy.aiAsk}
+          </button>
+        </form>
+        {aiError ? (
+          <p className="app-error" role="alert">
+            {aiError}
+          </p>
+        ) : null}
+        {aiAnswer ? (
+          <section className="app-draft" aria-label={copy.aiAnswerTitle}>
+            <h3>{copy.aiAnswerTitle}</h3>
+            <p className="app-draft-text" dir="auto">
+              {aiAnswer}
+            </p>
+            {aiProvider ? (
+              <p className="app-hint">
+                {copy.aiProviderLabel}: {aiProvider}
+              </p>
+            ) : null}
+            <p className="app-hint">{copy.aiAnswerNote}</p>
+          </section>
+        ) : null}
+      </section>
     </section>
   );
 }

@@ -77,7 +77,7 @@ export default async function Page({ params }) {
         <p className="notice">{copy.note}</p>
       </section>
 
-      <AppWorkspace app={app} copy={t} />
+      <AppWorkspace app={app} copy={t} locale={locale} />
 
       <footer className="foot">
         <Link className="foot-link" href="/apps">

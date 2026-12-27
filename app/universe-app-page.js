@@ -90,6 +90,10 @@ function Shell({ locale, messages, children }) {
         <Link className="foot-link" href="/dahka-ai">
           DAHKA AI
         </Link>
+        {" · "}
+        <Link className="foot-link" href="/trust-passport">
+          DAHKA Trust Passport
+        </Link>
       </footer>
     </main>
   );

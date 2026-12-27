@@ -86,6 +86,10 @@ function Shell({ locale, messages, children }) {
         <Link className="foot-link" href="/services">
           Services
         </Link>
+        {" · "}
+        <Link className="foot-link" href="/dahka-ai">
+          DAHKA AI
+        </Link>
       </footer>
     </main>
   );
@@ -205,6 +209,11 @@ export async function UniverseIndexPage() {
         <p className="eyebrow">DAHKA ONE UNIVERSE</p>
         <h1>{ui.indexTitle}</h1>
         <p className="marketing-lead">{ui.indexLead}</p>
+        <div className="marketing-cta-row">
+          <Link className="plan-cta" href="/dahka-ai">
+            DAHKA AI
+          </Link>
+        </div>
         {apps.map((app) => (
           <section className="mn-panel" key={app.id} aria-label={app.name}>
             <h2>{app.name}</h2>

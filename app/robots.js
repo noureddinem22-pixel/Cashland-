@@ -36,6 +36,7 @@ export default function robots() {
           "/dahka-exchange",
           "/affiliation",
           "/generer-fonds",
+          "/dahka-ai",
           "/boalem-ai",
           "/dzirigpt-infinity",
           "/aura-automation-hub",

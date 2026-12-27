@@ -43,3 +43,17 @@ test("GET /api/control-tower serves the dated snapshot without secrets", async (
   assert.equal(body.snapshot.provenRevenueEur, 0);
   assert.ok(!JSON.stringify(body).match(/secret|token|password/i));
 });
+
+test("readiness and commercial priority are deterministic, never finished", () => {
+  const s = summarizeControlTower();
+  const cg = s.apps.find((a) => a.id === "commerce-guardian");
+  assert.equal(cg.readinessPercent, 57);
+  assert.equal(cg.commercialPriority, 1);
+  const repair = s.apps.find((a) => a.id === "nexus-repair-ai");
+  assert.equal(repair.readinessPercent, 71);
+  assert.equal(repair.commercialPriority, 2);
+  const clic = s.apps.find((a) => a.id === "clic-dino");
+  assert.equal(clic.readinessPercent, 0);
+  assert.equal(clic.commercialPriority, 6);
+  for (const app of s.apps) assert.ok(app.readinessPercent < 100, app.id);
+});

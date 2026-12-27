@@ -39,6 +39,10 @@ test("enterprise APIs: only real routes, same-origin, no secret", () => {
   }
   const { ui } = getEnterpriseTools("fr");
   assert.match(ui.apiLead, /same-origin/);
+  assert.match(ui.apiLead, /\/api\/health/);
+  assert.match(ui.apiLead, /27\/12\/2026/);
+  assert.equal(ENTERPRISE_APIS.filter((a) => a.auth === "public").length, 2);
+  assert.equal(ENTERPRISE_APIS.filter((a) => a.auth === "same-origin").length, 7);
   assert.match(ui.apiLead, /pas aujourd'hui d'API client externe/);
   assert.match(ui.apiLead, /Bearer/);
   assert.doesNotMatch(ui.apiExample, /Bearer|token|secret/i);

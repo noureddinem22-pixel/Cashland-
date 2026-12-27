@@ -20,6 +20,13 @@ export default function CashAppsLinks({ locale = "fr", currentId = "" }) {
             {app.name}
           </FunnelLink>
         ))}
+        <FunnelLink
+          event="dahka_ai_route_click"
+          className="plan-cta secondary"
+          href="/dahka-ai"
+        >
+          DAHKA AI
+        </FunnelLink>
       </div>
       <ul>
         {others.map((app) => (

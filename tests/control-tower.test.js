@@ -9,7 +9,7 @@ test("control tower snapshot recalculates the proven registry totals", () => {
   assert.equal(s.date, "2026-12-27");
   assert.equal(s.applications, 14);
   assert.deepEqual(s.byStatus, { "EN PRODUCTION": 1, "EN COURS": 12, "BLOQUÉ": 1 });
-  assert.deepEqual(s.criteria, { proven: 97, absent: 32, toVerify: 67, total: 196 });
+  assert.deepEqual(s.criteria, { proven: 102, absent: 32, toVerify: 62, total: 196 });
   assert.equal(s.provenRevenueEur, 0);
 });
 
@@ -39,7 +39,7 @@ test("GET /api/control-tower serves the dated snapshot without secrets", async (
   assert.equal(res.headers.get("cache-control"), "no-store");
   const body = await res.json();
   assert.equal(body.snapshot.applications, 14);
-  assert.equal(body.snapshot.criteria.proven, 97);
+  assert.equal(body.snapshot.criteria.proven, 102);
   assert.equal(body.snapshot.provenRevenueEur, 0);
   assert.ok(!JSON.stringify(body).match(/secret|token|password/i));
 });

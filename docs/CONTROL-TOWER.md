@@ -9,7 +9,7 @@ Moteur dédié `lib/control-tower/` : instantané daté du registre
 recalcul déterministe (`engine.js`) qui refuse tout instantané incohérent
 (somme différente de 14 critères, doublon, statut inconnu). Totaux
 verrouillés par `tests/control-tower.test.js` : 1 EN PRODUCTION,
-12 EN COURS, 1 BLOQUÉ, 97 prouvés / 32 absents / 67 à vérifier sur 196,
+12 EN COURS, 1 BLOQUÉ, 102 prouvés / 32 absents / 62 à vérifier sur 196 (CONTROL TOWER passe de 4/14 à 9/14 : code, dépendances socle, tests, API et sécurité prouvés par ce lot),
 revenus prouvés 0,00 €. La page `/nexus-control-tower` affiche le registre
 complet FR/EN/AR et `GET /api/control-tower` sert le même instantané en
 lecture seule (`Cache-Control: no-store`, aucune donnée personnelle).

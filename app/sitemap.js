@@ -99,6 +99,8 @@ const PUBLIC_ROUTES = Object.freeze([
   { path: "/roas", priority: 0.8, changeFrequency: "monthly" },
   { path: "/nexus-business-ai", priority: 0.8, changeFrequency: "monthly" },
   { path: "/nexus-repair-ai", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/es/nexus-repair-ai", priority: 0.7, changeFrequency: "monthly" },
+  { path: "/pt/nexus-repair-ai", priority: 0.7, changeFrequency: "monthly" },
   { path: "/proofflow", priority: 0.8, changeFrequency: "monthly" },
   { path: "/entreprises", priority: 0.8, changeFrequency: "monthly" },
   { path: "/badge-dahka-score", priority: 0.8, changeFrequency: "monthly" },

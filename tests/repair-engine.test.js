@@ -69,3 +69,67 @@ test("age, prior repairs and urgency aggravate severity", () => {
   assert.equal(result.warrantyRisk, true);
   assert.ok(result.reasons.length >= 2);
 });
+
+test("B2B intake sheet: code, queue priority, data risk, checklist, summary", () => {
+  const storage = diagnose({
+    device: "laptop",
+    symptom: "Disque non reconnu, données perdues",
+    ageMonths: 30,
+  });
+  assert.equal(storage.triageCode, "STORAGE_DATA");
+  assert.equal(storage.queuePriority, "P1");
+  assert.equal(storage.dataRisk, "high");
+  assert.ok(storage.intakeChecklist.some((item) => /Priorité données/.test(item)));
+  assert.ok(storage.intakeChecklist.some((item) => /atelier uniquement/.test(item)));
+  assert.match(storage.technicianSummary, /Code de triage: STORAGE_DATA/);
+  assert.match(storage.technicianSummary, /Priorité de file: P1/);
+
+  const slow = diagnose({ device: "laptop", symptom: "Il est lent", ageMonths: 12 });
+  assert.equal(slow.queuePriority, "P3");
+  const screen = diagnose({ device: "phone", symptom: "Écran noir fissuré", ageMonths: 12 });
+  assert.equal(screen.queuePriority, "P2");
+  assert.equal(screen.dataRisk, "none");
+});
+
+test("safety wins in all five languages, result localized", () => {
+  const cases = [
+    ["fr", "fumée et batterie gonflée", /Risque sécurité/],
+    ["en", "smoke and swollen battery", /Safety risk/],
+    ["ar", "دخان وبطارية منتفخة", /خطر على السلامة/],
+    ["es", "humo y batería hinchada", /Riesgo de seguridad/],
+    ["pt", "fumo e bateria inchada", /Risco de segurança/],
+  ];
+  for (const [locale, symptom, cause] of cases) {
+    const result = diagnose({ device: "phone", symptom, ageMonths: 12, locale });
+    assert.equal(result.triageCode, "SAFETY_FIRE", locale);
+    assert.equal(result.safety, true, locale);
+    assert.equal(result.queuePriority, "P1", locale);
+    assert.equal(result.locale, locale);
+    assert.match(result.probableCause, cause, locale);
+    assert.ok(result.steps.length >= 3, locale);
+    assert.match(result.technicianSummary, /SAFETY_FIRE/, locale);
+  }
+  // dz reuses Arabic, unknown locale falls back to French, default unchanged.
+  assert.equal(
+    diagnose({ device: "phone", symptom: "smoke", locale: "dz" }).locale,
+    "ar",
+  );
+  const fallback = diagnose({ device: "phone", symptom: "fumée", locale: "xx" });
+  assert.equal(fallback.locale, "fr");
+  assert.match(fallback.probableCause, /Risque sécurité/);
+});
+
+test("new B2B families: ports, network, system, keyboard", () => {
+  const cases = [
+    ["port usb et charge intermittente", "PORTS"],
+    ["le wifi coupe, plus de connexion internet", "NETWORK"],
+    ["écran bleu après mise à jour", "SYSTEM_UPDATE"],
+    ["clavier : plusieurs touches mortes", "KEYBOARD_INPUT"],
+  ];
+  for (const [symptom, code] of cases) {
+    const result = diagnose({ device: "laptop", symptom, ageMonths: 12 });
+    assert.equal(result.triageCode, code, symptom);
+    assert.equal(result.matched, true, symptom);
+    assert.equal(result.safety, false, symptom);
+  }
+});

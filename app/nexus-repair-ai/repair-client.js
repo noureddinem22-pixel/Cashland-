@@ -18,6 +18,7 @@ function initialForm() {
 export default function RepairClient({ locale = "fr" }) {
   const copy = useMemo(() => getRepairCopy(locale), [locale]);
   const [form, setForm] = useState(initialForm);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     trackEvent("app_view", { app: "nexus-repair-ai", category: "support" });
@@ -46,17 +47,29 @@ export default function RepairClient({ locale = "fr" }) {
           ageMonths,
           priorRepair: form.priorRepair,
           urgency: form.urgency,
+          locale,
         }),
       };
     } catch {
       return { errors: { generic: copy.errors.generic }, result: null };
     }
-  }, [form, copy]);
+  }, [form, copy, locale]);
 
   const result = outcome.result;
 
   function update(field, value) {
+    setCopied(false);
     setForm((current) => ({ ...current, [field]: value }));
+  }
+
+  async function copySummary() {
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(result.technicianSummary);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   }
 
   return (
@@ -225,6 +238,35 @@ export default function RepairClient({ locale = "fr" }) {
                 </ul>
               </>
             ) : null}
+            <h3>{copy.results.intake}</h3>
+            <dl className="vt-tiles">
+              <div className="vt-tile">
+                <dt>{copy.results.triageCode}</dt>
+                <dd data-testid="rp-code">{result.triageCode}</dd>
+              </div>
+              <div className="vt-tile">
+                <dt>{copy.results.queuePriority}</dt>
+                <dd data-testid="rp-priority">{result.queuePriority}</dd>
+              </div>
+              <div className="vt-tile">
+                <dt>{copy.results.dataRisk}</dt>
+                <dd data-testid="rp-data-risk">
+                  {copy.results.dataRiskLabels[result.dataRisk]}
+                </dd>
+              </div>
+            </dl>
+            <ul>
+              {result.intakeChecklist.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <h3>{copy.results.technicianSummary}</h3>
+            <pre data-testid="rp-summary">{result.technicianSummary}</pre>
+            <div className="vt-actions">
+              <button type="button" className="vt-chip" onClick={copySummary}>
+                {copied ? copy.results.copied : copy.results.copySummary}
+              </button>
+            </div>
           </>
         ) : (
           <p className="vt-hint">{copy.results.empty}</p>

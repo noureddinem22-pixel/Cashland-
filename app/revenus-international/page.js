@@ -197,6 +197,10 @@ export default async function RevenusInternationalPage({ forcedLocale } = {}) {
           {copy.backHome}
         </Link>
         {" · "}
+        <Link className="foot-link" href="/global-money-making">
+          Global Money-Making
+        </Link>
+        {" · "}
         <Link className="foot-link" href="/generer-fonds">
           Générer des fonds
         </Link>

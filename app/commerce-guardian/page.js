@@ -210,6 +210,16 @@ export default async function CommerceGuardianPage({ forcedLocale } = {}) {
           </section>
         ) : null}
 
+        <section className="mn-panel" aria-labelledby="guardian-faq">
+          <h2 id="guardian-faq">{copy.faqTitle}</h2>
+          {copy.faq.map((item) => (
+            <div key={item.q}>
+              <h3>{item.q}</h3>
+              <p>{item.a}</p>
+            </div>
+          ))}
+        </section>
+
         <CashAppsLinks locale={locale} currentId="commerce-guardian" />
 
         <section className="mn-panel" aria-labelledby="guardian-contact">

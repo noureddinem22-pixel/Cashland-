@@ -286,3 +286,33 @@ test("international: AR copy parity, RTL locales, EUR offer and trust sections",
   assert.match(page, /id="guardian-trust"/);
   assert.match(page, /getLocaleDirection\(locale\)/);
 });
+
+test("objections FAQ: six honest answers in five locales, no invented customer", () => {
+  const fr = Object.keys(getGuardianCopy("fr")).sort();
+  for (const locale of ["en", "ar", "dz", "es", "pt"]) {
+    assert.deepEqual(Object.keys(getGuardianCopy(locale)).sort(), fr, locale);
+  }
+  for (const locale of ["fr", "en", "ar", "es", "pt"]) {
+    const copy = getGuardianCopy(locale);
+    assert.ok(copy.faqTitle.length > 5, locale);
+    assert.equal(copy.faq.length, 6, locale);
+    for (const item of copy.faq) {
+      assert.ok(item.q.length > 5, `${locale} q`);
+      assert.ok(item.a.length > 40, `${locale} a`);
+    }
+    const all = JSON.stringify(copy.faq);
+    assert.match(all, /149/, locale);
+    assert.match(all, /9/, locale);
+    assert.match(all, /19/, locale);
+    assert.match(all, /29/, locale);
+    assert.doesNotMatch(all, /témoignage de|testimonial from|★★★★★|5\/5|100 % de clients/i, locale);
+  }
+  const frFaq = JSON.stringify(getGuardianCopy("fr").faq);
+  assert.match(frFaq, /aucun client revendiqué/);
+  assert.match(frFaq, /aucune vente/);
+  assert.match(frFaq, /3 jours ouvrés/);
+  assert.match(frFaq, /optionnelle/);
+  const page = readFileSync(new URL("../app/commerce-guardian/page.js", import.meta.url), "utf8");
+  assert.match(page, /id="guardian-faq"/);
+  assert.match(page, /copy\.faq\.map/);
+});

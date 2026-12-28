@@ -183,6 +183,7 @@ test.describe("access recovery", () => {
       page.getByText(/La récupération automatique n'est pas disponible/),
     ).toBeVisible();
   });
+});
 
 test.describe("localized Commerce Guardian pricing pages", () => {
   const cases = [

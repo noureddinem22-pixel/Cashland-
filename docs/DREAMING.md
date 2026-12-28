@@ -1,6 +1,6 @@
 # DREAMING
 
-Date : 2026-12-26. Périmètre : module `dreaming` du socle `Cashland-`
+Date : 2026-12-28. Périmètre : module `dreaming` du socle `Cashland-`
 (`lib/apps/dreaming.js`), slug `/apps/dreaming`, action `search` de
 `/api/apps`. Registre NEXUS : statut EN COURS.
 
@@ -31,12 +31,38 @@ aucune persistance : le corpus vit le temps de la requête.
   découpés par `lib/retrieval/retriever.js` (`chunkText`, 240 caractères,
   recouvrement 40), classés par nombre de tokens matchés.
 
-## Preuves d'exploitation (registre, 2026-12-26)
+## Deux catalogues à ne pas confondre
+
+- `dreaming-catalogue-autonome.pages.dev` est le catalogue public DREAMING
+  hébergé sur Cloudflare Pages. Il présente des applications et des offres
+  directes déjà validées, mais reste non transactionnel : aucun vendeur,
+  acheteur, panier ou paiement n'y est prouvé.
+- `dahka-catalogue-autonome.vercel.app` est un espace interne distinct,
+  protégé par la connexion Vercel. Son écran indique de ne pas le publier
+  sur Internet avant activation d'un contrôle d'accès et validation des
+  offres. Il contient notamment un bureau des prospects/mini-CRM local.
+  Il ne doit pas être rendu public et ne prouve ni le catalogue DREAMING,
+  ni une offre vendable, ni un revenu.
+
+Le lien honnête entre les deux est donc un lien de gouvernance et
+d'inventaire, pas une preuve de publication : l'espace interne peut préparer
+ou contrôler des offres, tandis que seul le catalogue Cloudflare Pages est
+public. Une offre ne devient publique qu'après validation de son prix, de sa
+livraison, de son paiement et de ses conditions de support.
+
+## Preuves d'exploitation (registre, 2026-12-28)
 
 - Catalogue Cloudflare Pages `dreaming-catalogue-autonome` : 28 déploiements,
   28 succès (28/28), dernier déploiement de production en succès le
-  2025-12-25 00:37 UTC ; catalogue revérifié en ligne (HTTP 200) le
-  2026-12-26 après export Cloudflare.
+  2026-12-25 00:37 UTC ; catalogue revérifié en ligne (HTTP 200) le
+  2026-12-26 après export Cloudflare, puis le 2026-12-28 par le contrôle
+  monitoring 3/3.
+- Relecture publique du 2026-12-28 : quatre offres directes sont visibles
+  (ProofFlow Global V3, ReviewPulse, Commerce Guardian pilote 149 € et
+  DAHKA AI Tools Hub), mais la section dynamique « Offres disponibles »
+  affichait encore « Chargement du catalogue… ». Le chargement dynamique
+  et le nombre d'offres qu'il publie restent donc à vérifier ; cette page
+  ne prouve ni vente ni disponibilité transactionnelle.
 - Cible healthcheck DREAMING incluse dans `scripts/monitoring-check.mjs`
   (monitoring vague 1, PR #127 fusionnée) ; contrôle réel 3/3 OK le
   2026-12-26. Le critère monitoring du registre ne sera coché qu'après une
@@ -49,9 +75,16 @@ aucune persistance : le corpus vit le temps de la requête.
 ## Workflow preview : suspect documenté, correctif hors de ce dépôt
 
 Le workflow GitHub « DREAMING Cloudflare preview » du dépôt privé a échoué les
-2026-12-24 et 2026-12-26, avant/pendant l'upload ; les logs Actions privés
-sont partiellement inaccessibles (403), donc la cause n'est pas prouvée
-depuis ce socle. Le suspect documenté est l'alias de preview `pr-<N>` : l'URL
+2026-12-24 et 2026-12-26, avant/pendant l'upload, puis de nouveau le
+2026-12-27 au soir sur la PR privée #236. Les notifications GitHub de cette
+nuit montrent le même symptôme sur plusieurs workflows sans rapport direct
+avec DREAMING : échecs en environ 7 à 20 secondes, et la PR #236 consigne
+des jobs terminés avec zéro étape exécutée. Cela oriente vers un problème
+d'allocation/démarrage des runners ou de droits du compte, pas vers une
+preuve d'échec du code DREAMING. Les check-runs privés restent inaccessibles
+à l'intégration (403 le 2026-12-28), donc la cause exacte n'est pas prouvée
+depuis ce socle. Le suspect documenté pour le smoke DREAMING reste l'alias
+de preview `pr-<N>` : l'URL
 d'alias répond 404 au moment du smoke test alors que le déploiement lui-même
 peut être sain, ce qui fait échouer le contrôle sur une URL non immuable. Le
 projet Pages vide `dahka-one-universe-preview-13-20261225` (0 déploiement,

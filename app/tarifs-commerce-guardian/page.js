@@ -117,9 +117,26 @@ const PLANS_PT = [
   })),
 ];
 
+const EYEBROW = {
+  fr: "Commerce Guardian — tarifs en euros (EUR)",
+  en: "Commerce Guardian — pricing in euros (EUR)",
+  ar: "Commerce Guardian — الأسعار باليورو (EUR)",
+  es: "Commerce Guardian — precios en euros (EUR)",
+  pt: "Commerce Guardian — preços em euros (EUR)",
+};
+
+// Une seule balise h1 par page rendue : la langue active porte le titre
+// principal, les sections des autres langues (rendues uniquement sur la page
+// française) restent en h2. Sans cela, les routes ES/PT dédiées n'avaient
+// aucun h1 et démarraient à h2 (hiérarchie de titres cassée, WCAG 1.3.1).
+function LocaleHeading({ active, locale, children }) {
+  return locale === active ? <h1>{children}</h1> : <h2>{children}</h2>;
+}
+
 // forcedLocale : routes dédiées /es/precios-commerce-guardian et
 // /pt/precos-commerce-guardian (hreflang réciproque avec cette page).
 export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
+  const activeLocale = forcedLocale || "fr";
   return (
     <main id="contenu" tabIndex={-1} className="shell marketing" lang={forcedLocale || "fr"}>
       <header className="top">
@@ -137,10 +154,10 @@ export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
       </header>
 
       <article className="marketing-body">
-        <p className="eyebrow">Commerce Guardian — tarifs en euros (EUR)</p>
+        <p className="eyebrow">{EYEBROW[activeLocale]}</p>
         {!forcedLocale || forcedLocale === "fr" ? (
           <>
-        <h1>Tarifs Commerce Guardian</h1>
+        <LocaleHeading active={activeLocale} locale="fr">Tarifs Commerce Guardian</LocaleHeading>
         <p className="marketing-lead">
           Tous les prix sont en euros. Le diagnostic est gratuit ; le pilote
           accompagné coûte 149 € en paiement unique, sur devis écrit validé ;
@@ -187,7 +204,7 @@ export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
         ) : null}
         {!forcedLocale || forcedLocale === "en" ? (
         <section lang="en">
-          <h2>Pricing in euros (EUR)</h2>
+          <LocaleHeading active={activeLocale} locale="en">Pricing in euros (EUR)</LocaleHeading>
           <p>
             All prices are in euros. The diagnostic is free; the guided pilot
             costs €149 as a one-off payment on an approved written quote;
@@ -226,7 +243,7 @@ export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
         ) : null}
         {!forcedLocale || forcedLocale === "ar" ? (
         <section lang="ar" dir="rtl">
-          <h2>الأسعار باليورو (EUR)</h2>
+          <LocaleHeading active={activeLocale} locale="ar">الأسعار باليورو (EUR)</LocaleHeading>
           <p>
             جميع الأسعار باليورو. التشخيص مجاني؛ العرض التجريبي المرافق
             149 € دفعة واحدة بعرض سعر مكتوب معتمد؛ والمراقبة الشهرية
@@ -264,7 +281,7 @@ export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
         ) : null}
         {!forcedLocale || forcedLocale === "es" ? (
         <section lang="es">
-          <h2>Precios en euros (EUR)</h2>
+          <LocaleHeading active={activeLocale} locale="es">Precios en euros (EUR)</LocaleHeading>
           <p>
             Todos los precios están en euros. El diagnóstico es gratuito; el
             piloto acompañado cuesta 149 € en pago único, con presupuesto
@@ -304,7 +321,7 @@ export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
         ) : null}
         {!forcedLocale || forcedLocale === "pt" ? (
         <section lang="pt">
-          <h2>Preços em euros (EUR)</h2>
+          <LocaleHeading active={activeLocale} locale="pt">Preços em euros (EUR)</LocaleHeading>
           <p>
             Todos os preços estão em euros. O diagnóstico é gratuito; o piloto
             acompanhado custa 149 € em pagamento único, com orçamento escrito

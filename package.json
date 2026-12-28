@@ -42,7 +42,7 @@
     "eval:darija": "node scripts/eval-darija.mjs"
   },
   "dependencies": {
-    "next": "16.5.2",
+    "next": "16.5.3",
     "pg": "^8.16.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
@@ -52,7 +52,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
-    "@next/eslint-plugin-next": "16.5.1",
+    "@next/eslint-plugin-next": "16.5.3",
     "@playwright/test": "^1.66.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",

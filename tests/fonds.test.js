@@ -85,3 +85,20 @@ test("fonds page, sitemap, robots and funnel events are wired", () => {
   assert.equal(summary.rates.fonds_test_per_view, 50);
   assert.equal(summary.rates.fonds_partner_per_view, 10);
 });
+
+test("fonds state dated 28/12/2026: batch 1 sent, AdSense review requested, registration signed", () => {
+  assert.match(FONDS_COPY.fr.eyebrow, /28 décembre 2026/);
+  assert.match(FONDS_COPY.en.eyebrow, /28 December 2026/);
+  assert.doesNotMatch(JSON.stringify(FONDS_COPY), /27 décembre 2026|27 December 2026/);
+  const pilot = FONDS_COPY.fr.channels.find((c) => c.id === "pilot");
+  assert.match(pilot.state, /28\/12\/2026/);
+  assert.match(pilot.state, /4 marchands sur 5/);
+  assert.match(pilot.state, /0 vente/);
+  const adsense = FONDS_COPY.fr.channels.find((c) => c.id === "adsense");
+  assert.match(adsense.state, /examen Google demandé le 28\/12\/2026/);
+  assert.match(adsense.state, /en préparation/);
+  assert.match(adsense.state, /aucun revenu publicitaire/);
+  assert.match(FONDS_COPY.fr.honestBody, /formalité d'immatriculation.*signée le 28\/12\/2026/);
+  assert.match(FONDS_COPY.fr.honestBody, /paiement est volontairement en pause/);
+  assert.match(FONDS_COPY.fr.lead, /0,00 €/);
+});

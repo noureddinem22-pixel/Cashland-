@@ -51,23 +51,45 @@ test("universe examples are computed by the real engines and honest", () => {
   assert.equal(dreaming.Résultats, "1");
 });
 
-test("universe index links the 14 applications with real statuses", () => {
+test("universe index links the 15 applications with real statuses", () => {
   for (const locale of ["fr", "en", "ar"]) {
     const { apps } = getUniverseIndex(locale);
-    assert.equal(apps.length, 14);
+    assert.equal(apps.length, 15);
     const ids = apps.map((app) => app.id);
-    assert.equal(new Set(ids).size, 14);
+    assert.equal(new Set(ids).size, 15);
     for (const app of apps) assert.match(app.href, /^\//);
   }
   const fr = getUniverseIndex("fr").apps;
   const byId = Object.fromEntries(fr.map((app) => [app.id, app]));
   assert.match(byId["commerce-guardian"].price, /149/);
   assert.match(byId.proofflow.price, /49/);
+  assert.equal(byId["trust-passport"].href, "/trust-passport");
   assert.match(byId["clic-dino"].price, /BLOQUÉ/);
   assert.doesNotMatch(byId["boalem-ai"].price, /\d+\s*€/);
   const counts = {};
   for (const app of fr) counts[app.status] = (counts[app.status] || 0) + 1;
-  assert.deepEqual(counts, { "EN PRODUCTION": 1, "EN COURS": 12, "BLOQUÉ": 1 });
+  assert.deepEqual(counts, { "EN PRODUCTION": 1, "EN COURS": 13, "BLOQUÉ": 1 });
+
+  // Verrouillage 28/12/2026 : le registre compte 15 applications
+  // (1 en production, 13 en cours, 1 bloquée) depuis Trust Passport.
+  // Aucune surface actuelle ne doit annoncer 14 applications / 12 en cours.
+  const expectedCopy = {
+    fr: [/15 applications/, /treize en cours/, /13 en cours/],
+    en: [/15 applications/, /thirteen in progress/, /13 in progress/],
+    ar: [/الخمسة عشر/, /ثلاثة عشر قيد التطوير/, /13 قيد التطوير/],
+  };
+  for (const locale of ["fr", "en", "ar"]) {
+    const { ui } = getUniverseIndex(locale);
+    const copy = [ui.indexTitle, ui.indexLead, ui.indexMetaTitle, ui.indexMetaDescription].join(" ");
+    for (const pattern of expectedCopy[locale]) assert.match(copy, pattern, locale);
+    const tower = getUniverseApp("nexus-control-tower", locale);
+    assert.match(`${tower.lead} ${tower.metaDescription}`, /15|الخمسة عشر/, locale);
+  }
+  for (const path of ["lib/universe-apps.js", "lib/dahka-ai.js", "lib/enterprise-tools.js"]) {
+    const source = read(path);
+    assert.doesNotMatch(source, /14 applications|12 en cours|douze en cours|12 in progress|twelve in progress/, path);
+    assert.doesNotMatch(source, /الأربعة عشر|اثنا عشر قيد|12 قيد التطوير/, path);
+  }
 });
 
 test("universe pages carry funnel counters, quote CTA, sitemap and robots", () => {

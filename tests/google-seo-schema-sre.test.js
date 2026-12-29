@@ -6,10 +6,12 @@ import sitemap from "../app/sitemap.js";
 import { GET as getHealth } from "../app/api/health/route.js";
 import {
   buildHomeJsonLd,
+  buildPricingJsonLd,
   buildServicesJsonLd,
   serializeJsonLd,
 } from "../lib/marketing/structured-data.js";
 import { SERVICE_OFFERS } from "../lib/services/offers.js";
+import { getPrice } from "../lib/billing/pricing.js";
 
 const originalFetch = globalThis.fetch;
 const ENV_KEYS = [
@@ -96,6 +98,55 @@ test("home JSON-LD exposes factual BOALEM AI SoftwareApplication with zero fake 
     serialized,
     /aggregateRating|ratingValue|reviewCount|"review"/i,
     "home JSON-LD must never include invented ratings or reviews",
+  );
+});
+
+test("pricing JSON-LD exposes a Product with real EUR monthly/yearly Offers and no fake ratings", () => {
+  const monthly = { amount: getPrice("pro", "monthly", "eur"), chargeCurrency: "eur" };
+  const yearly = { amount: getPrice("pro", "yearly", "eur"), chargeCurrency: "eur" };
+  const jsonLd = buildPricingJsonLd({
+    siteUrl: "https://boalem.example.com",
+    locale: "fr",
+    messages: { pageTitle: "Tarifs", subtitle: "Choisissez votre offre" },
+    monthly,
+    yearly,
+  });
+  const serialized = serializeJsonLd(jsonLd);
+  const product = jsonLd["@graph"].find((n) => n["@type"] === "Product");
+  assert.ok(product, "Product node missing");
+  assert.equal(product.url, "https://boalem.example.com/pricing#pro");
+  assert.equal(product.offers.length, 2);
+  const [m, y] = product.offers;
+  assert.equal(m.priceCurrency, "EUR");
+  assert.equal(y.priceCurrency, "EUR");
+  assert.equal(m.price, (getPrice("pro", "monthly", "eur") / 100).toFixed(2));
+  assert.equal(y.price, (getPrice("pro", "yearly", "eur") / 100).toFixed(2));
+  assert.equal(m.priceSpecification.billingDuration, "P1M");
+  assert.equal(y.priceSpecification.billingDuration, "P1Y");
+  assert.equal(m.availability, "https://schema.org/InStock");
+  assert.equal("aggregateRating" in product, false);
+  assert.doesNotMatch(
+    serialized,
+    /aggregateRating|ratingValue|reviewCount|"review"/i,
+    "pricing JSON-LD must never include invented ratings or reviews",
+  );
+  const types = jsonLd["@graph"].map((n) => n["@type"]);
+  assert.ok(types.includes("WebPage"));
+  assert.ok(types.includes("BreadcrumbList"));
+});
+
+test("pricing JSON-LD omits Product when no valid price is resolved (fail-closed, no fake price)", () => {
+  const jsonLd = buildPricingJsonLd({
+    siteUrl: "https://boalem.example.com",
+    locale: "fr",
+    monthly: { amount: 0, chargeCurrency: "eur" },
+    yearly: {},
+  });
+  const product = jsonLd["@graph"].find((n) => n["@type"] === "Product");
+  assert.equal(product, undefined);
+  assert.deepEqual(
+    jsonLd["@graph"].map((n) => n["@type"]),
+    ["WebPage", "BreadcrumbList"],
   );
 });
 

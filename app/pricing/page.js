@@ -21,7 +21,7 @@ import {
 import { LOCALE_COOKIE, getLocaleDirection } from "../../lib/i18n/locales.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
-import { buildFaqJsonLd, serializeJsonLd } from "../../lib/marketing/structured-data.js";
+import { buildFaqJsonLd, buildPricingJsonLd, serializeJsonLd } from "../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../lib/site.js";
 import CurrencySelector from "./currency-selector.js";
 import LeadForm from "./lead-form.js";
@@ -197,6 +197,13 @@ export default async function PricingPage({ searchParams }) {
     path: "/pricing",
     siteUrl: getSiteUrl(),
   });
+  const pricingJsonLd = buildPricingJsonLd({
+    siteUrl: getSiteUrl(),
+    locale: contentLocale,
+    messages,
+    monthly,
+    yearly,
+  });
   const checkoutStatus =
     params?.billing === "success"
       ? "success"
@@ -219,6 +226,10 @@ export default async function PricingPage({ searchParams }) {
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(pricingJsonLd) }}
       />
       <PricingTracker
         locale={contentLocale}

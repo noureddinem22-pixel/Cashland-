@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { formatAmount } from "../lib/billing/format.js";
+import { currencyDivisor, formatAmount } from "../lib/billing/format.js";
+
+test("currencyDivisor normalizes currency case", () => {
+  assert.equal(currencyDivisor("KWD"), 1000);
+  assert.equal(currencyDivisor("kwd"), 1000);
+  assert.equal(currencyDivisor("JPY"), 1);
+  assert.equal(currencyDivisor("EUR"), 100);
+});
 
 test("formats two-decimal currencies from minor units", () => {
   assert.match(formatAmount(999, "eur"), /9,99/);

@@ -405,11 +405,20 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   `<html lang>`, a canonical that is not self-referential, or non-reciprocal
   hreflang in the page or in `sitemap.xml`. Run it against a local build and the
   production alias.
-- Replies stay French/Darija by default. `CHAT_MULTILINGUAL_REPLIES=true` adds a
-  `[Langue de réponse]` directive to the Worker request so the chat answers in the
-  interface language while still switching to Darija. Do not advertise a reply
-  language before it has an evaluation; `npm run eval:darija` only measures
-  detection.
+- Replies mirror the visitor's own language when `CHAT_MULTILINGUAL_REPLIES=true`
+  (set in `vercel.json`): the directive asks for the language of the last message,
+  falls back to `resolveReplyLocale()` (page locale from `x-dahka-path-locale`,
+  else the **raw** `body.locale`, else `fr`), and keeps Darija reachable. `es` and
+  `pt` are reply locales only (`lib/i18n/reply-locales.js`); never add them to
+  `SUPPORTED_LOCALES` before the UI is translated. The UI normalizer collapses
+  `es`/`pt` to `fr`, so pass the raw value to `resolveReplyLocale`.
+- `npm run eval:replies` measures the language actually answered (`--target app`
+  for the deployed route, `--target worker` for the model alone, `--control` for
+  the delta, `--min` gate). `identifyReplyLanguage()` matches Darija markers on
+  whole tokens: substring matching once labelled every Spanish reply as Darija.
+  Its own gold set must classify at 95% before its verdict counts. Never advertise
+  a reply language without a fresh measurement; `npm run eval:darija` only
+  measures detection.
 - `docs/INTERNATIONAL.md` records the whole model, the audit contract and what
   remains an owner decision (legal identity, provider price per currency).
 

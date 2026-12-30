@@ -40,6 +40,7 @@
     "verify": "npm run format:check && npm run lint && npm run scan:secrets && npm run audit:repo && npm run check:env && npm test && npm run build",
     "check": "npm test && npm run build",
     "eval:darija": "node scripts/eval-darija.mjs",
+    "eval:replies": "node scripts/eval-replies.mjs",
     "i18n:audit": "node scripts/seo-i18n-audit.mjs"
   },
   "dependencies": {

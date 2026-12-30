@@ -4,7 +4,7 @@ import {
   formatForwardedChatMessage,
   parseChatMode,
 } from "../../../lib/chat-modes.js";
-import { normalizeLocale } from "../../../lib/i18n/locales.js";
+import { resolveReplyLocale } from "../../../lib/i18n/reply-locales.js";
 import { jsonError, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 import { getBillingConfig } from "../../../lib/billing/config.js";
@@ -104,7 +104,6 @@ export async function POST(request) {
     );
   }
   const mode = parsedMode.mode;
-  const locale = normalizeLocale(body?.locale);
 
   const billing = getBillingConfig();
   let quota = null;
@@ -167,9 +166,17 @@ export async function POST(request) {
     }
   }
 
+  // The page language (set by proxy.js) wins over the interface cookie, so a
+  // visitor reading /es gets Spanish answers while the UI stays French.
+  const replyLocale = resolveReplyLocale({
+    pathLocale: request.headers.get("x-dahka-path-locale"),
+    // Raw value: the UI normalizer would collapse es/pt back to fr.
+    uiLocale: body?.locale,
+  });
+
   const message = formatForwardedChatMessage(messages, {
     mode,
-    locale,
+    locale: replyLocale,
     multilingual: isChatMultilingual(),
     historyWindow: LIMITS.historyWindow,
     maxForwardLength: LIMITS.maxForwardLength,

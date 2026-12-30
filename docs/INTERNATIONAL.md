@@ -63,19 +63,71 @@ npm run i18n:audit -- --base https://dahka-chatbot-repaired.vercel.app
 
 ## Réponses du chat dans la langue du visiteur
 
-Par défaut, le chat répond en français ou en darija algérienne, quelle que soit
-l'interface : `LOCALE_HINTS` dans `lib/chat-modes.js` le dit explicitement et les
-pages marketing ne promettent rien d'autre.
+Sans le drapeau, le chat répond en français ou en darija algérienne, quelle que
+soit l'interface : `LOCALE_HINTS` dans `lib/chat-modes.js` le dit explicitement et
+les pages marketing ne promettent rien d'autre.
 
-`CHAT_MULTILINGUAL_REPLIES=true` ajoute une directive `[Langue de réponse]` à la
-requête envoyée au Worker, qui répond alors dans la langue de l'interface
-(`en`, `ar`) tout en basculant en darija si le visiteur écrit en darija. Le mode
-métier conserve sa consigne, sans l'ancien rappel « réponses en français ».
-Le drapeau est lu par `isChatMultilingual()` et validé par
-`tests/chat-multilingual.test.js`.
+`CHAT_MULTILINGUAL_REPLIES=true` (actif dans `vercel.json`) ajoute une directive
+`[Langue de réponse]` :
 
-Avant d'annoncer une langue de réponse dans la copie, il faut une évaluation de
-qualité par langue. `npm run eval:darija` ne mesure que la détection de langue.
+```
+Réponds dans la langue du dernier message du visiteur ; à défaut, en <langue>.
+Si le visiteur écrit en darija algérienne, réponds en darija algérienne
+(jamais marocaine). N'invente aucun chiffre, prix ni délai.
+```
+
+La règle de priorité est volontairement « miroir » : la langue du message gagne,
+la locale n'est qu'un défaut. C'est la seule règle qui couvre un hispanophone qui
+écrit depuis une page française — cas qu'aucune locale ne peut représenter,
+puisque le cookie d'interface ne connaît que `fr/en/ar/dz`.
+
+La locale transmise est résolue par `resolveReplyLocale()` dans
+`lib/i18n/reply-locales.js` :
+
+1. la langue de la page (`x-dahka-path-locale`, posée par `proxy.js`) si elle
+   n'est pas `fr` : un visiteur sur `/es` ou `/pt` a demandé ce contenu ;
+2. sinon la locale d'interface brute du corps de requête (`body.locale`) ;
+3. sinon `fr`.
+
+Attention : la locale d'interface passe par `normalizeLocale()` qui ramène `es` et
+`pt` à `fr`. Le route lit donc `body.locale` **brut** pour `resolveReplyLocale` et
+n'utilise la valeur normalisée que pour le reste.
+
+### Mesurer avant de promettre
+
+`npm run eval:replies` envoie un jeu de questions réelles par langue et mesure la
+langue de la réponse avec `identifyReplyLanguage()` (`lib/ai/eval/reply-language.js`,
+déterministe, sans dépendance).
+
+```bash
+npm run eval:replies -- --target worker                       # le modèle seul
+npm run eval:replies -- --base <url> --target app             # la route déployée
+npm run eval:replies -- --control --json                      # comparaison + rapport machine
+```
+
+`--target app` teste la route `/api/chat` de bout en bout (directive incluse) ;
+`--target worker` teste le message tel que l'application le transmettrait.
+`--control` rejoue les mêmes cas sans directive pour montrer le gain.
+Le script échoue sous `--min` (0.8 par défaut).
+
+Le mesureur est lui-même mesuré : `REPLY_LANGUAGE_GOLD_SET` (20 réponses écrites
+à la main, fr/en/es/pt/ar/dz) doit être classé à 95 % avant que son verdict sur le
+modèle vaille quelque chose (`tests/reply-language-eval.test.js`).
+
+Les marqueurs darija sont comparés sur des **mots entiers**. Une comparaison par
+sous-chaîne a déjà classé toutes les réponses espagnoles en darija pendant la mise
+au point : ne pas y revenir.
+
+Mesure du 2026-12-30, 12 cas, `--target app` sur le build de production : 12/12
+(fr 2/2, en 2/2, es 2/2, pt 2/2, ar 1/1, darija 3/3). Sans directive, 11/12 : le
+seul écart était « darija demandée depuis une page portugaise », où le modèle
+répondait en français. C'est un échantillon, pas une garantie : relancer après
+chaque changement de prompt ou de modèle. `production-smoke.yml` le fait après
+chaque déploiement réussi (`--min 0.7`, seuil tolérant au bruit d'un LLM).
+
+Une réponse peut être **mixte** (espagnol + phrase de conclusion en darija) :
+`identifyReplyLanguage()` renvoie alors `mixed: true` avec la langue dominante.
+Le rapport le montre au lieu de le cacher.
 
 ## Ce qui reste hors code
 

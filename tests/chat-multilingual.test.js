@@ -55,12 +55,17 @@ test("no directive is added while the flag is off", () => {
 });
 
 test("the flag adds a language directive for every UI locale", () => {
-  assert.match(getLanguageDirective("en", { multilingual: true }), /exclusivement en anglais/);
-  assert.match(getLanguageDirective("ar", { multilingual: true }), /exclusivement en arabe standard/);
+  assert.match(getLanguageDirective("en", { multilingual: true }), /langue du dernier message.*à défaut, en anglais/);
+  assert.match(getLanguageDirective("ar", { multilingual: true }), /à défaut, en arabe standard/);
   assert.match(getLanguageDirective("dz", { multilingual: true }), /darija algérienne \(jamais marocaine\)/);
-  // Darija stays available from a French or English interface: it is the product.
-  assert.match(getLanguageDirective("fr", { multilingual: true }), /darija algérienne/);
-  assert.match(getLanguageDirective("en", { multilingual: true }), /darija algérienne/);
+  // Content locales are valid reply targets too: /es and /pt pages exist.
+  assert.match(getLanguageDirective("es", { multilingual: true }), /à défaut, en espagnol/);
+  assert.match(getLanguageDirective("pt", { multilingual: true }), /à défaut, en portugais/);
+  // Darija stays available from every other language: it is the product.
+  for (const locale of ["fr", "en", "es", "pt", "ar"]) {
+    assert.match(getLanguageDirective(locale, { multilingual: true }), /darija algérienne/);
+  }
+  assert.equal(getLanguageDirective("de", { multilingual: true }), "");
 });
 
 test("the language directive replaces the French-only locale hint in business modes", () => {
@@ -100,6 +105,38 @@ test("POST /api/chat forwards the language directive only when enabled", async (
   }
   assert.equal(bodies.length, 2);
   assert.doesNotMatch(bodies[0].message, /Langue de réponse/);
-  assert.match(bodies[1].message, /Réponds exclusivement en anglais/);
+  assert.match(bodies[1].message, /à défaut, en anglais/);
   assert.match(bodies[1].message, /Hello there/);
+});
+
+test("a translated page forwards its own language even with a French interface cookie", async () => {
+  const bodies = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (_url, init) => {
+    bodies.push(JSON.parse(init.body));
+    return Response.json({ reply: "ok" });
+  };
+  try {
+    await withEnv({ CHAT_MULTILINGUAL_REPLIES: "true" }, async () => {
+      const request = new Request(`${ORIGIN}/api/chat`, {
+        method: "POST",
+        headers: {
+          origin: ORIGIN,
+          host: "dahka.example",
+          "content-type": "application/json",
+          "x-dahka-path-locale": "es",
+        },
+        body: JSON.stringify({
+          messages: [{ role: "user", content: "¿Cómo sigo mi pedido?" }],
+          locale: "fr",
+        }),
+      });
+      const response = await POST(request);
+      assert.equal(response.status, 200);
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(bodies.length, 1);
+  assert.match(bodies[0].message, /à défaut, en espagnol/);
 });

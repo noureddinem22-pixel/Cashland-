@@ -630,6 +630,13 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `/api/billing/webhook` verifies Polar Standard Webhooks signatures
   (`webhook-id`, `webhook-timestamp`, `webhook-signature`) and needs
   `POLAR_WEBHOOK_SECRET`. It is an audit trail until accounts and a database exist.
+- Stripe webhook coverage (see `docs/STRIPE-WEBHOOKS.md`): besides the
+  subscription/invoice events, `checkout.session.expired`, `payment_intent.*` and
+  `invoice.payment_action_required` map to distinct actions, and `charge.refunded`
+  projects into `dahka_billing.refunds` (`db/migrations/0005_refunds.sql`,
+  idempotent on `(provider, provider_charge_id)`, RLS enabled, service-only).
+  One-off orders are not implemented: do not claim a cart until `orders`/
+  `payments` tables and a checkout flow exist.
 - `/api/billing/invoices` is Stripe-only. For Polar, the UI sends users to the
   provider portal instead.
 - `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota

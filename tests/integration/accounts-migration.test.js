@@ -38,6 +38,7 @@ test(
         new URL("../../db/migrations/0003_invoice_ledger.sql", import.meta.url),
         "utf8",
       ),
+      readFile(new URL("../../db/migrations/0005_refunds.sql", import.meta.url), "utf8"),
     ]);
 
     // Everything runs in a rolled-back transaction, so the target database is
@@ -66,6 +67,7 @@ test(
         "invoice_counters",
         "invoice_ledger",
         "license_keys",
+        "refunds",
         "subscriptions",
         "webhook_events",
       ],

@@ -304,3 +304,41 @@ test("listInvoices reads every year when no year is given", async () => {
 
   assert.deepEqual(pool.calls[0].params, [null]);
 });
+
+test("recordRefund upserts on the charge and reports creation", async () => {
+  const pool = makePool([{ rowCount: 1, rows: [{ id: "refund_1", created: true }] }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const outcome = await repository.recordRefund({
+    provider: "stripe",
+    providerChargeId: "ch_1",
+    amount: 5000,
+    amountRefunded: 2500,
+    currency: "eur",
+  });
+
+  assert.equal(outcome.created, true);
+  assert.equal(outcome.refund.id, "refund_1");
+  const { sql, params } = pool.calls[0];
+  assert.match(sql, /on conflict \(provider, provider_charge_id\) do update/);
+  assert.match(sql, /greatest/);
+  assert.deepEqual(params, [
+    "stripe",
+    "ch_1",
+    null,
+    null,
+    5000,
+    2500,
+    "eur",
+    false,
+    null,
+  ]);
+});
+
+test("recordRefund rejects a missing charge id", async () => {
+  const repository = createAccountsRepository({ getPool: () => makePool() });
+  await assert.rejects(
+    repository.recordRefund({ provider: "stripe", amount: 100 }),
+    TypeError,
+  );
+});

@@ -88,6 +88,16 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   euro. The pure engine is `lib/revenue/flow.js`; the offline manual private key is
   operator context (`--private-key`), never sent to the server. See
   `docs/FLUX-FINANCIER-ENGINE.md`. It reports `provenRevenueCents: 0` by design.
+- `npm run billing:rollout -- --provider polar|stripe` is the one-command online
+  rollout: without a token it prints the exact setup command (no invention,
+  `--strict` exits 1); with the token it runs `polar:setup --all --apply` (or
+  `stripe:setup --currencies=… --apply`) then `billing:preflight --check-provider`.
+  Planner: `lib/billing/rollout.js`.
+- `npm run payment:links -- --set EUR=https://…` validates owner-supplied payment
+  pages (HTTPS only, price-book currency, known host flagged) and prints the
+  `MANUAL_ORDER_URL[_<CUR>]` block for Vercel. No provider API call; the owner
+  creates the Stripe/PayPal/Revolut/Wise/Shopify link in its dashboard. Validator:
+  `lib/billing/payment-links.js`.
 - `/services` sells the owner's digital services as quote requests, never as
   online payments. Offers live in `lib/services/offers.js`; `/api/leads` accepts
   `plan=service` with a validated `offer`. Prices are indicative "à partir de"

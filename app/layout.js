@@ -1,28 +1,34 @@
 import "./globals.css";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import AttributionCapture from "./attribution-capture.js";
 import PwaRegister from "./pwa-register";
 import LocaleProvider from "./locale-provider.js";
 import { LOCALE_COOKIE, normalizeLocale, getLocaleDirection } from "../lib/i18n/locales.js";
 import { getMessages } from "../lib/i18n/messages.js";
+import { CONTENT_LOCALES } from "../lib/i18n/translated-routes.js";
+import {
+  OG_LOCALES,
+  htmlLang,
+  ogLocale as ogLocaleFor,
+  skipToContentLabel,
+} from "../lib/i18n/chrome.js";
 import { getSiteUrl } from "../lib/site.js";
 
-async function currentLocale() {
-  const store = await cookies();
-  return normalizeLocale(store.get(LOCALE_COOKIE)?.value);
+async function resolveLocales() {
+  const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
+  const fromPath = headerStore.get("x-dahka-path-locale");
+  const uiLocale = normalizeLocale(cookieStore.get(LOCALE_COOKIE)?.value);
+  // The path decides the language the page body is written in (/es, /pt, /en);
+  // the cookie only picks among the UI locales the layout can render.
+  const pathLocale = CONTENT_LOCALES.includes(fromPath) ? fromPath : "fr";
+  const contentLocale = pathLocale === "fr" ? uiLocale : pathLocale;
+  return { uiLocale, contentLocale };
 }
 
 export async function generateMetadata() {
-  const locale = await currentLocale();
-  const messages = getMessages(locale);
-  const ogLocale =
-    locale === "en"
-      ? "en_US"
-      : locale === "ar"
-        ? "ar_SA"
-        : locale === "dz"
-          ? "ar_DZ"
-          : "fr_FR";
+  const { contentLocale } = await resolveLocales();
+  const messages = getMessages(contentLocale);
+  const og = ogLocaleFor(contentLocale);
   return {
     metadataBase: new URL(getSiteUrl()),
     title: messages.meta.title,
@@ -33,10 +39,8 @@ export async function generateMetadata() {
       description: messages.meta.description,
       url: "/",
       siteName: "DAHKA IA",
-      locale: ogLocale,
-      alternateLocale: ["fr_FR", "en_US", "ar_SA", "ar_DZ"].filter(
-        (item) => item !== ogLocale,
-      ),
+      locale: og,
+      alternateLocale: Object.values(OG_LOCALES).filter((item) => item !== og),
       type: "website",
     },
     appleWebApp: { capable: true, title: "DAHKA", statusBarStyle: "black-translucent" },
@@ -57,16 +61,16 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const locale = await currentLocale();
-  const messages = getMessages(locale);
+  const { uiLocale, contentLocale } = await resolveLocales();
+  const messages = getMessages(uiLocale);
 
   return (
-    <html lang={locale === "dz" ? "ar-DZ" : locale} dir={getLocaleDirection(locale)}>
+    <html lang={htmlLang(contentLocale)} dir={getLocaleDirection(contentLocale)}>
       <body>
         <a className="skip-link" href="#contenu">
-          {messages.a11y.skipToContent}
+          {skipToContentLabel(contentLocale, messages)}
         </a>
-        <LocaleProvider locale={locale} messages={messages}>
+        <LocaleProvider locale={uiLocale} messages={messages}>
           <AttributionCapture />
           <PwaRegister />
           {children}

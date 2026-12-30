@@ -3,8 +3,6 @@ import { getGuardianCopy } from "../../../lib/commerce-guardian/copy.js";
 
 // Ruta española dedicada: contenido real ES (copia, 14 reglas, insignia),
 // hreflang recíproco con FR y PT. El selector global sigue FR/EN/AR/DZ.
-export const dynamic = "force-static";
-
 export function generateMetadata() {
   const copy = getGuardianCopy("es");
   return {

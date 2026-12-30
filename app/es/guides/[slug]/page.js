@@ -9,7 +9,6 @@ import { getGuideEnSlugForFr } from "../../../../lib/guides/articles-en.js";
 import { serializeJsonLd } from "../../../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../../../lib/site.js";
 
-export const dynamic = "force-static";
 export const dynamicParams = false;
 
 export function generateStaticParams() {

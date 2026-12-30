@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { getWorkerConfig, LIMITS } from "../../../lib/config.js";
+import { getWorkerConfig, isChatMultilingual, LIMITS } from "../../../lib/config.js";
 import {
   formatForwardedChatMessage,
   parseChatMode,
@@ -170,6 +170,7 @@ export async function POST(request) {
   const message = formatForwardedChatMessage(messages, {
     mode,
     locale,
+    multilingual: isChatMultilingual(),
     historyWindow: LIMITS.historyWindow,
     maxForwardLength: LIMITS.maxForwardLength,
   });

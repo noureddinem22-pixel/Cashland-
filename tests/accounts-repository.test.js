@@ -91,7 +91,12 @@ test("upsertSubscription defaults optional fields to null", async () => {
     "active",
     null,
     null,
+    null,
   ]);
+  assert.match(
+    pool.calls[0].sql,
+    /excluded\.last_event_at >= dahka_billing\.subscriptions\.last_event_at/,
+  );
 });
 
 test("upsertLicenseKey defaults to a granted key", async () => {
@@ -341,4 +346,26 @@ test("recordRefund rejects a missing charge id", async () => {
     repository.recordRefund({ provider: "stripe", amount: 100 }),
     TypeError,
   );
+});
+
+test("updateSubscriptionStatus refuses an older event", async () => {
+  const pool = makePool([{ rows: [], rowCount: 0 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const result = await repository.updateSubscriptionStatus({
+    provider: "stripe",
+    providerSubscriptionId: "sub_1",
+    status: "active",
+    lastEventAt: "2026-12-01T00:00:00.000Z",
+  });
+
+  assert.equal(result, null);
+  assert.match(pool.calls[0].sql, /\$5 >= last_event_at/);
+  assert.deepEqual(pool.calls[0].params, [
+    "stripe",
+    "sub_1",
+    "active",
+    null,
+    "2026-12-01T00:00:00.000Z",
+  ]);
 });

@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+import {
+  INTL_VERIFY_CURRENCIES,
+  checkIntlPricing,
+} from "../lib/billing/intl-pricing-verify.js";
+
 const args = process.argv.slice(2);
 
 function argument(name, fallback) {
@@ -166,6 +171,22 @@ record(
     pricingAr.text.includes("اختر خطتك"),
   `HTTP ${pricingAr.status}, dir=${pricingAr.text.includes('dir="rtl"') ? "rtl" : "autre"}`,
 );
+
+for (const currency of INTL_VERIFY_CURRENCIES) {
+  const page = await request(`/pricing?currency=${currency}`, {
+    headers: { cookie: "dahka_locale=fr" },
+  });
+  const check = checkIntlPricing(currency, page.status === 200 ? page.text : "");
+  record(
+    `tarifs ${check.currency}`,
+    page.status === 200 && check.ok,
+    page.status === 200
+      ? check.ok
+        ? `prix local ${check.currency}`
+        : check.errors.join(",")
+      : `HTTP ${page.status}`,
+  );
+}
 
 if (health.data?.billing && health.data.billing.enforcement === false) {
   warn(

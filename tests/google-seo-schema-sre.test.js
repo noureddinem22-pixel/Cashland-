@@ -135,6 +135,25 @@ test("pricing JSON-LD exposes a Product with real EUR monthly/yearly Offers and 
   assert.ok(types.includes("BreadcrumbList"));
 });
 
+test("pricing JSON-LD keeps three-decimal currencies at their real amount", () => {
+  const monthly = { amount: getPrice("pro", "monthly", "kwd"), chargeCurrency: "KWD" };
+  const yearly = { amount: getPrice("pro", "yearly", "kwd"), chargeCurrency: "KWD" };
+  const jsonLd = buildPricingJsonLd({
+    siteUrl: "https://boalem.example.com",
+    locale: "ar",
+    messages: { pageTitle: "الأسعار", subtitle: "اختر خطتك" },
+    monthly,
+    yearly,
+  });
+  const product = jsonLd["@graph"].find((n) => n["@type"] === "Product");
+  const [m, y] = product.offers;
+  assert.equal(m.priceCurrency, "KWD");
+  assert.equal(m.price, (getPrice("pro", "monthly", "kwd") / 1000).toFixed(3));
+  assert.equal(y.price, (getPrice("pro", "yearly", "kwd") / 1000).toFixed(3));
+  assert.equal(m.price, "3.500");
+  assert.equal(y.price, "35.000");
+});
+
 test("pricing JSON-LD omits Product when no valid price is resolved (fail-closed, no fake price)", () => {
   const jsonLd = buildPricingJsonLd({
     siteUrl: "https://boalem.example.com",

@@ -187,6 +187,19 @@ first euro from the current environment.
 Ordered by cash per hour of owner effort, not by ARR potential: a single €490 project
 covers the €50 fixed cost for ten months, while Pro needs 7 subscribers to break even.
 
+## 8b. Measurement and provider setup added in this cycle
+
+- `npm run billing:rollout -- --provider stripe|polar --apply` creates one price
+  or product per price-book currency and interval from the same price book (no
+  FX), so lever #3 no longer needs hand-created prices.
+- `charge.refunded` is persisted in `dahka_billing.refunds`, so refunds are
+  visible instead of silently reducing nothing.
+- `GET /api/finance/summary` and `npm run finance:report` read the ledger and
+  print revenue, refunds and subscription counts per currency. They report
+  `proven: false` while the ledger is empty; they never estimate.
+- These are measurement and setup tools. They do not change any status above:
+  levers still need the owner dependencies listed in the table.
+
 ## 9. Guardrails (do not break)
 
 - Never market "unlimited", API, SSO or team seats before they exist.

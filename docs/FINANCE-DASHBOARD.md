@@ -55,6 +55,15 @@ reads stored rows only; it never estimates.
 - Refunds come from `dahka_billing.refunds` (see `docs/STRIPE-WEBHOOKS.md`);
   invoices from `dahka_billing.invoice_ledger`.
 
+## CLI
+
+`npm run finance:report` prints the same summary from the command line (needs
+`DATABASE_URL`); `-- --json` prints the raw JSON. It reuses
+`summarizeFinance` + `formatFinanceReport`, so the CLI, the API and any future
+dashboard cannot diverge. Amounts print with the currency's real exponent:
+`5000` XOF is `5 000 F CFA` (no decimals), `3500` KWD is `3,500 KWD` (three
+decimals), `4900` EUR is `49,00 €`.
+
 ## Limits
 
 - Read-only. No export, no PDF, no accounting package claim.

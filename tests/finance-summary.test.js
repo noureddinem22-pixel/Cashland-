@@ -83,3 +83,16 @@ test("invalid amounts and unknown currencies are neutralised", () => {
   assert.equal(summary.currencies[0].paidCents, 100);
   assert.equal(summary.proven, true);
 });
+
+test("aggregate subscription counts avoid per-row allocation", () => {
+  const summary = summarizeFinance({
+    subscriptionCounts: [
+      { status: "active", count: 1200 },
+      { status: "past_due", count: 3 },
+      { status: "canceled", count: 40 },
+    ],
+  });
+  assert.equal(summary.counts.activeSubscriptions, 1200);
+  assert.equal(summary.counts.canceledSubscriptions, 40);
+  assert.equal(summary.counts.subscriptions, 1243);
+});

@@ -48,12 +48,7 @@ export function createFinanceSummaryHandler({
         repo.listRefunds({}),
         repo.countSubscriptionsByStatus(),
       ]);
-      const subscriptions = subscriptionCounts.flatMap((row) =>
-        Array.from({ length: Number(row.count) || 0 }, () => ({
-          status: row.status,
-        })),
-      );
-      const summary = summarizeFinance({ invoices, refunds, subscriptions });
+      const summary = summarizeFinance({ invoices, refunds, subscriptionCounts });
       const response = jsonOk({ ...summary, generatedAt: new Date().toISOString() });
       response.headers.set("X-Request-Id", requestId);
       return response;

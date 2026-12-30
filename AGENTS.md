@@ -76,11 +76,18 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   currency, since a manual key is not tied to a provider price); `npm run
   revenue:model` prints unit economics from the real price book. Both are planning
   tools, not reports of actual revenue.
-- `billing:preflight`, `revenue:readiness` and `pricing:coverage` merge the
-  non-secret `env` block of `vercel.json` into `process.env` before auditing, and
-  print the source. Without that, a local run reported every manual path as
-  blocked while production was already selling. Explicit environment values
-  always win.
+- `billing:preflight`, `revenue:readiness`, `revenue:flow` and `pricing:coverage`
+  merge the non-secret `env` block of `vercel.json` into `process.env` before
+  auditing, and print the source. Without that, a local run reported every manual
+  path as blocked while production was already selling. Explicit environment
+  values always win.
+- `npm run revenue:flow` (and the admin-gated `GET /api/revenue/flow`) is the
+  single financial-flow view: per-currency sellability (`checkout`/`manual`/
+  `prepared`/`blocked`), each application's monetization channel gated by its real
+  readiness flag, the blockers with their owner, and the fastest path to the first
+  euro. The pure engine is `lib/revenue/flow.js`; the offline manual private key is
+  operator context (`--private-key`), never sent to the server. See
+  `docs/FLUX-FINANCIER-ENGINE.md`. It reports `provenRevenueCents: 0` by design.
 - `/services` sells the owner's digital services as quote requests, never as
   online payments. Offers live in `lib/services/offers.js`; `/api/leads` accepts
   `plan=service` with a validated `offer`. Prices are indicative "à partir de"

@@ -1,0 +1,98 @@
+# DAHKA FLUX FINANCIER — moteur de flux financier
+
+Vue déterministe et unique du chemin de l'argent : quelles devises peuvent être
+encaissées maintenant, par quel canal chaque application gagne, et ce qui bloque
+le premier euro. Elle **fusionne** l'existant au lieu de le dupliquer :
+
+- `lib/revenue/readiness.js` — état des voies de paiement, conformité, couverture.
+- `lib/global-revenue-engine.js` — carte application → canal de monétisation.
+- `lib/billing/coverage.js` + `lib/billing/pricing.js` — couverture des 34 devises
+  du price book.
+
+Le moteur est pur (`lib/revenue/flow.js`) : il ne lit que l'objet `env` qu'on lui
+passe, n'émet aucun appel réseau et n'écrit rien. Le revenu prouvé y vaut `0` par
+définition : c'est une vue de disponibilité, jamais une mesure de revenu.
+
+## Statuts par devise
+
+| Statut     | Sens                                                              |
+| ---------- | ----------------------------------------------------------------- |
+| `checkout` | prix fournisseur configuré : encaissable en ligne maintenant      |
+| `manual`   | montant du price book + voie manuelle active : encaissable hors ligne |
+| `prepared` | montant du price book présent, aucune voie de paiement active     |
+| `blocked`  | aucun montant pour cette devise                                   |
+
+`summary.revenuePath` vaut `checkout` dès qu'une devise l'est, sinon `manual`,
+sinon `blocked`. Une devise `checkout` **ou** `manual` est `sellable`.
+
+## Clé privée : contexte opérateur, jamais serveur
+
+La clé privée Ed25519 des licences manuelles reste hors ligne. Le moteur accepte
+`keyState` en paramètre optionnel :
+
+- `keyState = null` (serveur) : la voie manuelle n'est **pas** dégradée, car le
+  serveur ne détient pas la clé par conception.
+- `keyState = { matches: false, ... }` (CLI, qui lit la clé hors ligne) : la voie
+  manuelle passe en `prepared` et un blocage `MISSING_PRIVATE_KEY` (ou
+  `PAIR_MISMATCH`) est remonté. C'est honnête : sans clé utilisable, l'opérateur
+  ne peut pas émettre de licence.
+
+## Applications
+
+Chaque produit de `ENGINE_PRODUCTS` est relié à la condition qui rend son canal
+réellement actif :
+
+| Canal       | Condition `ready`                                   |
+| ----------- | --------------------------------------------------- |
+| `quote`     | `LEADS_WEBHOOK_URL` **et** identité légale (6 `LEGAL_*`) |
+| `usage`     | idem `quote` (devis API B2B)                        |
+| `freemium`  | `funnel.enforcement` (quota gratuit actif)          |
+| `commission`| `CLIC_DINO_FEED_URL` (catalogue affilié)            |
+| `licence`   | voie manuelle **ou** checkout prêt                  |
+
+Sinon `prepared`. Aucun canal ne se déclare `ready` tant que sa condition n'est
+pas remplie.
+
+## Ligne de commande
+
+```bash
+npm run revenue:flow                      # toutes les devises
+npm run revenue:flow -- --focus eur,usd,dzd
+npm run revenue:flow -- --json            # sortie machine
+npm run revenue:flow -- --strict          # exit 1 si aucune devise encaissable
+npm run revenue:flow -- --private-key .secrets/manual-license-private.key
+```
+
+La commande fusionne le bloc `env` non secret de `vercel.json` via
+`applyVercelEnv()` (les valeurs explicites de l'environnement gagnent), comme
+`revenue:readiness` et `billing:preflight`.
+
+## API opérateur
+
+`GET /api/revenue/flow` renvoie le même instantané en JSON, en lecture seule,
+`Cache-Control: no-store`. Elle est protégée par le même jeton bearer que
+l'administration des leads (`LEADS_ADMIN_TOKEN` ou `ADMIN_API_TOKEN`, 16+
+caractères) : elle révèle quelles voies de paiement et devises sont configurées.
+
+- Jeton absent → `503 LEADS_ADMIN_NOT_CONFIGURED`.
+- Jeton incorrect → `401 UNAUTHORIZED`.
+- Sinon → `200` avec `summary`, `currencies` (34), `applications`, `blockers`,
+  `fastestPath`. Le serveur passe `keyState = null` : aucune clé, aucun chemin de
+  clé n'est exposé.
+
+## Limites
+
+- Ce n'est pas une mesure de revenu : `provenRevenueCents` reste `0`.
+- Ce n'est pas une prévision : aucun montant, aucun délai promis.
+- Les montants viennent du price book et sont formatés dans l'unité mineure
+  exacte de la devise (`formatAmount`), jamais divisés par 100 en dur.
+- Les blocages disent **qui** agit (`owner`) et **quel geste** fait avancer ; ils
+  ne remplacent pas la décision du propriétaire.
+
+## Tests
+
+- `tests/revenue-flow.test.js` — moteur pur : environnement vide, voie manuelle
+  active, clé opérateur manquante, paire Ed25519 valide, checkout mono-devise,
+  unités mineures KWD, carte des applications, chemin le plus court.
+- `tests/revenue-flow-route.test.js` — gating admin (503/401/200), `no-store`, et
+  absence de fuite du chemin de clé.

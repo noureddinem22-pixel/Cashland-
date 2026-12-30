@@ -1,0 +1,44 @@
+name: SEO and i18n drift
+
+on:
+  schedule:
+    # Daily, after the Vercel deploy window has settled.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: i18n-drift
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_URL: https://dahka-chatbot-repaired.vercel.app
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The audit only imports lib/i18n/translated-routes.js: no dependencies, no build.
+      - name: Crawl every sitemap URL and check lang, canonical and hreflang
+        run: node scripts/seo-i18n-audit.mjs --base "$BASE_URL"
+      - name: Notify on failure
+        if: failure()
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: |
+          if [ -z "$ALERT_WEBHOOK_URL" ]; then
+            echo "::notice::ALERT_WEBHOOK_URL is not set; no external alert sent."
+            exit 0
+          fi
+          curl --fail --silent --show-error --max-time 20 \
+            -X POST -H "Content-Type: application/json" \
+            -d "{\"text\":\"DAHKA SEO/i18n drift detected: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\"}" \
+            "$ALERT_WEBHOOK_URL"

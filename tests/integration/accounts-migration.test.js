@@ -39,6 +39,10 @@ test(
         "utf8",
       ),
       readFile(new URL("../../db/migrations/0005_refunds.sql", import.meta.url), "utf8"),
+      readFile(
+        new URL("../../db/migrations/0006_subscription_event_order.sql", import.meta.url),
+        "utf8",
+      ),
     ]);
 
     // Everything runs in a rolled-back transaction, so the target database is
@@ -84,5 +88,14 @@ test(
       trigger.rows.map((row) => row.tgname),
       ["invoice_ledger_append_only"],
     );
+
+    const eventOrder = await client.query(
+      `select column_name
+         from information_schema.columns
+        where table_schema = 'dahka_billing'
+          and table_name = 'subscriptions'
+          and column_name = 'last_event_at'`,
+    );
+    assert.equal(eventOrder.rowCount, 1);
   },
 );

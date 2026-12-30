@@ -74,7 +74,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run pricing:coverage` reports which currencies have a provider price ID and
   can be charged locally, and which can be sold with a manual key (any price-book
   currency, since a manual key is not tied to a provider price); `npm run
-  revenue:model` prints unit economics from the real price book. Both are planning
+revenue:model` prints unit economics from the real price book. Both are planning
   tools, not reports of actual revenue.
 - `billing:preflight`, `revenue:readiness`, `revenue:flow` and `pricing:coverage`
   merge the non-secret `env` block of `vercel.json` into `process.env` before
@@ -349,6 +349,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   in the sitemap and robots, and linked from `/services` and `/marge`.
 - `docs/TVA.md` records the formulas, rounding rules, API and limits. This is not a
   compliant invoice generator nor tax advice; keep that disclaimer visible.
+
 ## ROAS CLAIRE (`/roas`)
 
 - `lib/roas/engine.js` computes per-campaign ROAS (net and gross), break-even ROAS,
@@ -641,6 +642,8 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   `invoice.payment_action_required` map to distinct actions, and `charge.refunded`
   projects into `dahka_billing.refunds` (`db/migrations/0005_refunds.sql`,
   idempotent on `(provider, provider_charge_id)`, RLS enabled, service-only).
+  `subscriptions.last_event_at` (migration `0006_subscription_event_order.sql`)
+  makes subscription projections refuse an out-of-order event (`STALE_EVENT`).
   One-off orders are not implemented: do not claim a cart until `orders`/
   `payments` tables and a checkout flow exist.
 - `/api/billing/invoices` is Stripe-only. For Polar, the UI sends users to the
@@ -697,7 +700,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   collects payment, runs `npm run license:issue`, and sends the key. Ed25519
   keys (`DAHKA2-...`) are verified with `MANUAL_LICENSE_PUBLIC_KEY`; the private
   key stays offline (`npm run license:keygen`). `npm run license:doctor --
-  --private-key <file>` checks that the private key matches the public key in
+--private-key <file>` checks that the private key matches the public key in
   the environment or `vercel.json`, and `license:issue` refuses to print a key
   that does not verify. HMAC keys (`DAHKA-...`) still use
   `BILLING_COOKIE_SECRET`. Both carry an expiry and never call the provider.

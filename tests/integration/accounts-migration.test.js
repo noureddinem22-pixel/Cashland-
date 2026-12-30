@@ -43,6 +43,7 @@ test(
         new URL("../../db/migrations/0006_subscription_event_order.sql", import.meta.url),
         "utf8",
       ),
+      readFile(new URL("../../db/migrations/0007_dunning.sql", import.meta.url), "utf8"),
     ]);
 
     // Everything runs in a rolled-back transaction, so the target database is
@@ -97,5 +98,14 @@ test(
           and column_name = 'last_event_at'`,
     );
     assert.equal(eventOrder.rowCount, 1);
+
+    const dunning = await client.query(
+      `select 1
+         from information_schema.columns
+        where table_schema = 'dahka_billing'
+          and table_name = 'subscriptions'
+          and column_name = 'last_dunning_at'`,
+    );
+    assert.equal(dunning.rowCount, 1);
   },
 );

@@ -369,3 +369,32 @@ test("updateSubscriptionStatus refuses an older event", async () => {
     "2026-12-01T00:00:00.000Z",
   ]);
 });
+
+test("listSubscriptionsDueForDunning filters past_due with a cooldown", async () => {
+  const pool = makePool([{ rows: [{ provider: "stripe" }], rowCount: 1 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const rows = await repository.listSubscriptionsDueForDunning({
+    cooldownHours: 48,
+    limit: 10,
+  });
+
+  assert.deepEqual(rows, [{ provider: "stripe" }]);
+  assert.match(pool.calls[0].sql, /status = 'past_due'/);
+  assert.match(pool.calls[0].sql, /make_interval\(hours => \$1\)/);
+  assert.deepEqual(pool.calls[0].params, [48, 10]);
+});
+
+test("markDunningSent stamps the cooldown", async () => {
+  const pool = makePool([{ rows: [{ id: "sub_row" }], rowCount: 1 }]);
+  const repository = createAccountsRepository({ getPool: () => pool });
+
+  const result = await repository.markDunningSent({
+    provider: "stripe",
+    providerSubscriptionId: "sub_1",
+  });
+
+  assert.deepEqual(result, { id: "sub_row" });
+  assert.match(pool.calls[0].sql, /last_dunning_at = now\(\)/);
+  assert.deepEqual(pool.calls[0].params, ["stripe", "sub_1"]);
+});

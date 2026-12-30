@@ -384,6 +384,35 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   missing its page, client, API, engine, copy, engine/page tests, doc, sitemap,
   robots or E2E path, or when the hub stopped using the registry. Keep it green.
 
+## International
+
+- Two notions of language are deliberately separate. UI locales are `fr/en/ar/dz`
+  (`lib/i18n/locales.js`, `lib/i18n/messages.js`, cookie `dahka_locale`). Content
+  locales are `fr/en/es/pt` (`lib/i18n/translated-routes.js`) and describe the
+  language a page is actually written in. Do not add `es`/`pt` to
+  `SUPPORTED_LOCALES` before translating the 224 UI keys, or the switcher offers a
+  French interface labelled Spanish.
+- `TRANSLATED_ROUTES` is the single table of translated pages. It feeds the sitemap
+  hreflang (with `x-default` always French), `proxy.js` and `npm run i18n:audit`.
+  Adding a translation is one line there; `tests/i18n-translated-routes.test.js`
+  fails when a page under `app/es`/`app/pt` has no entry.
+- `<html lang>` comes from the URL: `proxy.js` resolves the content locale of the
+  path into `x-dahka-path-locale`, `app/layout.js` validates it against
+  `CONTENT_LOCALES`. Therefore no page under `app/en`, `app/es` or `app/pt` may be
+  `force-static` — a prerendered page reads no header and publishes `lang="fr"` on
+  Spanish content. `tests/i18n-route-locale.test.js` enforces it.
+- `npm run i18n:audit -- --base <url>` crawls the sitemap and fails on a wrong
+  `<html lang>`, a canonical that is not self-referential, or non-reciprocal
+  hreflang in the page or in `sitemap.xml`. Run it against a local build and the
+  production alias.
+- Replies stay French/Darija by default. `CHAT_MULTILINGUAL_REPLIES=true` adds a
+  `[Langue de réponse]` directive to the Worker request so the chat answers in the
+  interface language while still switching to Darija. Do not advertise a reply
+  language before it has an evaluation; `npm run eval:darija` only measures
+  detection.
+- `docs/INTERNATIONAL.md` records the whole model, the audit contract and what
+  remains an owner decision (legal identity, provider price per currency).
+
 ## Gotchas
 
 - The chat route accepts at most 20 messages and forwards only the last 8. The client

@@ -3,8 +3,6 @@ import RevenueEnginePage, {
 } from "../../moteur-revenus-global/page.js";
 
 // Rota portuguesa dedicada: conteúdo real PT, hreflang recíproco FR/ES/PT.
-export const dynamic = "force-static";
-
 export function generateMetadata() {
   return baseMetadata({ forcedLocale: "pt" });
 }

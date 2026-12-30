@@ -1,8 +1,6 @@
 import TarifsCommerceGuardianPage from "../../tarifs-commerce-guardian/page.js";
 
 // Rota portuguesa de preços: conteúdo real PT, hreflang recíproco FR/ES/PT.
-export const dynamic = "force-static";
-
 export function generateMetadata() {
   return {
     title: "Preços Commerce Guardian em euros | DAHKA",

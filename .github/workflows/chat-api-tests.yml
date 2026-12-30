@@ -64,6 +64,17 @@ jobs:
         run: npm run test:coverage
       - name: Build Next.js application
         run: npm run build
+      - name: Audit SEO, hreflang and content language of the built site
+        run: |
+          npx next start -p 3100 > /tmp/next-start.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --silent --max-time 2 --output /dev/null http://127.0.0.1:3100/api/health; then break; fi
+            sleep 1
+          done
+          npm run i18n:audit -- --base http://127.0.0.1:3100
+      - name: Show Next.js server log on failure
+        if: failure()
+        run: tail -100 /tmp/next-start.log || true
 
   smoke:
     if: github.event_name != 'pull_request'

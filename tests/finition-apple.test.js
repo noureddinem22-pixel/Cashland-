@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { getMessages } from "../lib/i18n/messages.js";
+import { skipToContentLabel } from "../lib/i18n/chrome.js";
 
 function read(path) {
   return readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -19,9 +20,9 @@ function appFiles(dir = new URL("../app", import.meta.url).pathname) {
 test("finition Apple: lien d'évitement localisé vers le contenu principal", () => {
   const layout = read("app/layout.js");
   assert.match(layout, /className="skip-link" href="#contenu"/);
-  assert.match(layout, /messages\.a11y\.skipToContent/);
-  for (const locale of ["fr", "en", "ar", "dz"]) {
-    assert.ok(getMessages(locale).a11y.skipToContent.length > 3, locale);
+  assert.match(layout, /skipToContentLabel\(contentLocale, messages\)/);
+  for (const locale of ["fr", "en", "ar", "dz", "es", "pt"]) {
+    assert.ok(skipToContentLabel(locale, getMessages(locale)).length > 3, locale);
   }
 });
 

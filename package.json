@@ -39,7 +39,8 @@
     "repair": "node scripts/repair.mjs",
     "verify": "npm run format:check && npm run lint && npm run scan:secrets && npm run audit:repo && npm run check:env && npm test && npm run build",
     "check": "npm test && npm run build",
-    "eval:darija": "node scripts/eval-darija.mjs"
+    "eval:darija": "node scripts/eval-darija.mjs",
+    "i18n:audit": "node scripts/seo-i18n-audit.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

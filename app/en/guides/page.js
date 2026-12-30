@@ -2,8 +2,6 @@ import Link from "next/link";
 import { GUIDE_ARTICLES_EN, GUIDES_INDEX_EN } from "../../../lib/guides/articles-en.js";
 import FunnelTracker from "../../funnel-tracker.js";
 
-export const dynamic = "force-static";
-
 export function generateMetadata() {
   return {
     title: GUIDES_INDEX_EN.metaTitle,

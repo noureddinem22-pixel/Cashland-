@@ -4,6 +4,7 @@ import { APP_SLUGS } from "../lib/apps/registry.js";
 import { GUIDE_SLUGS } from "../lib/guides/articles.js";
 import { GUIDE_ARTICLES_EN } from "../lib/guides/articles-en.js";
 import { GUIDE_ARTICLES_ES } from "../lib/guides/articles-es.js";
+import { hreflangLanguages } from "../lib/i18n/translated-routes.js";
 import { getSiteUrl } from "../lib/site.js";
 
 export const dynamic = "force-dynamic";
@@ -12,18 +13,7 @@ const PUBLIC_ROUTES = Object.freeze([
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
   { path: "/services", priority: 0.8, changeFrequency: "monthly" },
-  {
-    path: "/commerce-guardian",
-    priority: 0.9,
-    changeFrequency: "monthly",
-    alternates: {
-      languages: {
-        fr: `${getSiteUrl()}/commerce-guardian`,
-        es: `${getSiteUrl()}/es/commerce-guardian`,
-        pt: `${getSiteUrl()}/pt/commerce-guardian`,
-      },
-    },
-  },
+  { path: "/commerce-guardian", priority: 0.9, changeFrequency: "monthly" },
   { path: "/guides", priority: 0.7, changeFrequency: "monthly" },
   { path: "/checklist-catalogue", priority: 0.8, changeFrequency: "monthly" },
   { path: "/partenaires", priority: 0.7, changeFrequency: "monthly" },
@@ -65,30 +55,8 @@ const PUBLIC_ROUTES = Object.freeze([
       },
     },
   })),
-  {
-    path: "/es/commerce-guardian",
-    priority: 0.9,
-    changeFrequency: "monthly",
-    alternates: {
-      languages: {
-        fr: `${getSiteUrl()}/commerce-guardian`,
-        es: `${getSiteUrl()}/es/commerce-guardian`,
-        pt: `${getSiteUrl()}/pt/commerce-guardian`,
-      },
-    },
-  },
-  {
-    path: "/pt/commerce-guardian",
-    priority: 0.9,
-    changeFrequency: "monthly",
-    alternates: {
-      languages: {
-        fr: `${getSiteUrl()}/commerce-guardian`,
-        es: `${getSiteUrl()}/es/commerce-guardian`,
-        pt: `${getSiteUrl()}/pt/commerce-guardian`,
-      },
-    },
-  },
+  { path: "/es/commerce-guardian", priority: 0.9, changeFrequency: "monthly" },
+  { path: "/pt/commerce-guardian", priority: 0.9, changeFrequency: "monthly" },
   { path: "/es/precios-commerce-guardian", priority: 0.8, changeFrequency: "monthly" },
   { path: "/pt/precos-commerce-guardian", priority: 0.8, changeFrequency: "monthly" },
   { path: "/tarifs-commerce-guardian", priority: 0.8, changeFrequency: "monthly" },
@@ -258,11 +226,22 @@ export default function sitemap() {
       routes.push({ path, priority: 0.3, changeFrequency: "yearly" });
     }
   }
-  return routes.map(({ path, priority, changeFrequency, alternates }) => ({
-    url: `${base}${path}`,
-    lastModified,
-    changeFrequency,
-    priority,
-    ...(alternates ? { alternates } : {}),
-  }));
+  return routes.map(({ path, priority, changeFrequency, alternates }) => {
+    const languages =
+      hreflangLanguages(path, { siteUrl: base, absolute: true }) ||
+      (alternates?.languages
+        ? {
+            ...alternates.languages,
+            "x-default":
+              alternates.languages["x-default"] || alternates.languages.fr,
+          }
+        : null);
+    return {
+      url: `${base}${path}`,
+      lastModified,
+      changeFrequency,
+      priority,
+      ...(languages ? { alternates: { languages } } : {}),
+    };
+  });
 }

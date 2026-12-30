@@ -5,6 +5,7 @@ build/
 coverage/
 .vercel/
 .agent-sandbox/
+.openhands/
 .agents_tmp/
 .secrets/
 playwright-report/

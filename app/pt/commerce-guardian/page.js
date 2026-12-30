@@ -3,8 +3,6 @@ import { getGuardianCopy } from "../../../lib/commerce-guardian/copy.js";
 
 // Rota portuguesa dedicada: conteúdo real PT (cópia, 14 regras, selo),
 // hreflang recíproco com FR e ES. O seletor global continua FR/EN/AR/DZ.
-export const dynamic = "force-static";
-
 export function generateMetadata() {
   const copy = getGuardianCopy("pt");
   return {

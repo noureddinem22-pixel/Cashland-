@@ -96,3 +96,33 @@ caractères) : elle révèle quelles voies de paiement et devises sont configur�
   unités mineures KWD, carte des applications, chemin le plus court.
 - `tests/revenue-flow-route.test.js` — gating admin (503/401/200), `no-store`, et
   absence de fuite du chemin de clé.
+
+## Activer l'encaissement (outils)
+
+### Voie manuelle (déjà live en production) — preuve de bout en bout
+
+`tests/billing-manual-activation.test.js` prouve le rail réel : une clé Ed25519
+(`DAHKA2-…`) émise avec la clé privée active Pro via `POST /api/billing/activate`,
+pose le cookie `dahka_manual_license`, et `GET /api/billing/license` la relit. Une
+clé expirée ou étrangère est rejetée (`INVALID_LICENSE`). C'est le chemin du
+premier euro : `npm run license:issue -- --invoice --amount <cents> --email <buyer>`
+avec la clé privée hors ligne, puis la clé est envoyée au client.
+
+### Voie en ligne 34 devises — une commande
+
+`npm run billing:rollout -- --provider polar` (ou `stripe`) :
+
+- sans jeton (`POLAR_ACCESS_TOKEN` / `STRIPE_SECRET_KEY`) : imprime exactement la
+  commande à lancer, sans rien inventer (`--strict` sort en 1) ;
+- avec le jeton : exécute `polar:setup --all --apply` (ou
+  `stripe:setup --currencies=… --apply`) puis `billing:preflight --check-provider`.
+
+Le planificateur pur est `lib/billing/rollout.js` (testé).
+
+### Pages de paiement sans API — `payment:links`
+
+`npm run payment:links -- --set EUR=https://… --set USD=https://…` valide les URL
+(HTTPS obligatoire, devise du price book, hôte connu signalé) et imprime le bloc
+`MANUAL_ORDER_URL[_<CUR>]` à coller dans Vercel. Aucun appel fournisseur : le
+propriétaire crée le lien Stripe/PayPal/Revolut/Wise/Shopify dans son dashboard.
+Validateur : `lib/billing/payment-links.js` (testé).

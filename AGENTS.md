@@ -152,6 +152,15 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `locale`; Polar uses `customer.email` and its customer locale when present.
   `EMAIL_REPLY_TO` or `BILLING_SALES_EMAIL` supplies the support address; the
   sender address is the fallback.
+- `GET /api/cron/dunning` re-sends `payment_failed` to `past_due` subscriptions
+  with no reminder in the last 72 h (`subscriptions.last_dunning_at`,
+  migration `0007`). It needs `CRON_SECRET` (16+ chars, `timingSafeEqual`),
+  `ACCOUNTS_ENABLED` + `DATABASE_URL` and the three email variables; it fails
+  closed with `CRON_NOT_CONFIGURED`, `UNAUTHORIZED`, `ACCOUNTS_DISABLED`,
+  `EMAILS_DISABLED` or `DUNNING_STORE_UNAVAILABLE`. Batch of 25, cooldown
+  stamped only after a successful send. The `vercel.json` cron entry is
+  intentionally not committed: without `CRON_SECRET` Vercel would fail the task
+  daily. See `docs/DUNNING.md`.
 - `/produits` renders the Clic Dino feed server-side. It 404s without
   `CLIC_DINO_FEED_URL`, only links out through `affiliateUrl`, and stays out of
   the sitemap until the feed is configured.

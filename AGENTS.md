@@ -597,6 +597,12 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run accounting:export` reads `invoice_ledger` with `DATABASE_URL` and
   prints a CSV (optional `--year`, `--sep`, `--out`). It is a ledger export, not
   a full accounting package; the provider still issues the legal invoice.
+- `GET /api/finance/summary` (admin bearer, `ACCOUNTS_ENABLED` + `DATABASE_URL`)
+  returns a per-currency summary of `invoice_ledger` and `refunds` via
+  `lib/finance/summary.js`. It never sums across currencies (no FX rate is
+  invented) and reports `proven: false` on an empty ledger. See
+  `docs/FINANCE-DASHBOARD.md`; owner configuration is listed in
+  `docs/OPERATIONS-READINESS.md`.
 - `npm run backup:verify` dumps the database, restores it into a throwaway
   database, compares per-table row counts and drops the throwaway database. It
   needs `DATABASE_URL` or `PG*` and the `pg_dump`/`pg_restore` binaries; it is

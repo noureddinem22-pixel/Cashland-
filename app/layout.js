@@ -46,7 +46,7 @@ export async function generateMetadata() {
     appleWebApp: { capable: true, title: "DAHKA", statusBarStyle: "black-translucent" },
     formatDetection: { telephone: false },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: messages.meta.title,
       description: messages.meta.description,
     },

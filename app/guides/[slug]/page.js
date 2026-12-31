@@ -44,7 +44,7 @@ export async function generateMetadata({ params }) {
       type: "article",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: article.metaTitle,
       description: article.metaDescription,
     },

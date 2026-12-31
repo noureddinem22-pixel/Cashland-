@@ -36,7 +36,7 @@ export function generateMetadata() {
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: "Tarifs Commerce Guardian en euros | Pricing in EUR",
       description:
         "Gratuit, pilote 149 €, surveillance 9/19/29 €/mois après le pilote.",

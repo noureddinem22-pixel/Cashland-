@@ -47,7 +47,7 @@ export async function universeMetadata(id) {
       siteName: "DAHKA IA",
       type: "website",
     },
-    twitter: { card: "summary", title, description: app.metaDescription },
+    twitter: { card: "summary_large_image", title, description: app.metaDescription },
   };
 }
 
@@ -194,7 +194,7 @@ export async function universeIndexMetadata() {
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: ui.indexMetaTitle,
       description: ui.indexMetaDescription,
     },

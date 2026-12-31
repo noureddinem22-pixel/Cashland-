@@ -26,7 +26,7 @@ export function generateMetadata() {
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: "Precios Commerce Guardian en euros",
       description:
         "Gratuito, piloto 149 €, supervisión 9/19/29 €/mes tras el piloto.",

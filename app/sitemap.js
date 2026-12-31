@@ -5,6 +5,7 @@ import { GUIDE_SLUGS } from "../lib/guides/articles.js";
 import { GUIDE_ARTICLES_EN } from "../lib/guides/articles-en.js";
 import { GUIDE_ARTICLES_ES } from "../lib/guides/articles-es.js";
 import { hreflangLanguages } from "../lib/i18n/translated-routes.js";
+import { resolveSitemapLastModified } from "../lib/seo/sitemap.js";
 import { getSiteUrl } from "../lib/site.js";
 
 export const dynamic = "force-dynamic";
@@ -216,7 +217,7 @@ const LEGAL_ROUTES = Object.freeze([
 
 export default function sitemap() {
   const base = getSiteUrl();
-  const lastModified = new Date();
+  const lastModified = resolveSitemapLastModified();
   const routes = [...PUBLIC_ROUTES];
   if (process.env.CLIC_DINO_FEED_URL?.trim()) {
     routes.push({ path: "/produits", priority: 0.8, changeFrequency: "daily" });
@@ -238,7 +239,7 @@ export default function sitemap() {
         : null);
     return {
       url: `${base}${path}`,
-      lastModified,
+      ...(lastModified ? { lastModified } : {}),
       changeFrequency,
       priority,
       ...(languages ? { alternates: { languages } } : {}),

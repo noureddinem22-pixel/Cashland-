@@ -22,7 +22,7 @@ export function generateMetadata() {
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: GUIDES_INDEX.metaTitle,
       description: GUIDES_INDEX.metaDescription,
     },

@@ -20,7 +20,7 @@ export function generateMetadata() {
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: CHECKLIST_PAGE.metaTitle,
       description: CHECKLIST_PAGE.metaDescription,
     },

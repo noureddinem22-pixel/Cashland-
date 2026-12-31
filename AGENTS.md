@@ -23,7 +23,7 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run lint` — ESLint with React hooks rules.
 - `npm run build` — production build (also type-checks).
 - `npm run check` — tests + build.
-- `npm run verify` — format, lint, secret scan, repo audit, env check, tests, build.
+- `npm run verify` — format, lint, secret scan, repo audit, env check, SEO audit, tests, build.
 - `npm run revenue:model -- --cost 1.5 --fixed 50 --annual-share 0.5` — unit-economics scenarios from the real price book; `--cost`, `--fixed`, `--monthly` and `--yearly` are entered in major units, and output is planning only, never measured revenue.
 - `npm run pricing:coverage -- --currencies eur,usd --provider polar` — reports which currencies have a provider price/product ID and can actually be charged locally, plus which can be sold with a manual key in any price-book currency.
 - `npm run agent -- --goal "..."` — local read-only development agent.
@@ -410,6 +410,16 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - `npm run tools:audit` is the conformance gate: it fails when a registered tool is
   missing its page, client, API, engine, copy, engine/page tests, doc, sitemap,
   robots or E2E path, or when the hub stopped using the registry. Keep it green.
+- `npm run seo:audit` is the offline Google-signals gate (no server): every sitemap
+  `<loc>` must resolve to a real `page.js`, no `/api/` entry, absolute same-origin
+  HTTPS URLs, valid `priority`/`changefreq`, `x-default` on multilingual clusters, a
+  `lastmod` that is identical between two builds, `/api/` excluded in robots, valid
+  JSON-LD without invented ratings, no `noindex` page advertised, and an Open Graph
+  image with `summary_large_image`. Engine `lib/seo/audit.js`, report
+  `lib/seo/report.js`, doc `docs/SEO-AUDIT.md`. It runs inside `npm run verify`.
+- The sitemap never invents `<lastmod>`: a date is published only when
+  `SITEMAP_LAST_MODIFIED` (ISO 8601) is set by the deploy that ships content.
+  `new Date()` per request made every crawl claim the whole site had changed.
 
 ## International
 

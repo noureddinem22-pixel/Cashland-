@@ -5,6 +5,7 @@ import {
   serializeJsonLd,
 } from "../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../lib/site.js";
+import { resolveOrganizationContactEmail } from "../lib/seo/organization.js";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,10 @@ export const metadata = {
 };
 
 export default function Home() {
-  const jsonLd = buildHomeJsonLd({ siteUrl: getSiteUrl() });
+  const jsonLd = buildHomeJsonLd({
+    siteUrl: getSiteUrl(),
+    contactEmail: resolveOrganizationContactEmail(),
+  });
   return (
     <>
       <script

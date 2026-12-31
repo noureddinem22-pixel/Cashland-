@@ -12,6 +12,7 @@
     "start": "next start",
     "test": "node --test",
     "test:rls": "node --test --test-concurrency=1 tests/integration/*.test.js",
+    "db:doctor": "node scripts/db-doctor.mjs",
     "test:coverage": "node --test --experimental-test-coverage --test-coverage-lines=70 --test-coverage-functions=70 --test-coverage-branches=60",
     "test:e2e": "playwright test",
     "lint": "eslint .",

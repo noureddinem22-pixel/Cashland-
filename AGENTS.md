@@ -708,6 +708,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
   n'invente rien (pas de prix, pas de facture). La facturation du dépassement
   reste à construire : ne pas annoncer « facturé à l'appel » avant.
 
+- `npm run db:doctor` dit quelles migrations sont réellement appliquées sur la
+  base du serveur (`to_regclass`), et `--apply` applique celles qui manquent.
+  Aucune migration n'est jouée automatiquement au déploiement : une base présente
+  sans `dahka_identity` renvoie `ACCOUNT_STORE_ERROR`. En production, sauter les
+  deux migrations AI Core : `--apply --skip 0001,0004` (0004 vit dans le schéma
+  que 0001 crée). Voir `docs/DB-MIGRATIONS.md`.
 - Une seule règle décide de la base : `resolveDatabaseUrl()` dans
   `lib/db/connection.js` lit `DATABASE_URL` puis `POSTGRES_URL` (l'intégration
   Postgres/Supabase de Vercel publie `POSTGRES_URL`). Toute nouvelle couche

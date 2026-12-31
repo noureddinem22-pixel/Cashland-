@@ -1,0 +1,111 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+const STATUS_PILL = {
+  ok: "pill ready",
+  degraded: "pill warn",
+  fail: "pill",
+  unknown: "pill",
+};
+
+const VERDICT_PILL = {
+  healthy: "pill ready",
+  degraded: "pill warn",
+  broken: "pill",
+  unverified: "pill warn",
+};
+
+function formatMeasuredAt(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+}
+
+export default function ControlTowerSupervision({ copy }) {
+  const [state, setState] = useState({ status: "loading", supervision: null, error: null });
+
+  const measure = useCallback(async (signal) => {
+    setState((current) => ({ ...current, status: "loading", error: null }));
+    try {
+      const response = await fetch("/api/control-tower/supervision", {
+        cache: "no-store",
+        signal,
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setState({ status: "error", supervision: null, error: payload?.code || "SUPERVISION_UNAVAILABLE" });
+        return;
+      }
+      setState({ status: "ready", supervision: payload.supervision, error: null });
+    } catch (cause) {
+      if (cause?.name === "AbortError") return;
+      setState({ status: "error", supervision: null, error: "NETWORK_ERROR" });
+    }
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    measure(controller.signal);
+    return () => controller.abort();
+  }, [measure]);
+
+  const { status, supervision, error } = state;
+
+  return (
+    <section className="mn-panel" aria-labelledby="ct-supervision">
+      <h2 id="ct-supervision">{copy.title}</h2>
+      <p>{copy.lead}</p>
+
+      {status === "loading" && (
+        <p role="status">{copy.loading}</p>
+      )}
+
+      {status === "error" && (
+        <p role="status">
+          {copy.error} <span className="badge">{error}</span>
+        </p>
+      )}
+
+      {status === "ready" && supervision && (
+        <>
+          <p>
+            <span className={VERDICT_PILL[supervision.verdict] || "pill"}>
+              {copy.verdict[supervision.verdict] || supervision.verdict}
+            </span>{" "}
+            <span className="badge">
+              {copy.measuredAt} {formatMeasuredAt(supervision.measuredAt)}
+            </span>
+          </p>
+          <dl>
+            {supervision.checks.map((entry) => (
+              <div key={entry.id}>
+                <dt>
+                  <strong>{copy.check[entry.id] || entry.id}</strong>{" "}
+                  <span className={STATUS_PILL[entry.status] || "pill"}>
+                    {copy.status[entry.status] || entry.status}
+                  </span>
+                </dt>
+                <dd>
+                  {entry.evidence}
+                  {entry.nextAction && (
+                    <>
+                      <br />
+                      <em>
+                        {copy.nextAction} : {entry.nextAction}
+                      </em>
+                    </>
+                  )}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
+
+      <p>{copy.note}</p>
+      <button type="button" onClick={() => measure()} disabled={status === "loading"}>
+        {copy.refresh}
+      </button>
+    </section>
+  );
+}

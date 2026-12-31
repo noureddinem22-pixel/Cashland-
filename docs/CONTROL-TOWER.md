@@ -2,6 +2,42 @@
 
 Date : 2026-12-27. Registre NEXUS : statut EN COURS.
 
+## Supervision en direct (2026-12-31)
+
+Le dashboard du registre est un instantané daté : il ne dit pas si le service
+répond maintenant. `lib/control-tower/supervision.js` (moteur pur) et
+`GET /api/control-tower/supervision` (route fine, `Cache-Control: no-store`)
+ajoutent cette seconde lecture, mesurée et horodatée.
+
+- Lecture publique : `GET <worker>/health` (8 s de délai) plus la configuration
+  réellement lue dans l'environnement. Aucune valeur secrète n'est recopiée :
+  seuls des booléens, des codes et des compteurs sortent.
+- Sonde d'inférence : `?probe=inference` exige le jeton admin
+  (`LEADS_ADMIN_TOKEN` ou `ADMIN_API_TOKEN`, `timingSafeEqual`). C'est le seul
+  contrôle qui prouve que le modèle répond, et il coûte une inférence : il ne
+  doit jamais être anonyme. Codes stables : `SUPERVISION_PROBE_NOT_CONFIGURED`,
+  `SUPERVISION_PROBE_UNAUTHORIZED`, `PREVIEW_WORKER_NOT_CONFIGURED`.
+- Verdict : `broken` (Worker, binding IA ou sonde en échec), `unverified`
+  (inférence non prouvée), `degraded` (écart de configuration), `healthy`.
+  `unverified` passe avant `degraded` volontairement : le 31/12/2026,
+  `/api/health` répondait `inference: not_probed` et un tableau vert n'a pas vu
+  le moteur mort. Un écart commercial ne doit pas masquer une panne.
+- `revenueBlocked` liste séparément les contrôles qui empêchent d'encaisser
+  (identité légale, capture de devis, voie de paiement) : le site peut servir
+  des pages tout en ne pouvant pas prendre un euro. `proofGaps` liste ce qui
+  n'a pas été mesuré.
+
+Contrôles : worker joignable, binding d'inférence, inférence prouvée, limiteur
+de débit, identité légale, voie de paiement, capture de devis, e-mails de
+rétention, compteur d'usage Pro, persistance des comptes, relance des impayés.
+Chacun porte une preuve et, s'il n'est pas vert, une action suivante.
+
+Limites assumées : ce n'est pas un système d'alerte (aucune notification,
+aucune astreinte) ; `lib/monitoring/checks.js` reste la collecte externe et ne
+sonde pas l'inférence ; le verdict décrit un instant, jamais un revenu — le
+revenu prouvé reste 0,00 €. Tests : `tests/control-tower-supervision.test.js`
+et `tests/control-tower-supervision-route.test.js`.
+
 ## Lot finalisation du 27/12/2026
 
 Moteur dédié `lib/control-tower/` : instantané daté du registre

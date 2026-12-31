@@ -135,6 +135,23 @@ test("applications map each monetization channel to its readiness gate", () => {
   assert.equal(flow.applicationsReady, 2);
 });
 
+test("an unusable manual key downgrades the licence channel, like the currency table", () => {
+  const flow = buildFinancialFlow({
+    env: {
+      MANUAL_LICENSES: "true",
+      BILLING_COOKIE_SECRET: SECRET,
+      BILLING_SALES_EMAIL: "sales@example.com",
+      BILLING_ENFORCEMENT: "true",
+    },
+    keyState: { present: false, matches: false, code: "MISSING_PRIVATE_KEY" },
+  });
+  const digital = flow.applications.find((app) => app.id === "digitalFactory");
+  assert.equal(digital.status, "prepared");
+  assert.equal(digital.blockedBy, "MANUAL_KEY_UNUSABLE");
+  assert.equal(flow.applicationsReady, 1);
+  assert.equal(flow.summary.manual, 0);
+});
+
 test("fastest path is forwarded from the readiness report", () => {
   const flow = buildFinancialFlow({ env: {} });
   assert.equal(flow.fastestPath.path, "manual-setup");

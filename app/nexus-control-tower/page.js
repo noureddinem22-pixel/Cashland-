@@ -1,6 +1,7 @@
 import { UniverseAppPage, universeMetadata, currentLocale } from "../universe-app-page.js";
 import { summarizeControlTower } from "../../lib/control-tower/engine.js";
 import { controlTowerCopy } from "../../lib/control-tower/snapshot.js";
+import ControlTowerSupervision from "../control-tower-supervision.js";
 
 export const dynamic = "force-dynamic";
 
@@ -63,6 +64,7 @@ export default async function Page() {
           })}
         </ol>
       </section>
+      <ControlTowerSupervision copy={copy.supervision} />
     </UniverseAppPage>
   );
 }

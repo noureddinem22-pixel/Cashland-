@@ -714,6 +714,15 @@ revenue:model` prints unit economics from the real price book. Both are planning
   prouvés calculés (0 aujourd'hui). La tour ne recopie jamais un montant et
   n'invente pas de texte : chaque code de blocage a sa copie fr/en/ar dans
   `lib/control-tower/snapshot.js`, avec repli sur `blocker.nextAction`.
+- `GET /api/control-tower/supervision` ne croit jamais une déclaration : le
+  contrôle `inference_engine` vient d'un vrai aller-retour `POST /api/chat`
+  (`lib/control-tower/inference-probe.js`), mis en cache 5 min
+  (`SUPERVISION_PROBE_TTL_MS`) pour ne pas transformer chaque visite en
+  inférence. Le 31/12/2026 le Worker annonçait `aiBinding: configured` pendant que
+  le chat répondait 503 : une déclaration seule reste `degraded`, jamais `ok`.
+  `.github/workflows/engine-watch.yml` sonde la production toutes les 30 min et
+  ouvre ou ferme un ticket « Moteur IA indisponible en production » ; il ne
+  remplace pas `verify:prod`, il rend la panne visible entre deux déploiements.
 - `GET /api/account/usage` est la seule vue client de la consommation ; elle
   n'invente rien (pas de prix, pas de facture). La facturation du dépassement
   reste à construire : ne pas annoncer « facturé à l'appel » avant.

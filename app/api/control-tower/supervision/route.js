@@ -1,6 +1,10 @@
 import { getWorkerConfig } from "../../../../lib/config.js";
 import { summarizeSupervision } from "../../../../lib/control-tower/supervision.js";
 import { authenticateLeadsAdmin } from "../../../../lib/leads-admin-auth.js";
+import {
+  createInferenceProbe,
+  DEFAULT_PROBE_TTL_MS,
+} from "../../../../lib/control-tower/inference-probe.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -56,8 +60,37 @@ async function runInferenceProbe(worker) {
   } catch (cause) {
     const latencyMs = Date.now() - startedAt;
     const timeout = cause?.name === "TimeoutError" || cause?.name === "AbortError";
-    return { ok: false, latencyMs, code: timeout ? "UPSTREAM_TIMEOUT" : "UPSTREAM_UNREACHABLE" };
+    return {
+      ok: false,
+      latencyMs,
+      code: timeout ? "UPSTREAM_TIMEOUT" : "UPSTREAM_UNREACHABLE",
+    };
   }
+}
+
+let engineProbe = null;
+
+// Tests need a fresh measurement per call; production wants one per TTL so the
+// board cannot turn every page view into an inference.
+function probeTtlMs() {
+  const raw = Number(process.env.SUPERVISION_PROBE_TTL_MS);
+  return Number.isFinite(raw) && raw >= 0 ? raw : DEFAULT_PROBE_TTL_MS;
+}
+
+function getEngineProbe(worker) {
+  if (!engineProbe || engineProbe.url !== worker.url) {
+    engineProbe = Object.assign(
+      createInferenceProbe({
+        workerUrl: worker.url,
+        ttlMs: probeTtlMs(),
+        // Resolve the global at call time: a module-level singleton must not pin
+        // the fetch implementation it happened to see first.
+        fetchImpl: (url, init) => fetch(url, init),
+      }),
+      { url: worker.url },
+    );
+  }
+  return engineProbe;
 }
 
 export async function GET(request) {
@@ -78,7 +111,9 @@ export async function GET(request) {
     if (!auth.ok) {
       return errorJson(
         auth.status,
-        auth.status === 503 ? "SUPERVISION_PROBE_NOT_CONFIGURED" : "SUPERVISION_PROBE_UNAUTHORIZED",
+        auth.status === 503
+          ? "SUPERVISION_PROBE_NOT_CONFIGURED"
+          : "SUPERVISION_PROBE_UNAUTHORIZED",
         auth.message,
       );
     }
@@ -86,7 +121,10 @@ export async function GET(request) {
   }
 
   const workerHealth = await readWorkerHealth(worker);
-  const supervision = summarizeSupervision({ workerHealth, inferenceProbe });
+  // Unauthenticated but cached: one tiny inference every five minutes proves the
+  // engine answers. Without it the board only repeated the Worker's own claim.
+  const chatProbe = await getEngineProbe(worker)({ force: wantsProbe });
+  const supervision = summarizeSupervision({ workerHealth, chatProbe, inferenceProbe });
 
   return Response.json({ status: "ok", supervision }, { headers: NO_STORE });
 }

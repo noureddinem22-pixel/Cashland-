@@ -4,6 +4,9 @@ import { afterEach } from "node:test";
 import { GET } from "../app/api/control-tower/supervision/route.js";
 
 const ADMIN_TOKEN = "supervision-admin-token-0123456789";
+// The route caches the engine verdict to protect production inference; tests
+// need one real measurement per call.
+process.env.SUPERVISION_PROBE_TTL_MS = "0";
 const originalFetch = globalThis.fetch;
 
 function jsonResponse(body, status = 200) {
@@ -16,7 +19,9 @@ function jsonResponse(body, status = 200) {
 function probeRequest({ token } = {}) {
   const headers = {};
   if (token) headers.authorization = `Bearer ${token}`;
-  return new Request("http://localhost/api/control-tower/supervision?probe=inference", { headers });
+  return new Request("http://localhost/api/control-tower/supervision?probe=inference", {
+    headers,
+  });
 }
 
 function publicRequest() {
@@ -45,21 +50,47 @@ afterEach(() => {
   delete process.env.ADMIN_API_TOKEN;
 });
 
-test("public supervision reads the Worker health and answers no-store", async () => {
-  const calls = stubFetch(() => jsonResponse(HEALTHY_WORKER));
+test("public supervision probes the engine for real and answers no-store", async () => {
+  const calls = stubFetch((url) =>
+    url.endsWith("/health")
+      ? jsonResponse(HEALTHY_WORKER)
+      : jsonResponse({ reply: "SMOKE_OK" }),
+  );
   const response = await GET(publicRequest());
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("cache-control"), "no-store");
   const payload = await response.json();
   assert.equal(payload.status, "ok");
   assert.equal(payload.supervision.probes.workerHealth, true);
+  assert.equal(payload.supervision.probes.engine, "ok");
   assert.equal(payload.supervision.probes.inference, "not_run");
   assert.equal(payload.supervision.verdict, "unverified");
-  const worker = payload.supervision.checks.find((entry) => entry.id === "worker_reachable");
+  const worker = payload.supervision.checks.find(
+    (entry) => entry.id === "worker_reachable",
+  );
   assert.equal(worker.status, "ok");
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   assert.match(calls[0].url, /\/health$/);
   assert.equal(calls[0].method, "GET");
+  assert.match(calls[1].url, /\/api\/chat$/);
+  assert.equal(calls[1].method, "POST");
+});
+
+test("public supervision reports a dead engine instead of trusting /health", async () => {
+  // The 31/12/2026 incident: /health announced aiBinding=configured while every
+  // chat answered 503. The public board must now say broken.
+  stubFetch((url) =>
+    url.endsWith("/health")
+      ? jsonResponse(HEALTHY_WORKER)
+      : jsonResponse({ error: "Service IA temporairement indisponible" }, 503),
+  );
+  const payload = await (await GET(publicRequest())).json();
+  const engine = payload.supervision.checks.find(
+    (entry) => entry.id === "inference_engine",
+  );
+  assert.equal(engine.status, "fail");
+  assert.match(engine.evidence, /503/);
+  assert.equal(payload.supervision.verdict, "broken");
 });
 
 test("an unreachable Worker is reported broken, not thrown as a 500", async () => {
@@ -70,7 +101,9 @@ test("an unreachable Worker is reported broken, not thrown as a 500", async () =
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.supervision.verdict, "broken");
-  const worker = payload.supervision.checks.find((entry) => entry.id === "worker_reachable");
+  const worker = payload.supervision.checks.find(
+    (entry) => entry.id === "worker_reachable",
+  );
   assert.equal(worker.status, "fail");
 });
 
@@ -109,7 +142,9 @@ test("an authenticated probe proves the inference path end to end", async () => 
   assert.equal(response.status, 200);
   const payload = await response.json();
   assert.equal(payload.supervision.probes.inference, "ok");
-  const probe = payload.supervision.checks.find((entry) => entry.id === "inference_proven");
+  const probe = payload.supervision.checks.find(
+    (entry) => entry.id === "inference_proven",
+  );
   assert.equal(probe.status, "ok");
   assert.match(probe.evidence, /ms\./);
   const chatCall = calls.find((call) => call.url.endsWith("/api/chat"));
@@ -122,13 +157,18 @@ test("a failing model keeps its upstream code in the evidence", async () => {
   process.env.LEADS_ADMIN_TOKEN = ADMIN_TOKEN;
   stubFetch((url) => {
     if (url.endsWith("/health")) return jsonResponse(HEALTHY_WORKER);
-    return jsonResponse({ error: "moteur indisponible", code: "UPSTREAM_UNAVAILABLE" }, 503);
+    return jsonResponse(
+      { error: "moteur indisponible", code: "UPSTREAM_UNAVAILABLE" },
+      503,
+    );
   });
   const response = await GET(probeRequest({ token: ADMIN_TOKEN }));
   const payload = await response.json();
   assert.equal(payload.supervision.probes.inference, "fail");
   assert.equal(payload.supervision.verdict, "broken");
-  const probe = payload.supervision.checks.find((entry) => entry.id === "inference_proven");
+  const probe = payload.supervision.checks.find(
+    (entry) => entry.id === "inference_proven",
+  );
   assert.equal(probe.status, "fail");
   assert.match(probe.evidence, /UPSTREAM_UNAVAILABLE/);
 });
@@ -141,7 +181,9 @@ test("an empty reply is an invalid provider response, not a success", async () =
   });
   const response = await GET(probeRequest({ token: ADMIN_TOKEN }));
   const payload = await response.json();
-  const probe = payload.supervision.checks.find((entry) => entry.id === "inference_proven");
+  const probe = payload.supervision.checks.find(
+    (entry) => entry.id === "inference_proven",
+  );
   assert.equal(probe.status, "fail");
   assert.match(probe.evidence, /INVALID_PROVIDER_RESPONSE/);
 });

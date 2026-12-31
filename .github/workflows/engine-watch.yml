@@ -1,0 +1,84 @@
+name: Engine watch
+
+# The 31/12/2026 outage stayed invisible: /api/health was green, the prices were
+# right, and only `POST /api/chat` answered 503. verify:prod now covers the chat,
+# but nothing ran it on a schedule. This workflow does, and it turns the outage
+# into a tracked issue instead of a warning nobody reads.
+
+on:
+  schedule:
+    # Every 30 minutes. GitHub may delay scheduled runs under load.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: engine-watch
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: https://dahka-chatbot-repaired.vercel.app
+      GH_TOKEN: ${{ github.token }}
+      TITLE: Moteur IA indisponible en production
+    steps:
+      - name: Real chat round-trip
+        id: chat
+        run: |
+          status=$(curl --silent --show-error --max-time 45 \
+            --output reply.json --write-out '%{http_code}' \
+            -X POST "$BASE_URL/api/chat" \
+            -H 'content-type: application/json' \
+            -H "origin: $BASE_URL" \
+            -d '{"messages":[{"role":"user","content":"Réponds uniquement: SMOKE_OK"}]}')
+          code=$(node -e 'try{console.log(require("./reply.json").code||"")}catch{console.log("")}')
+          reply=$(node -e 'try{console.log((require("./reply.json").reply||"").trim())}catch{console.log("")}')
+          echo "HTTP $status code=${code:-none} reply=${reply:0:40}"
+          {
+            echo "status=$status"
+            echo "code=$code"
+          } >> "$GITHUB_OUTPUT"
+          if [ "$status" = "200" ] && [ -n "$reply" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open or refresh the incident
+        if: steps.chat.outputs.ok == 'false'
+        env:
+          STATUS: ${{ steps.chat.outputs.status }}
+          CODE: ${{ steps.chat.outputs.code }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body=$(printf '%s\n\n- URL : %s\n- HTTP : %s\n- code : %s\n- mesuré le : %s\n- run : %s\n\nDiagnostic et actions propriétaire : `docs/INCIDENT-2026-12-31-moteur-IA.md`.\n\nTicket ouvert et mis à jour automatiquement par `.github/workflows/engine-watch.yml` ; il se ferme seul au retour du moteur.' \
+            "Le chat de production ne répond pas." \
+            "$BASE_URL" "$STATUS" "${CODE:-aucun}" \
+            "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RUN_URL")
+          existing=$(gh issue list --state open --search "in:title \"$TITLE\"" \
+            --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+            echo "Incident #$existing already open; measurement appended."
+          else
+            gh issue create --title "$TITLE" --body "$body"
+          fi
+
+      - name: Close the incident once the engine answers
+        if: steps.chat.outputs.ok == 'true'
+        run: |
+          existing=$(gh issue list --state open --search "in:title \"$TITLE\"" \
+            --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$existing" ]; then
+            gh issue close "$existing" \
+              --comment "Le moteur répond de nouveau (HTTP 200, réponse non vide) le $(date -u +%Y-%m-%dT%H:%M:%SZ). Fermeture automatique par engine-watch."
+            echo "Incident #$existing closed."
+          else
+            echo "Engine healthy; no open incident to close."
+          fi

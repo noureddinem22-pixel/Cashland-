@@ -3,8 +3,8 @@
 ## Symptôme
 
 `POST /api/chat` renvoie HTTP 503 `UPSTREAM_UNAVAILABLE` en production.
-`verify:prod` sans `--chat` affichait 51/51 : le controlle ne couvrait pas le
-moteur. C'est le défaut de verification, pas la panne elle-même, qui a laissé
+`verify:prod` sans `--chat` affichait 51/51 : le contrôle ne couvrait pas le
+moteur. C'est le défaut de vérification, pas la panne elle-même, qui a laissé
 l'incident invisible.
 
 ## Diagnostic (preuves)
@@ -14,12 +14,12 @@ l'incident invisible.
 | `GET worker/`                         | 200 HTML                     | le Worker est déployé                    |
 | `GET worker/health`                   | 200, `aiBinding: configured` | le binding IA est déclaré                |
 | `POST worker/api/chat` corps vide     | 400 « Message invalide »     | la validation et le routage fonctionnent |
-| `POST worker/api/chat` message valide | 503                          | **seul l'appel Workers AI échoue**       |
+| `POST worker/api/chat` message valide | 503 en ~0,24 s               | **seul l'appel Workers AI échoue**       |
 
-Le Worker n'est donc ni suprimé ni mal routé : son appel au modéle
-(`@cf/qwen/qwen3.8-27b`) revient en erreur. Cause la plus probable : quotta
-Workers AI du plan gratuit épuisé (les néurones se réinitialisent à minuit UTC),
-ou modéle retiré / renommé côté Cloudflare.
+Le Worker n'est donc ni supprimé ni mal routé : son appel au modèle
+(`@cf/qwen/qwen3.8-27b`) revient en erreur. Cause la plus probable : quota
+Workers AI du plan gratuit épuisé (les neurones se réinitialisent à minuit UTC),
+ou modèle retiré / renommé côté Cloudflare.
 
 ## Ce que le dépôt ne peut pas faire
 
@@ -27,17 +27,26 @@ La source du Worker `dahka-chatbot-ai-live` n'est pas dans ce dépôt (elle vit
 dans le compte Cloudflare) et aucun jeton Cloudflare n'est disponible ici. Aucun
 correctif ne peut être déployé depuis le code.
 
-## Actions propiétaires (dans l'ordre)
+## Actions propriétaire (dans l'ordre)
 
-1. Tableau de bord Cloudflare → Workes AI → consomer la quotta du jour.
-   Si épuisée : atendre la réinitialisation UTC ou passer au plan payant.
+1. Tableau de bord Cloudflare → Workers AI → consommer le quota du jour.
+   Si épuisé : attendre la réinitialisation UTC ou passer au plan payant.
 2. Vérifier que `@cf/qwen/qwen3.8-27b` existe encore ; sinon remplacer l'ID du
-   modéle dans le Worker et redéployer.
-3. Relancer `npm run verify:prod` : le controlle `chat` doit repasser à 52/52.
+   modèle dans le Worker et redéployer.
+3. Relancer `npm run verify:prod` : le contrôle `chat` doit repasser au vert.
 
-## Correctif livré dans ce dépôt
+## Détection automatique (livrée)
 
-`scripts/verify-production.mjs` : le round-trip chat est désormés actif par
-défaut (`--no-chat` pour l'audit partiel), et l'échec nomme la cause
-(`UPSTREAM_UNAVAILABLE` + renvoi vers le Worker). Un run vert ne peut plus
-signifier « les prix sont bons et le produit est mort ».
+Trois garde-fous empêchent désormais la panne de redevenir invisible :
+
+- `npm run verify:prod` sonde le chat par défaut (`--no-chat` pour un audit
+  partiel) et nomme la cause (`UPSTREAM_UNAVAILABLE` + renvoi vers le Worker).
+- `GET /api/control-tower/supervision` fait un vrai aller-retour d'inférence
+  (mis en cache 5 minutes) au lieu de recopier la déclaration `aiBinding` du
+  Worker. Une déclaration seule vaut `degraded`, jamais `ok`.
+- `.github/workflows/engine-watch.yml` sonde la production toutes les 30 minutes,
+  ouvre un ticket « Moteur IA indisponible en production » avec la mesure, et le
+  ferme seul quand le moteur répond de nouveau.
+
+Un run vert ne peut donc plus signifier « les prix sont bons et le produit est
+mort ».

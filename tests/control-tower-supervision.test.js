@@ -58,6 +58,7 @@ test("a fully measured environment is healthy", () => {
   const supervision = summarizeSupervision({
     env: FULL_ENV,
     workerHealth: HEALTHY_WORKER,
+    chatProbe: PROBE_OK,
     inferenceProbe: PROBE_OK,
     now: () => "2026-12-31T18:00:00.000Z",
   });
@@ -65,7 +66,11 @@ test("a fully measured environment is healthy", () => {
   assert.equal(supervision.measuredAt, "2026-12-31T18:00:00.000Z");
   assert.deepEqual(supervision.proofGaps, []);
   assert.deepEqual(supervision.revenueBlocked, []);
-  assert.deepEqual(supervision.probes, { workerHealth: true, inference: "ok" });
+  assert.deepEqual(supervision.probes, {
+    workerHealth: true,
+    engine: "ok",
+    inference: "ok",
+  });
   assert.equal(supervision.summary.fail, 0);
   assert.equal(supervision.summary.total, supervision.checks.length);
 });
@@ -93,11 +98,18 @@ test("unproven inference outranks a configuration gap", () => {
   // Production on 31/12/2026: Worker healthy, /health says inference=not_probed,
   // online checkout off. The board must say "unverified", not a comfortable
   // "degraded" that buries a possibly dead model.
-  const supervision = summarizeSupervision({ env: FULL_ENV, workerHealth: HEALTHY_WORKER });
+  const supervision = summarizeSupervision({
+    env: FULL_ENV,
+    workerHealth: HEALTHY_WORKER,
+  });
   assert.equal(checkOf(supervision, "inference_proven").status, CHECK_STATUS.UNKNOWN);
   assert.equal(supervision.verdict, VERDICT.UNVERIFIED);
   assert.deepEqual(supervision.proofGaps, ["inference_proven"]);
-  assert.deepEqual(supervision.probes, { workerHealth: true, inference: "not_run" });
+  assert.deepEqual(supervision.probes, {
+    workerHealth: true,
+    engine: "not_run",
+    inference: "not_run",
+  });
 });
 
 test("a failed inference probe breaks the verdict and keeps the upstream code", () => {
@@ -139,7 +151,11 @@ test("missing legal identity fails the compliance check", () => {
   assert.equal(legal.status, CHECK_STATUS.FAIL);
   assert.match(legal.evidence, /0\/6/);
   assert.equal(checkOf(supervision, "lead_capture").status, CHECK_STATUS.FAIL);
-  assert.deepEqual(supervision.revenueBlocked, ["legal_identity", "lead_capture", "payment_path"]);
+  assert.deepEqual(supervision.revenueBlocked, [
+    "legal_identity",
+    "lead_capture",
+    "payment_path",
+  ]);
   assert.equal(supervision.verdict, VERDICT.DEGRADED);
 });
 
@@ -149,7 +165,12 @@ test("growth and platform gaps are reported as degraded, never as green", () => 
     workerHealth: HEALTHY_WORKER,
     inferenceProbe: PROBE_OK,
   });
-  for (const id of ["retention_emails", "usage_store", "accounts_store", "dunning_cron"]) {
+  for (const id of [
+    "retention_emails",
+    "usage_store",
+    "accounts_store",
+    "dunning_cron",
+  ]) {
     assert.equal(checkOf(supervision, id).status, CHECK_STATUS.DEGRADED, id);
     assert.ok(checkOf(supervision, id).nextAction, id);
   }
@@ -185,8 +206,41 @@ test("the supervision path is published and localised in fr, en and ar", () => {
     assert.ok(copy.title.length > 0, locale);
     assert.ok(copy.note.length > 0, locale);
     assert.equal(Object.keys(copy.check).length, 11, locale);
-    assert.deepEqual(Object.keys(copy.check).sort(), Object.keys(fr.check).sort(), locale);
-    for (const verdict of Object.keys(fr.verdict)) assert.ok(copy.verdict[verdict], `${locale}.${verdict}`);
-    for (const status of Object.keys(fr.status)) assert.ok(copy.status[status], `${locale}.${status}`);
+    assert.deepEqual(
+      Object.keys(copy.check).sort(),
+      Object.keys(fr.check).sort(),
+      locale,
+    );
+    for (const verdict of Object.keys(fr.verdict))
+      assert.ok(copy.verdict[verdict], `${locale}.${verdict}`);
+    for (const status of Object.keys(fr.status))
+      assert.ok(copy.status[status], `${locale}.${status}`);
   }
+});
+
+test("a declared binding alone is degraded, never healthy", () => {
+  // The exact lie of 31/12/2026: /health announced aiBinding=configured while
+  // every chat answered 503. A self-description must not paint the engine green.
+  const supervision = summarizeSupervision({
+    env: FULL_ENV,
+    workerHealth: HEALTHY_WORKER,
+  });
+  const engine = checkOf(supervision, "inference_engine");
+  assert.equal(engine.status, CHECK_STATUS.DEGRADED);
+  assert.match(engine.evidence, /aucun aller-retour n'a été mesuré/);
+  assert.notEqual(supervision.verdict, VERDICT.HEALTHY);
+});
+
+test("a real failing round-trip fails the engine and keeps the upstream code", () => {
+  const supervision = summarizeSupervision({
+    env: FULL_ENV,
+    workerHealth: HEALTHY_WORKER,
+    chatProbe: { ok: false, status: 503, latencyMs: 240, code: "UPSTREAM_503" },
+  });
+  const engine = checkOf(supervision, "inference_engine");
+  assert.equal(engine.status, CHECK_STATUS.FAIL);
+  assert.match(engine.evidence, /503/);
+  assert.match(engine.evidence, /UPSTREAM_503/);
+  assert.equal(supervision.verdict, VERDICT.BROKEN);
+  assert.equal(supervision.probes.engine, "fail");
 });

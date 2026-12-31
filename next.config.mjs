@@ -34,7 +34,12 @@ const nextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pg"],
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // robots.txt already keeps crawlers out of /api/; this also stops an
+      // explicitly fetched JSON answer from being indexed as a page.
+      { source: "/api/(.*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
   },
 };
 

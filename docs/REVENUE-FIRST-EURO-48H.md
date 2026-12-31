@@ -7,17 +7,17 @@ gratuit et les licences n'ont besoin d'aucun secret serveur.
 
 État mesuré le 2026-12-19 sur `main` (commit `2926975`) :
 
-| Contrôle | Résultat |
-| --- | --- |
-| `npm test` | 689 tests, 686 pass, 0 fail, 3 skip (intégration sans base) |
-| `npm run test:e2e` | 36/36 (Desktop Chrome + Pixel 5) |
-| `npm run test:coverage` | 94,53 % lignes / 84,27 % branches / 94,52 % fonctions |
-| `npm run lint` | propre |
-| `npm run build` | succès |
-| `npm run verify:prod -- --chat` | 18/18 sur `dahka-chatbot-repaired.vercel.app`, chat `SMOKE_OK` |
-| Quota gratuit | actif : 5 messages HTTP 200, 6e HTTP 429 `QUOTA_EXCEEDED` |
-| Chemin licence manuelle | validé de bout en bout (Ed25519, activation, statut, altération, expiration) |
-| `npm run billing:preflight` | BLOCKED uniquement par les six `LEGAL_*` |
+| Contrôle                        | Résultat                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| `npm test`                      | 689 tests, 686 pass, 0 fail, 3 skip (intégration sans base)                  |
+| `npm run test:e2e`              | 36/36 (Desktop Chrome + Pixel 5)                                             |
+| `npm run test:coverage`         | 94,53 % lignes / 84,27 % branches / 94,52 % fonctions                        |
+| `npm run lint`                  | propre                                                                       |
+| `npm run build`                 | succès                                                                       |
+| `npm run verify:prod -- --chat` | 18/18 sur `dahka-chatbot-repaired.vercel.app`, chat `SMOKE_OK`               |
+| Quota gratuit                   | actif : 5 messages HTTP 200, 6e HTTP 429 `QUOTA_EXCEEDED`                    |
+| Chemin licence manuelle         | validé de bout en bout (Ed25519, activation, statut, altération, expiration) |
+| `npm run billing:preflight`     | BLOCKED uniquement par les six `LEGAL_*`                                     |
 
 Rien dans ce runbook n'est une prévision de revenu. Ce sont des actions et des
 portes de vérification.
@@ -116,6 +116,13 @@ npm run license:keygen
 npm run license:doctor -- --private-key .secrets/manual-license-private.key
 ```
 
+État au 2026-12-31 : la paire a été tournée parce que la clé privée de l'époque
+était perdue. La clé publique correspondante est dans `vercel.json`, la clé
+privée vit hors du dépôt, et `npm run license:doctor` affiche `Pair: MATCH`.
+Ne tournez plus la paire sans raison : chaque rotation invalide toutes les
+licences déjà émises avec la précédente. `npm run revenue:flow` doit alors
+afficher `34/34 devises encaissables (manuel 34)`.
+
 ## T+30 → T+60 min — Activer le chemin manuel
 
 ```bash
@@ -132,6 +139,25 @@ l'adresse par une adresse de domaine quand elle existe.
 
 `BILLING_ENABLED` reste à `false` : le chemin manuel ne fait aucun appel
 prestataire et n'a besoin d'aucune clé Stripe ou Polar.
+
+## Combien de clients pour un objectif de revenu
+
+Scénario calculé depuis le livre de prix réel (`npm run revenue:model -- --cost 1.5
+--fixed 50`), pas une prévision : un abonné Pro annuel rapporte 9,12 €/mois
+(99 €/an), avec 1,50 € de coût par abonné et 50 € de coût fixe mensuel.
+
+| Objectif ARR | Abonnés Pro équivalents |      MRR |
+| ------------ | ----------------------: | -------: |
+| 10 000 €     |                      92 |    834 € |
+| 100 000 €    |                     915 |  8 345 € |
+| 1 000 000 €  |                   9 140 | 83 448 € |
+
+Le passage à l'échelle n'est donc pas un problème de code : à 0,5 % de
+conversion visiteur → payant, 1 M€ d'ARR demande environ 1,8 million de
+visiteurs qualifiés par an. Les leviers code sont déjà en place (34 devises,
+essai gratuit, prépayé annuel, CTA manuel e-mail/Gmail/copie/WhatsApp, funnel
+mesuré) ; les deux leviers restants sont l'identité légale et un compte
+prestataire, qui appartiennent au propriétaire.
 
 `BILLING_ENFORCEMENT=true` suffit avec une clé publique Ed25519 : le quota
 gratuit s'applique et les clés Pro sont reconnues sans secret serveur. Sans
@@ -241,10 +267,10 @@ prix prestataire correspondant.
 
 ## Erreurs fréquentes
 
-| Symptôme | Cause | Correction |
-| --- | --- | --- |
-| `LEGAL_NOT_CONFIGURED` | une des 6 valeurs manque | `npm run check:env` nomme la variable |
-| `ENTITLEMENT_SECRET_MISSING` | secret absent ou < 32 caractères | régénérer et redéployer |
-| Clé refusée après déploiement | secret différent entre environnements | un seul secret par environnement vendu |
-| `/confidentialite` en 404 | variables non redéployées | redéployer, puis re-tester |
-| `BILLING_NOT_CONFIGURED` au checkout | `BILLING_ENABLED=false` | attendu en mode manuel |
+| Symptôme                             | Cause                                 | Correction                             |
+| ------------------------------------ | ------------------------------------- | -------------------------------------- |
+| `LEGAL_NOT_CONFIGURED`               | une des 6 valeurs manque              | `npm run check:env` nomme la variable  |
+| `ENTITLEMENT_SECRET_MISSING`         | secret absent ou < 32 caractères      | régénérer et redéployer                |
+| Clé refusée après déploiement        | secret différent entre environnements | un seul secret par environnement vendu |
+| `/confidentialite` en 404            | variables non redéployées             | redéployer, puis re-tester             |
+| `BILLING_NOT_CONFIGURED` au checkout | `BILLING_ENABLED=false`               | attendu en mode manuel                 |

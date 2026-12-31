@@ -97,3 +97,15 @@ test("funnel events are allowlisted", () => {
   }
   assert.equal(FUNNEL_EVENTS.size, 266);
 });
+
+test("each locale has its own metaTitle so the three indexed URLs never collide", () => {
+  // /full-development, /es/desarrollo-completo and /pt/desenvolvimento-completo
+  // are all indexable. A shared title is a duplicate-title defect, and an
+  // English title on the ES/PT pages is a language mismatch.
+  const titles = ["fr", "en", "ar", "es", "pt"].map((l) => getFullDevCopy(l).metaTitle);
+  assert.equal(new Set(titles).size, titles.length, `duplicate metaTitle: ${titles}`);
+  assert.ok(!/^FULL DEVELOPMENT \| DAHKA$/.test(FULLDEV_COPY.es.metaTitle));
+  assert.ok(!/^FULL DEVELOPMENT \| DAHKA$/.test(FULLDEV_COPY.pt.metaTitle));
+  assert.match(FULLDEV_COPY.es.metaTitle, /desarrollo completo/);
+  assert.match(FULLDEV_COPY.pt.metaTitle, /desenvolvimento completo/);
+});

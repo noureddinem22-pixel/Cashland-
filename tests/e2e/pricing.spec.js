@@ -184,3 +184,37 @@ test.describe("access recovery", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("localized Commerce Guardian pricing pages", () => {
+  const cases = [
+    {
+      path: "/es/precios-commerce-guardian",
+      lang: /^es/i,
+      heading: "Precios en euros (EUR)",
+    },
+    {
+      path: "/pt/precos-commerce-guardian",
+      lang: /^pt/i,
+      heading: "Preços em euros (EUR)",
+    },
+    {
+      path: "/tarifs-commerce-guardian",
+      lang: /^fr/i,
+      heading: "Tarifs Commerce Guardian",
+    },
+  ];
+
+  for (const { path, lang, heading } of cases) {
+    test(`${path} exposes exactly one h1 in its own language`, async ({ page }) => {
+      await page.goto(path);
+
+      // A dedicated ES/PT route previously rendered no h1 at all and started
+      // at h2, breaking the heading hierarchy (WCAG 1.3.1).
+      const h1s = page.locator("h1");
+      await expect(h1s).toHaveCount(1);
+      await expect(h1s.first()).toHaveText(heading);
+      await expect(page.locator("main.marketing")).toHaveAttribute("lang", lang);
+      await expect(page.locator(".eyebrow")).toContainText("euros (EUR)");
+    });
+  }
+});

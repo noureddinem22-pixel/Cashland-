@@ -22,6 +22,37 @@ The only launch blocker is the owner's legal identity. The manual Pro order path
 the soft free quota and the license activation panel are already live in
 production.
 
+### 2026-12-31 — what production actually reports (measured, not assumed)
+
+`GET /api/health` on `dahka-chatbot-repaired.vercel.app`, deploy `f54f768`:
+
+```json
+"billing": { "manualLicenses": true, "manualReady": true, "enforcement": true },
+"capabilities": { "leadsWebhookConfigured": true, "leadsDatabaseConfigured": true,
+                  "legalConfigured": true, "billingEnabled": false }
+```
+
+So the legal identity **is** configured in production and the manual path is
+open. A local `npm run billing:preflight` still prints `LEGAL_NOT_CONFIGURED`,
+because it reads `process.env` plus the non-secret `env` block of `vercel.json`,
+and the six `LEGAL_*` values live only in the Vercel dashboard. Do not "fix" that
+by copying identity data into a tracked file: trust `/api/health` for the
+deployed state and use the local command only for the values it can see.
+
+Two facts that were verified end to end on that deploy, not inferred:
+
+- `GET /cette-page-n-existe-pas` → HTTP 404, every `robots` tag on the page says
+  `noindex`, and the page links back to `/`, `/outils` and `/pricing`.
+- A Pro licence signed with the offline Ed25519 key activates through
+  `POST /api/billing/activate` (`{"license":"DAHKA2-..."}`) and `/api/billing/status`
+  then returns `plan: pro`, `interval: manual`. A manual sale is therefore
+  deliverable today, without any provider account.
+
+What is still closed on purpose: online checkout (`billingEnabled: false`, no
+Stripe/Polar account) and `MANUAL_ORDER_URL` (no payment page yet), so an order
+still needs a human reply. Adding a payment link is the one change that makes the
+manual path self-serve.
+
 ## 0. Two valid launch paths
 
 Pick one:

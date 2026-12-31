@@ -19,7 +19,7 @@ export default defineConfig({
     env: {
       MANUAL_LICENSES: "true",
       MANUAL_LICENSE_PUBLIC_KEY:
-        "MCowBQYDK2VwAyEAAxFa0EEwurVpLfuHd_zTx7XzoUxGZfIxhDCWFkPu1go",
+        "MCowBQYDK2VwAyEAYyjM4N6v0wSR-mbj0AEwlOqBAwd5Dy5W8YA-2TaJF0I",
       BILLING_SALES_EMAIL: "sales@dahka.test",
       BILLING_WHATSAPP_NUMBER: "213555123456",
       BILLING_ENFORCEMENT: "true",

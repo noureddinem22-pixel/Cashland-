@@ -78,6 +78,13 @@ pilote les prix du fournisseur et ne doit pas servir à inventer un quota d'API)
 et pour chaque clé les appels du mois. La section « API facturée » de `/compte`
 affiche exactement ces données, sans les recalculer.
 
+## Fraîcheur de l'état
+
+`GET /api/health` expose `subsystems.apiProducts` :
+`{ enabled, metering }`. `enabled` suit la présence d'une base de comptes,
+`metering` vaut `configured` avec Upstash et `degraded` sans. Un opérateur lit
+donc en une requête si l'API peut vendre, compter, ou seulement répondre.
+
 ## De l'abonnement au quota
 
 Une clé n'a de valeur que si le quota suit ce que le client paie. `POST

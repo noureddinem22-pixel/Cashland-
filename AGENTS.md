@@ -708,6 +708,13 @@ revenue:model` prints unit economics from the real price book. Both are planning
   n'invente rien (pas de prix, pas de facture). La facturation du dépassement
   reste à construire : ne pas annoncer « facturé à l'appel » avant.
 
+- `GET /api/health` publie un bloc `subsystems` : `identity.storeConfigured`,
+  `identity.apiKeys`, `apiProducts.enabled` et `apiProducts.metering`
+  (`configured` / `degraded`). Ce sont des faits lus dans l'environnement, pas des
+  intentions : un déploiement sans `DATABASE_URL` annonce l'API fermée et le
+  compteur dégradé, ce qui évite de croire un produit vendable alors qu'il est
+  fermé.
+
 ## Identité (comptes nommés)
 
 - `lib/identity/*` est la couche d'identité de DAHKA OS : compte, utilisateur,

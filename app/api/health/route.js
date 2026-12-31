@@ -2,6 +2,7 @@ import { getBillingConfig } from "../../../lib/billing/config.js";
 import { getWorkerConfig } from "../../../lib/config.js";
 import { getLeadsConfig } from "../../../lib/leads.js";
 import { getLegalConfig } from "../../../lib/legal/config.js";
+import { getMeteringConfig } from "../../../lib/api-products/metering.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,17 @@ export async function GET() {
     manualLicenses: billing.manualLicenses,
     manualReady: billing.manualReady,
     enforcement: billing.enforcement,
+  };
+  // New subsystems answer the same question as the rest of this route: what can
+  // actually run here, right now. They are reported, never assumed.
+  const metering = getMeteringConfig();
+  const accountStore = Boolean(String(process.env.DATABASE_URL || "").trim());
+  const subsystems = {
+    identity: { storeConfigured: accountStore, apiKeys: accountStore },
+    apiProducts: {
+      enabled: accountStore,
+      metering: metering.configured ? "configured" : "degraded",
+    },
   };
   const capabilities = {
     leadsWebhookConfigured: Boolean(leads.webhookConfigured),
@@ -39,6 +51,7 @@ export async function GET() {
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
         code: "PREVIEW_WORKER_NOT_CONFIGURED",
         capabilities,
+        subsystems,
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );
@@ -71,6 +84,7 @@ export async function GET() {
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
         billing: billingState,
         capabilities,
+        subsystems,
       },
       {
         status: ready ? 200 : 503,
@@ -92,6 +106,7 @@ export async function GET() {
         version: null,
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
         capabilities,
+        subsystems,
       },
       { status: 503, headers: { "Cache-Control": "no-store" } },
     );

@@ -786,6 +786,11 @@ Desktop Chrome and Pixel 5. A fresh sandbox needs `npx playwright install chromi
 before `npx playwright test`; the suite starts its own `next start` on port 3100, so
 build first and kill a leftover `next-server` before re-running.
 
+`tests/integration/*.test.js` share one PostgreSQL database. Run them through
+`npm run test:rls` (one worker): parallel files deadlock on DDL and row locks, and
+that deadlock is a harness artifact, not a product defect. The CI coverage step
+serializes with `--test-concurrency=1` for the same reason.
+
 Open pull requests are triaged in `docs/PR-TRIAGE-2026-12-13.md`. Do not close or merge
 a PR without the owner's explicit decision.
 

@@ -29,6 +29,8 @@ production.
 | `robots`       | `ROBOTS_API_ALLOWED`, `ROBOTS_BAD_SITEMAP`     | `/api/` exclu, `Sitemap:` absolu et de la même origine                                  |
 | `jsonld`       | `JSONLD_INVALID_JSON`, `…_MISSING_CONTEXT`, `…_RELATIVE_URL`, `…_FAKE_RATING` | JSON valide, `@context` schema.org, URL absolues, aucune note ou avis inventé |
 | `indexability` | `SITEMAP_NOINDEX_CONFLICT`                     | une page `robots: { index: false }` n'est jamais annoncée dans le sitemap                |
+| `organisation` | `ORG_NODE_MISSING`, `ORG_FIELD_MISSING`        | un nœud `Organization` avec `name`, `url`, `logo`                                        |
+| `organisation` | `ORG_LOGO_RELATIVE`, `ORG_URL_RELATIVE`, `ORG_SAME_AS_INVALID`, `ORG_ADDRESS_INCOMPLETE` | logo et URL absolus en https, `sameAs` en https, `address` complète   |
 | `social`       | `OG_IMAGE_MISSING`, `OG_CARD_SMALL`            | image de partage servie et carte `summary_large_image`                                   |
 
 ## Décisions
@@ -44,6 +46,13 @@ production.
 - **Organisation vérifiable.** `lib/seo/organization.js` ajoute le `logo`
   (`/icon.png`, 512 px) et un `contactPoint` uniquement si `LEGAL_CONTACT_EMAIL`
   ou `BILLING_SALES_EMAIL` est un vrai e-mail : aucune adresse n'est inventée.
+- **Entité `Organization` complète, jamais inventée.** `buildOrganizationNode`
+  publie `name`, `alternateName`, `description`, `knowsLanguage`, `url`, `logo`
+  et, quand ils sont configurés, `contactPoint` (`LEGAL_CONTACT_EMAIL` /
+  `BILLING_SALES_EMAIL`), `sameAs` (`SEO_SAME_AS`, https uniquement) et
+  l'identité légale (`LEGAL_ENTITY_NAME`, `LEGAL_ENTITY_ADDRESS`, `LEGAL_VAT`,
+  `LEGAL_SIRET`) — cette dernière seulement si `getLegalConfig().configured`
+  est vrai, car une identité à moitié publiée est pire que rien.
 - **Ce que cet audit ne fait pas.** Il ne mesure ni les Core Web Vitals, ni le
   rendu, ni la qualité rédactionnelle, et il ne remplace pas la Search Console.
   Le crawl live reste `npm run i18n:audit`.

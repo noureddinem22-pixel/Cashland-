@@ -6,6 +6,7 @@ import {
   auditIndexability,
   auditJsonLd,
   auditLastModified,
+  auditOrganization,
   auditRobots,
   auditSitemap,
   listRoutePatterns,
@@ -17,6 +18,7 @@ import { resolveSitemapLastModified } from "../lib/seo/sitemap.js";
 import {
   buildOrganizationNode,
   resolveOrganizationContactEmail,
+  resolveOrganizationSameAs,
 } from "../lib/seo/organization.js";
 import { buildHomeJsonLd } from "../lib/marketing/structured-data.js";
 import nextConfig from "../next.config.mjs";
@@ -26,6 +28,11 @@ const ENV_KEYS = [
   "BILLING_SITE_URL",
   "SITEMAP_LAST_MODIFIED",
   "LEGAL_CONTACT_EMAIL",
+  "SEO_SAME_AS",
+  "LEGAL_ENTITY_NAME",
+  "LEGAL_ENTITY_ADDRESS",
+  "LEGAL_VAT",
+  "LEGAL_SIRET",
   "BILLING_SALES_EMAIL",
   "CLIC_DINO_FEED_URL",
   "LEGAL_ENTITY_NAME",
@@ -248,6 +255,93 @@ test("home JSON-LD publishes the organization logo for Google's rich results", (
   assert.equal(organization.contactPoint.email, "contact@dahka.test");
 });
 
+test("the Organization entity carries only verified identity", () => {
+  const bare = buildOrganizationNode({ siteUrl: "https://dahka.test" });
+  assert.equal(bare.alternateName, "DAHKA");
+  assert.deepEqual(bare.knowsLanguage, ["fr", "en", "ar", "ar-DZ"]);
+  assert.equal("sameAs" in bare, false, "no invented profile");
+  assert.equal("legalName" in bare, false, "no invented company");
+
+  const partial = buildOrganizationNode({
+    siteUrl: "https://dahka.test",
+    legal: { configured: false, name: "DAHKA SARL", address: "1 rue X" },
+  });
+  assert.equal("legalName" in partial, false, "half an identity is not published");
+
+  const full = buildOrganizationNode({
+    siteUrl: "https://dahka.test",
+    sameAs: ["https://www.linkedin.com/company/dahka"],
+    legal: {
+      configured: true,
+      name: "DAHKA SARL",
+      address: "1 rue X, 75000 Paris",
+      country: "France",
+      vat: "FR12345678901",
+      siret: "12345678900012",
+    },
+  });
+  assert.equal(full.legalName, "DAHKA SARL");
+  assert.equal(full.address.streetAddress, "1 rue X, 75000 Paris");
+  assert.equal(full.vatID, "FR12345678901");
+  assert.equal(full.taxID, "12345678900012");
+  assert.deepEqual(full.sameAs, ["https://www.linkedin.com/company/dahka"]);
+});
+
+test("sameAs accepts only https profiles, deduped and capped", () => {
+  assert.deepEqual(resolveOrganizationSameAs({}), []);
+  assert.deepEqual(
+    resolveOrganizationSameAs({
+      SEO_SAME_AS:
+        "https://www.linkedin.com/company/dahka/, http://insecure.test, pas-une-url, https://x.test/@dahka, https://www.linkedin.com/company/dahka",
+    }),
+    ["https://www.linkedin.com/company/dahka", "https://x.test/@dahka"],
+  );
+  const many = Array.from({ length: 15 }, (_, i) => `https://p${i}.test`).join(",");
+  assert.equal(resolveOrganizationSameAs({ SEO_SAME_AS: many }).length, 10);
+});
+
+test("organization audit catches a missing node, relative logo and bad sameAs", () => {
+  assert.deepEqual(
+    auditOrganization([{ label: "x", value: { "@graph": [] } }]).map((p) => p.code),
+    ["ORG_NODE_MISSING"],
+  );
+  const problems = auditOrganization([
+    {
+      label: "x",
+      value: {
+        "@type": "Organization",
+        url: "/relative",
+        logo: { url: "/icon.png" },
+        sameAs: ["ftp://nope"],
+        address: { "@type": "PostalAddress" },
+      },
+    },
+  ]);
+  const codes = problems.map((problem) => problem.code);
+  for (const code of [
+    "ORG_FIELD_MISSING",
+    "ORG_URL_RELATIVE",
+    "ORG_LOGO_RELATIVE",
+    "ORG_SAME_AS_INVALID",
+    "ORG_ADDRESS_INCOMPLETE",
+  ]) {
+    assert.ok(codes.includes(code), `missing ${code}`);
+  }
+  assert.deepEqual(
+    auditOrganization([
+      {
+        label: "ok",
+        value: buildOrganizationNode({
+          siteUrl: "https://dahka.test",
+          contactEmail: "contact@dahka.test",
+          sameAs: ["https://www.linkedin.com/company/dahka"],
+        }),
+      },
+    ]),
+    [],
+  );
+});
+
 test("API answers are also marked noindex at the HTTP level", async () => {
   const entries = await nextConfig.headers();
   const apiRule = entries.find((entry) => entry.source === "/api/(.*)");
@@ -271,6 +365,6 @@ test("the real repository passes the offline SEO audit", () => {
   });
   assert.deepEqual(report.problems, []);
   assert.equal(report.ok, true);
-  assert.equal(report.checks.length, 6);
+  assert.equal(report.checks.length, 7);
   assert.ok(report.entries > 100, "the sitemap is not empty");
 });

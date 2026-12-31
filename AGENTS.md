@@ -414,12 +414,17 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `<loc>` must resolve to a real `page.js`, no `/api/` entry, absolute same-origin
   HTTPS URLs, valid `priority`/`changefreq`, `x-default` on multilingual clusters, a
   `lastmod` that is identical between two builds, `/api/` excluded in robots, valid
-  JSON-LD without invented ratings, no `noindex` page advertised, and an Open Graph
+  JSON-LD without invented ratings, a complete `Organization` entity (name, url,
+  absolute logo, https `sameAs`), no `noindex` page advertised, and an Open Graph
   image with `summary_large_image`. Engine `lib/seo/audit.js`, report
   `lib/seo/report.js`, doc `docs/SEO-AUDIT.md`. It runs inside `npm run verify`.
 - The sitemap never invents `<lastmod>`: a date is published only when
   `SITEMAP_LAST_MODIFIED` (ISO 8601) is set by the deploy that ships content.
   `new Date()` per request made every crawl claim the whole site had changed.
+- `Organization` publishes only verified identity: `contactPoint` from
+  `LEGAL_CONTACT_EMAIL`/`BILLING_SALES_EMAIL`, `sameAs` from the comma-separated
+  https list `SEO_SAME_AS`, and `legalName`/`address`/`vatID`/`taxID` only when
+  `getLegalConfig().configured` is true. Never add a profile or an address by hand.
 
 ## International
 

@@ -5,7 +5,10 @@ import {
   serializeJsonLd,
 } from "../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../lib/site.js";
-import { resolveOrganizationContactEmail } from "../lib/seo/organization.js";
+import {
+  resolveOrganizationContactEmail,
+  resolveOrganizationSameAs,
+} from "../lib/seo/organization.js";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +17,12 @@ export const metadata = {
 };
 
 export default function Home() {
+  const legal = getLegalConfig();
   const jsonLd = buildHomeJsonLd({
     siteUrl: getSiteUrl(),
     contactEmail: resolveOrganizationContactEmail(),
+    sameAs: resolveOrganizationSameAs(),
+    legal,
   });
   return (
     <>
@@ -25,7 +31,7 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <Chat
-        showLegal={getLegalConfig().configured}
+        showLegal={legal.configured}
         showCatalog={Boolean(process.env.CLIC_DINO_FEED_URL?.trim())}
       />
     </>

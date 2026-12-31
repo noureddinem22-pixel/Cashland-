@@ -426,6 +426,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - The sitemap never invents `<lastmod>`: a date is published only when
   `SITEMAP_LAST_MODIFIED` (ISO 8601) is set by the deploy that ships content.
   `new Date()` per request made every crawl claim the whole site had changed.
+- Search Console proof of ownership comes from `GOOGLE_SITE_VERIFICATION` through
+  `lib/seo/verification.js`; a value that does not look like a token is ignored
+  instead of emitting a broken meta tag. `app/not-found.js` is a real 404 with
+  `robots: { index: false }` and links back to `/`, `/outils` and `/pricing`.
+  `app/web-vitals.js` sends real LCP/INP/CLS to `/api/events` as `web_vitals`,
+  because lab scores are not what Google ranks. Runbook: `docs/GOOGLE-SEO.md`.
 - `Organization` publishes only verified identity: `contactPoint` from
   `LEGAL_CONTACT_EMAIL`/`BILLING_SALES_EMAIL`, `sameAs` from the comma-separated
   https list `SEO_SAME_AS`, and `legalName`/`address`/`vatID`/`taxID` only when

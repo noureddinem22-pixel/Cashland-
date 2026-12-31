@@ -10,6 +10,7 @@ const PAGES = [
   { path: "/tva", name: "tva" },
   { path: "/apps", name: "applications" },
   { path: "/services", name: "services" },
+  { path: "/cette-page-n-existe-pas", name: "page introuvable" },
 ];
 
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];

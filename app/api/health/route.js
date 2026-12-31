@@ -3,6 +3,7 @@ import { getWorkerConfig } from "../../../lib/config.js";
 import { getLeadsConfig } from "../../../lib/leads.js";
 import { getLegalConfig } from "../../../lib/legal/config.js";
 import { getMeteringConfig } from "../../../lib/api-products/metering.js";
+import { isDatabaseConfigured, resolveDatabaseUrl } from "../../../lib/db/connection.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -21,9 +22,14 @@ export async function GET() {
   // New subsystems answer the same question as the rest of this route: what can
   // actually run here, right now. They are reported, never assumed.
   const metering = getMeteringConfig();
-  const accountStore = Boolean(String(process.env.DATABASE_URL || "").trim());
+  const accountStore = isDatabaseConfigured();
+  const databaseSource = resolveDatabaseUrl().source;
   const subsystems = {
-    identity: { storeConfigured: accountStore, apiKeys: accountStore },
+    identity: {
+      storeConfigured: accountStore,
+      apiKeys: accountStore,
+      source: databaseSource,
+    },
     apiProducts: {
       enabled: accountStore,
       metering: metering.configured ? "configured" : "degraded",

@@ -708,6 +708,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
   n'invente rien (pas de prix, pas de facture). La facturation du dépassement
   reste à construire : ne pas annoncer « facturé à l'appel » avant.
 
+- Une seule règle décide de la base : `resolveDatabaseUrl()` dans
+  `lib/db/connection.js` lit `DATABASE_URL` puis `POSTGRES_URL` (l'intégration
+  Postgres/Supabase de Vercel publie `POSTGRES_URL`). Toute nouvelle couche
+  serveur passe par `isDatabaseConfigured()`, jamais par
+  `process.env.DATABASE_URL` en direct : la production avait une base réelle et
+  les couches identité/API se déclaraient fermées.
 - `GET /api/health` publie un bloc `subsystems` : `identity.storeConfigured`,
   `identity.apiKeys`, `apiProducts.enabled` et `apiProducts.metering`
   (`configured` / `degraded`). Ce sont des faits lus dans l'environnement, pas des

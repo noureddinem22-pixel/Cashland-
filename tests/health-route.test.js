@@ -82,7 +82,7 @@ test("the new subsystems are reported, not assumed", async () => {
   try {
     const data = await (await GET()).json();
     assert.deepEqual(data.subsystems, {
-      identity: { storeConfigured: true, apiKeys: true },
+      identity: { storeConfigured: true, apiKeys: true, source: "DATABASE_URL" },
       apiProducts: { enabled: true, metering: "configured" },
     });
   } finally {
@@ -96,6 +96,7 @@ test("the new subsystems are reported, not assumed", async () => {
 test("without a store the API reports itself disabled and the meter degraded", async () => {
   const saved = { ...process.env };
   delete process.env.DATABASE_URL;
+  delete process.env.POSTGRES_URL;
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   globalThis.fetch = async () => {
@@ -105,7 +106,7 @@ test("without a store the API reports itself disabled and the meter degraded", a
     const data = await (await GET()).json();
     assert.equal(data.status, "unavailable");
     assert.deepEqual(data.subsystems, {
-      identity: { storeConfigured: false, apiKeys: false },
+      identity: { storeConfigured: false, apiKeys: false, source: null },
       apiProducts: { enabled: false, metering: "degraded" },
     });
   } finally {

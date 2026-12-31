@@ -64,6 +64,20 @@ INVALID_CREDENTIALS`.
   il est configuré, sinon mémoire locale. Si Redis tombe, on retombe sur la
   mémoire : refuser tout le monde parce que Redis est absent serait pire.
 
+## Quelle variable de connexion
+
+`lib/db/connection.js` est la seule règle : `DATABASE_URL` d'abord, puis
+`POSTGRES_URL` (le nom publié par l'intégration Postgres/Supabase de Vercel).
+`isDatabaseConfigured()` sert au pool des comptes, au drapeau
+`ACCOUNTS_ENABLED`, aux routes `/api/account/*`, au lien de plan à l'activation
+et à `/api/health`. L'ordre permet de pointer l'application vers une autre base
+sans toucher aux variables de l'intégration.
+
+Sans cette règle, un déploiement qui a réellement une base (stockage des leads
+configuré) annonçait `identity.storeConfigured: false` et fermait une API
+vendable. `ACCOUNTS_ENABLED=true` reste obligatoire : la base seule n'ouvre pas
+les comptes.
+
 ## Faux positif CodeQL assumé (`js/insufficient-password-hash`)
 
 CodeQL signale `hashToken` (`lib/identity/tokens.js`) : un SHA-256 appliqué à une

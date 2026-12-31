@@ -132,12 +132,31 @@ test(
           .code,
         "SEAT_LIMIT_REACHED",
       );
-      await client.query(
-        `update dahka_identity.accounts set plan = 'business' where name = '' and id in (
-        select account_id from dahka_identity.members m join dahka_identity.users u on u.id = m.user_id where u.email = $1
-      )`,
+      // The upgrade goes through the real activation path, never a hand-written
+      // UPDATE: this is what makes an API key carry the plan actually paid for.
+      const upgraded = await service.syncPlanFromEntitlement({
+        token: registered.session.token,
+        plan: "business",
+      });
+      assert.equal(upgraded.ok, true, JSON.stringify(upgraded));
+      assert.equal(upgraded.changed, true);
+      assert.equal(upgraded.plan, "business");
+      const stored = await client.query(
+        `select plan from dahka_identity.accounts a
+         join dahka_identity.members m on m.account_id = a.id
+         join dahka_identity.users u on u.id = m.user_id
+         where u.email = $1`,
         [email],
       );
+      assert.equal(stored.rows[0].plan, "business");
+      // A later Pro activation must not demote a Business account.
+      const noDemotion = await service.syncPlanFromEntitlement({
+        token: registered.session.token,
+        plan: "pro",
+      });
+      assert.equal(noDemotion.ok, true, JSON.stringify(noDemotion));
+      assert.equal(noDemotion.changed, false);
+      assert.equal(noDemotion.plan, "business");
       const invite = await service.invite({
         token: registered.session.token,
         email: `collegue-${email}`,

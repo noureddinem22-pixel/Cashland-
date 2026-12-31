@@ -48,7 +48,7 @@ jobs:
 
       - name: Upload backup artifact
         if: steps.check.outputs.configured == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dahka-db-backup-${{ github.run_id }}
           path: ${{ env.DUMP_FILE }}

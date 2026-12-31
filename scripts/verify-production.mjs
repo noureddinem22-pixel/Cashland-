@@ -17,7 +17,10 @@ const baseUrl = argument(
 ).replace(/\/$/, "");
 const expectedCommit = argument("--expect-commit", process.env.EXPECT_COMMIT || "");
 const timeoutMs = Number(argument("--timeout", "30000"));
-const withChat = args.includes("--chat");
+// A green run must never mean "the prices are right and the product is dead".
+// The round-trip is the only check that proves the engine answers, so it is on
+// by default; --no-chat exists for a deliberately partial audit.
+const withChat = !args.includes("--no-chat");
 const allowStale = args.includes("--allow-stale");
 
 const results = [];
@@ -211,12 +214,17 @@ if (withChat) {
       messages: [{ role: "user", content: "Réponds uniquement: SMOKE_OK" }],
     }),
   });
+  const reply = chat.data?.reply;
   record(
     "chat",
-    chat.status === 200 &&
-      typeof chat.data?.reply === "string" &&
-      chat.data.reply.trim().length > 0,
-    `HTTP ${chat.status}, réponse=${(chat.data?.reply ?? "").slice(0, 40)}`,
+    chat.status === 200 && typeof reply === "string" && reply.trim().length > 0,
+    `HTTP ${chat.status}, réponse=${(reply ?? "").slice(0, 40)}${
+      chat.data?.code ? `, code=${chat.data.code}` : ""
+    }${
+      chat.data?.code === "UPSTREAM_UNAVAILABLE"
+        ? " — le Worker Cloudflare ne répond pas: vérifier son déploiement et son quota Workers AI"
+        : ""
+    }`,
   );
 }
 

@@ -93,3 +93,30 @@ confirmed. Status: **UNKNOWN** until validated per market.
 - Never convert with live FX: the price book holds commercial price points.
 - Do not enable `BILLING_ENABLED` until the entity/MoR and tax settings are confirmed.
 - Sandbox only until the legal identity exists.
+
+## Executable gate per market
+
+The waves above are enforced by code, not only described here.
+
+```bash
+npm run market:launch                       # all 34 markets, grouped by wave
+npm run market:launch -- --currencies eur,usd,dzd
+npm run market:launch -- --provider polar --json
+npm run market:launch -- --strict           # exit 1 until one market has no blocker
+```
+
+`lib/billing/markets.js` maps every price-book currency to exactly one wave and
+country hint, then computes per currency:
+
+- the exact provider keys (`STRIPE_PRICE_PRO_MONTHLY_USD`, …) and whether they exist,
+- the manual channel state (`MANUAL_LICENSES`, key, order channel),
+- a status (`checkout`, `manual`, `prepared`, `blocked`), the blockers with their
+  owner, and the ordered activation steps (provider setup → env keys → coverage →
+  preflight → tax confirmation).
+
+The table refuses an incomplete or duplicated mapping: adding a currency to the
+price book without a market gate fails the engine and `tests/billing-markets.test.js`.
+`--strict` only passes when a market is chargeable **and** has no blocker left, so a
+pipeline cannot declare a launch ready while the six `LEGAL_*` values are missing.
+The same summary feeds `/nexus-control-tower`, which shows the five waves and how
+many currencies in each can already take money.

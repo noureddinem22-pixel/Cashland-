@@ -80,3 +80,20 @@ healthchecks horodatés) n'est pas construit.
 - Readiness, bloqueurs et prochaine action suivent exactement le contrat
   DAHKA OS, y compris le correctif du 2026-12-26 (`operational` impossible
   avec un bloqueur). Verrouillages : `tests/finition-groupe-c.test.js`.
+
+## Entité Google et vagues de marché
+
+Deux blocs supplémentaires sont calculés à chaque rendu, jamais saisis :
+
+- **Entité Google** (`lib/control-tower/google-entity.js`) : neuf contrôles lus dans
+  la configuration réelle et dans `auditOrganization` (nœud `Organization`, https,
+  logo, contact, `sameAs`, identité légale, preuve Search Console, `lastmod`,
+  JSON-LD). Le module ne renvoie que des booléens, des codes et des compteurs :
+  aucune valeur configurée n'est affichée.
+- **Vagues de marché** (`lib/billing/markets.js`) : chaque devise du livre de prix
+  appartient à une vague et à un pays pilote ; la tour affiche les devises vendables
+  par vague et le nombre de marchés prêts sans bloqueur (`strictReady`).
+
+`GET /api/control-tower` expose `snapshot`, `google` et `markets` avec
+`Cache-Control: no-store`. La même porte est exécutable en CLI :
+`npm run market:launch -- --strict`.

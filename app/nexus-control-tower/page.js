@@ -6,6 +6,8 @@ import {
 import { summarizeControlTower } from "../../lib/control-tower/engine.js";
 import { controlTowerCopy } from "../../lib/control-tower/snapshot.js";
 import { buildFinancialFlow } from "../../lib/revenue/flow.js";
+import { buildGoogleEntity } from "../../lib/control-tower/google-entity.js";
+import { planMarketLaunch } from "../../lib/billing/markets.js";
 import ControlTowerSupervision from "../control-tower-supervision.js";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,8 @@ export default async function Page() {
   // Read from the deployment's own configuration: the tower may show a blocked
   // path as blocked, never a revenue it cannot prove.
   const flow = buildFinancialFlow({ env: process.env });
+  const google = buildGoogleEntity({ env: process.env });
+  const marketPlan = planMarketLaunch({ env: process.env, provider: flow.provider });
   return (
     <UniverseAppPage id="nexus-control-tower">
       <section className="mn-panel" aria-labelledby="ct-registry">
@@ -127,6 +131,36 @@ export default async function Page() {
             ))}
           </ol>
         )}
+      </section>
+      <section className="mn-panel" aria-labelledby="ct-google">
+        <h2 id="ct-google">{copy.google.title}</h2>
+        <p>{copy.google.lead}</p>
+        <p>
+          {google.ok}/{google.total} {copy.google.ready} ({google.readinessPercent} %)
+        </p>
+        <ul>
+          {google.checks.map((check) => (
+            <li key={check.code}>
+              <code>{check.code}</code> · {copy.google.checks[check.code] || check.detail} ·{" "}
+              {check.ok ? copy.google.ok : copy.google.ko}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="mn-panel" aria-labelledby="ct-waves">
+        <h2 id="ct-waves">{copy.waves.title}</h2>
+        <p>{copy.waves.lead}</p>
+        <ul>
+          {marketPlan.byWave.map((wave) => (
+            <li key={wave.id}>
+              <strong>{copy.waves.wave[wave.id] || wave.label}</strong> · {wave.chargeable}/
+              {wave.total} {copy.waves.sellable}
+            </li>
+          ))}
+        </ul>
+        <p>
+          {copy.waves.ready} : {marketPlan.summary.strictReady}/{marketPlan.summary.total}
+        </p>
       </section>
       <ControlTowerSupervision copy={copy.supervision} />
     </UniverseAppPage>

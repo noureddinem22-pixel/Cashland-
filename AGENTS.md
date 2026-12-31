@@ -106,6 +106,16 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `--strict` exits 1); with the token it runs `polar:setup --all --apply` (or
   `stripe:setup --currencies=… --apply`) then `billing:preflight --check-provider`.
   Planner: `lib/billing/rollout.js`.
+- `npm run market:launch [-- --currencies eur,usd --provider polar --json --strict]`
+  is the executable per-market gate: `lib/billing/markets.js` maps every
+  price-book currency to exactly one rollout wave and country hint, then
+  computes the exact provider keys, the manual channel state, a status
+  (`checkout`/`manual`/`prepared`/`blocked`), the blockers with their owner and
+  the ordered steps. `--strict` exits 1 until a market is chargeable with no
+  blocker left, so the six `LEGAL_*` values cannot be skipped. The same summary
+  is rendered on `/nexus-control-tower` and served by `GET /api/control-tower`.
+  Adding a currency to the price book without a market entry fails the engine
+  and `tests/billing-markets.test.js`.
 - `npm run payment:links -- --set EUR=https://…` validates owner-supplied payment
   pages (HTTPS only, price-book currency, known host flagged) and prints the
   `MANUAL_ORDER_URL[_<CUR>]` block for Vercel. No provider API call; the owner

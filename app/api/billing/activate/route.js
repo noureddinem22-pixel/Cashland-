@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { getAccountsPool } from "../../../../lib/accounts/db.js";
 import { getBillingConfig } from "../../../../lib/billing/config.js";
 import {
   clearEntitlementCookie,
@@ -14,18 +15,31 @@ import {
 } from "../../../../lib/billing/manual-session.js";
 import { getBillingProvider } from "../../../../lib/billing/provider.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../../lib/http.js";
+import { linkPlanToAccount } from "../../../../lib/identity/plan-link.js";
 import { isSameOrigin } from "../../../../lib/origin.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 20;
 
+async function respondWithEntitlement(
+  request,
+  entitlement,
+  config,
+  requestId,
+  customerId = null,
+  cookie = null,
+) {
+  await linkPlanToAccount({ request, plan: entitlement.plan, getPool: getAccountsPool });
+  return entitlementResponse(entitlement, config, requestId, customerId, cookie);
+}
+
 function entitlementResponse(
   entitlement,
   config,
   requestId,
   customerId = null,
-  cookie = null
+  cookie = null,
 ) {
   const payload = { ...entitlement, customerId };
   const response = jsonOk({
@@ -44,7 +58,7 @@ function entitlementResponse(
   });
   response.headers.append(
     "Set-Cookie",
-    cookie || entitlementCookie(payload, config.entitlementSecret)
+    cookie || entitlementCookie(payload, config.entitlementSecret),
   );
   return response;
 }
@@ -57,7 +71,7 @@ export async function POST(request) {
       "Origine de la requête non autorisée.",
       403,
       requestId,
-      "CROSS_ORIGIN_FORBIDDEN"
+      "CROSS_ORIGIN_FORBIDDEN",
     );
   }
 
@@ -67,7 +81,7 @@ export async function POST(request) {
       "L'activation n'est pas encore configurée.",
       503,
       requestId,
-      "BILLING_NOT_CONFIGURED"
+      "BILLING_NOT_CONFIGURED",
     );
   }
 
@@ -80,7 +94,7 @@ export async function POST(request) {
         "Corps de requête trop volumineux.",
         413,
         requestId,
-        "REQUEST_TOO_LARGE"
+        "REQUEST_TOO_LARGE",
       );
     }
     return jsonError("Corps JSON invalide.", 400, requestId, "INVALID_JSON");
@@ -88,12 +102,7 @@ export async function POST(request) {
 
   const license = typeof body?.license === "string" ? body.license.trim() : "";
   if (!license) {
-    return jsonError(
-      "Clé d'activation manquante.",
-      400,
-      requestId,
-      "MISSING_LICENSE"
-    );
+    return jsonError("Clé d'activation manquante.", 400, requestId, "MISSING_LICENSE");
   }
 
   const manualV2 = verifyManualLicenseV2(license, config.manualPublicKey);
@@ -103,16 +112,17 @@ export async function POST(request) {
         "Les licences manuelles ne sont pas activées.",
         503,
         requestId,
-        "MANUAL_LICENSE_DISABLED"
+        "MANUAL_LICENSE_DISABLED",
       );
     }
     const entitlement = manualEntitlement(manualV2, config);
-    const response = entitlementResponse(
+    const response = await respondWithEntitlement(
+      request,
       entitlement,
       config,
       requestId,
       null,
-      manualLicenseCookie(license, manualV2.expiresAt)
+      manualLicenseCookie(license, manualV2.expiresAt),
     );
     response.headers.append("Set-Cookie", clearEntitlementCookie());
     return response;
@@ -120,12 +130,7 @@ export async function POST(request) {
 
   const decoded = verifyLicense(license, config.entitlementSecret);
   if (!decoded) {
-    return jsonError(
-      "Clé d'activation invalide.",
-      400,
-      requestId,
-      "INVALID_LICENSE"
-    );
+    return jsonError("Clé d'activation invalide.", 400, requestId, "INVALID_LICENSE");
   }
 
   if (decoded.subscriptionId.startsWith("manual:")) {
@@ -134,7 +139,7 @@ export async function POST(request) {
         "Les licences manuelles ne sont pas activées.",
         503,
         requestId,
-        "MANUAL_LICENSE_DISABLED"
+        "MANUAL_LICENSE_DISABLED",
       );
     }
     const manual = parseManualLicense(decoded.subscriptionId);
@@ -143,7 +148,7 @@ export async function POST(request) {
         "Cette clé d'activation a expiré.",
         403,
         requestId,
-        "LICENSE_EXPIRED"
+        "LICENSE_EXPIRED",
       );
     }
     const entitlement = deriveEntitlement({
@@ -165,7 +170,7 @@ export async function POST(request) {
       now: Date.now(),
       graceDays: config.graceDays,
     });
-    return entitlementResponse(entitlement, config, requestId);
+    return await respondWithEntitlement(request, entitlement, config, requestId);
   }
 
   if (!config.ready) {
@@ -173,7 +178,7 @@ export async function POST(request) {
       "L'activation n'est pas encore configurée.",
       503,
       requestId,
-      "BILLING_NOT_CONFIGURED"
+      "BILLING_NOT_CONFIGURED",
     );
   }
 
@@ -200,26 +205,26 @@ export async function POST(request) {
         "Cet abonnement n'est plus actif.",
         403,
         requestId,
-        "SUBSCRIPTION_INACTIVE"
+        "SUBSCRIPTION_INACTIVE",
       );
     }
 
     const customerId =
-      provider.subscriptionCustomerId(subscription) ||
-      entitlement.customerId ||
-      null;
-    return entitlementResponse(entitlement, config, requestId, customerId);
-  } catch (error) {
-    console.error(
-      "billing activation failed",
+      provider.subscriptionCustomerId(subscription) || entitlement.customerId || null;
+    return await respondWithEntitlement(
+      request,
+      entitlement,
+      config,
       requestId,
-      error?.name || "Error"
+      customerId,
     );
+  } catch (error) {
+    console.error("billing activation failed", requestId, error?.name || "Error");
     return jsonError(
       "Impossible de vérifier l'abonnement.",
       502,
       requestId,
-      "ACTIVATION_FAILED"
+      "ACTIVATION_FAILED",
     );
   }
 }

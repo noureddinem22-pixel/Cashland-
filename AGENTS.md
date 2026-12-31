@@ -664,6 +664,45 @@ revenue:model` prints unit economics from the real price book. Both are planning
   a manual sale as provider `manual` in the same ledger. The customer id is a
   hash of the e-mail. Without `--invoice` the CLI only prints the key.
 
+## API facturée (DAHKA Apps)
+
+- `lib/api-products/*` est l'API payante : registre (`registry.js`), comptage
+  mensuel (`metering.js`), garde HTTP (`gate.js`), vue de consommation
+  (`usage-handler.js`). Doc : `docs/API-PRODUIT.md`.
+- Un produit = un endpoint. Aujourd'hui un seul : `apps` -> `POST /api/apps`.
+  Ajouter un produit = une entrée dans `API_PRODUCTS` (quotas par offre inclus),
+  pas un `if` dans une route.
+- Les quotas d'API vivent dans `lib/api-products/registry.js` et **jamais** dans
+  `lib/billing/plans.js` : ce dernier pilote les prix chargés par le fournisseur.
+  `plans.features.api` reste `false` tant qu'aucun prix d'API n'est publié.
+- Sans clé, `POST /api/apps` garde son chemin anonyme (même origine, 64 Ko,
+  `no-store`). Une clé n'ouvre donc rien de plus qu'un visiteur : elle ajoute un
+  quota, un comptage et une révocation. Ne pas transformer l'API en accès premium
+  sans le dire dans `docs/API-PRODUIT.md`.
+- Un appel n'est décompté qu'une fois la requête exécutable : `app` inconnu, JSON
+  invalide et origine refusée ne coûtent rien. Ne pas déplacer le comptage avant
+  la validation.
+- Codes stables : `API_KEY_INVALID` 401, `API_NOT_INCLUDED` 403,
+  `QUOTA_EXCEEDED` 429 (+ `Retry-After`), `ACCOUNTS_UNAVAILABLE` /
+  `ACCOUNT_STORE_ERROR` 503, `UNKNOWN_API_PRODUCT` 404. Une panne de la base ne
+  doit jamais ressembler à une clé invalide ni laisser fuir une stack.
+- Le compteur est Redis (`dahka:api:<clé>:<AAAA-MM>`, `INCR` + `EXPIRE NX`). Sans
+  Upstash il **dégrade ouvert** avec `X-RateLimit-Degraded: true` et l'interface
+  `/compte` l'affiche. Ne pas remplacer ce repli par un refus global, et ne pas le
+  rendre silencieux.
+- Le quota suit ce que le client paie : `linkPlanToAccount`
+  (`lib/identity/plan-link.js`) recopie le plan vérifié sur
+  `dahka_identity.accounts.plan` depuis `POST /api/billing/activate`. Trois
+  règles : jamais de rétrogradation (`syncPlanFromEntitlement` compare les rangs
+  de `PLAN_IDS`), jamais bloquant (une base en panne ne doit pas faire échouer
+  une activation), jamais silencieux (échec journalisé). Sans session, aucun lien.
+- `/pricing` publie les quotas d'API lus depuis `apiAccessForPlan()` : la page ne
+  peut pas annoncer un nombre que la garde n'applique pas. Une offre sans API
+  n'affiche aucun quota.
+- `GET /api/account/usage` est la seule vue client de la consommation ; elle
+  n'invente rien (pas de prix, pas de facture). La facturation du dépassement
+  reste à construire : ne pas annoncer « facturé à l'appel » avant.
+
 ## Identité (comptes nommés)
 
 - `lib/identity/*` est la couche d'identité de DAHKA OS : compte, utilisateur,

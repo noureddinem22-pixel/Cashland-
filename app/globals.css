@@ -2506,3 +2506,31 @@ video {
 .account-key code {
   color: #edf4ff;
 }
+
+/* API facturée : la section /pricing lit les quotas du registre produit. */
+.api-product {
+  display: grid;
+  gap: 10px;
+}
+.api-quotas {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+}
+.api-quotas li {
+  border: 1px solid #293d58;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.api-quotas li strong {
+  color: #edf4ff;
+}
+.api-quotas li span {
+  color: #8fa7bf;
+}

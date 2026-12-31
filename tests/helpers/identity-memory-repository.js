@@ -78,6 +78,12 @@ export function createMemoryIdentityRepository({ plan = "free" } = {}) {
       if (user) user.last_login_at = new Date();
     },
 
+    async updateAccountPlan(accountId, planId) {
+      calls.push("updateAccountPlan");
+      const account = accounts.get(accountId);
+      if (account) account.plan = planId;
+    },
+
     async updatePasswordHash(id, hash) {
       calls.push("updatePasswordHash");
       const user = users.get(id);

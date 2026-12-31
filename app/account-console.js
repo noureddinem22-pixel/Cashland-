@@ -32,7 +32,8 @@ export default function AccountConsole() {
   const [members, setMembers] = useState({ list: [], seats: null });
   const [freshKey, setFreshKey] = useState("");
   const [inviteUrl, setInviteUrl] = useState("");
-  const [notice, setNotice] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [usage, setUsage] = useState(null);
 
   const loadSession = useCallback(async () => {
     const response = await fetch("/api/account/session", { cache: "no-store" });
@@ -48,16 +49,19 @@ export default function AccountConsole() {
   }, []);
 
   const loadAccountData = useCallback(async () => {
-    const [keysResponse, membersResponse] = await Promise.all([
+    const [keysResponse, membersResponse, usageResponse] = await Promise.all([
       fetch("/api/account/api-keys", { cache: "no-store" }),
       fetch("/api/account/members", { cache: "no-store" }),
+      fetch("/api/account/usage", { cache: "no-store" }),
     ]);
     const keysPayload = await keysResponse.json().catch(() => ({}));
     const membersPayload = await membersResponse.json().catch(() => ({}));
+    const usagePayload = await usageResponse.json().catch(() => ({}));
     if (keysResponse.ok) setKeys(keysPayload.keys ?? []);
     if (membersResponse.ok) {
       setMembers({ list: membersPayload.members ?? [], seats: membersPayload.seats ?? null });
     }
+    if (usageResponse.ok) setUsage(usagePayload);
   }, []);
 
   useEffect(() => {
@@ -72,7 +76,6 @@ export default function AccountConsole() {
     event.preventDefault();
     setBusy(true);
     setError("");
-    setNotice("");
     const path = tab === "login" ? "/api/account/login" : "/api/account/register";
     const body =
       tab === "login"
@@ -94,6 +97,7 @@ export default function AccountConsole() {
     setUser(null);
     setKeys([]);
     setMembers({ list: [], seats: null });
+    setUsage(null);
     setStatus("anonymous");
   }
 
@@ -118,13 +122,13 @@ export default function AccountConsole() {
     event.preventDefault();
     setError("");
     setInviteUrl("");
-    const result = await postJson("/api/account/invitations", { email: notice });
+    const result = await postJson("/api/account/invitations", { email: inviteEmail });
     if (!result.ok) {
       setError(result.payload.error || "Invitation impossible.");
       return;
     }
     setInviteUrl(result.payload.inviteUrl || "");
-    setNotice("");
+    setInviteEmail("");
     loadAccountData();
   }
 
@@ -281,8 +285,8 @@ export default function AccountConsole() {
                 type="email"
                 name="inviteEmail"
                 required
-                value={notice}
-                onChange={(event) => setNotice(event.target.value)}
+                value={inviteEmail}
+                onChange={(event) => setInviteEmail(event.target.value)}
               />
             </label>
             <button type="submit" className="pill">
@@ -295,6 +299,70 @@ export default function AccountConsole() {
             Invitation prête : <code>{inviteUrl}</code> — aucun e-mail n'est envoyé, transmettez ce lien.
           </p>
         ) : null}
+      </section>
+
+      <section aria-labelledby="api-facturee">
+        <h3 id="api-facturee">API facturée</h3>
+        {usage === null ? (
+          <p className="mn-hint">Chargement de la consommation…</p>
+        ) : usage.access?.enabled ? (
+          <>
+            <dl className="account-facts">
+              <dt>Offre</dt>
+              <dd>{usage.plan}</dd>
+              <dt>Quota mensuel</dt>
+              <dd>
+                {usage.quota === null
+                  ? "négocié au contrat"
+                  : `${usage.quota.toLocaleString("fr-FR")} appels inclus`}
+              </dd>
+              <dt>Période</dt>
+              <dd>
+                {usage.month} · remise à zéro le{" "}
+                {new Date(usage.resetAt).toLocaleDateString("fr-FR")}
+              </dd>
+              <dt>Point d'entrée</dt>
+              <dd>
+                <code>POST {usage.products?.[0]?.path ?? "/api/apps"}</code> avec{" "}
+                <code>Authorization: Bearer &lt;clé&gt;</code>
+              </dd>
+            </dl>
+            {usage.degraded ? (
+              <p className="mn-hint">
+                Compteur partagé indisponible : les appels sont servis sans décompte
+                fiable pour le moment. Le quota reste appliqué dès que le compteur
+                répond.
+              </p>
+            ) : null}
+            {usage.usage?.length ? (
+              <ul className="account-list">
+                {usage.usage.map((entry) => (
+                  <li key={entry.id}>
+                    <span>
+                      {entry.name || "Clé"} · <code>{entry.prefix}…</code>
+                    </span>
+                    <span>
+                      {entry.used === null
+                        ? "non mesuré"
+                        : `${entry.used.toLocaleString("fr-FR")} appel(s) ce mois`}
+                      {entry.remaining === null || entry.remaining === undefined
+                        ? ""
+                        : ` · ${entry.remaining.toLocaleString("fr-FR")} restant(s)`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mn-hint">Aucune clé active : créez-en une pour appeler l'API.</p>
+            )}
+          </>
+        ) : (
+          <p className="mn-hint">
+            Votre offre n'inclut pas l'API facturée. L'accès démarre avec l'offre Pro
+            (5 000 appels par mois) ; au-delà, il se commande depuis{" "}
+            <a href="/pricing">/pricing</a>.
+          </p>
+        )}
       </section>
 
       {error ? (

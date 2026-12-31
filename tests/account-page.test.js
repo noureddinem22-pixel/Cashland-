@@ -45,6 +45,7 @@ test("the console only calls the documented account endpoints", async () => {
     "/api/account/api-keys",
     "/api/account/invitations",
     "/api/account/members",
+    "/api/account/usage",
   ]);
   for (const endpoint of endpoints) assert.ok(allowed.has(endpoint), endpoint);
 

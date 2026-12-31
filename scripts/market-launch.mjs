@@ -96,7 +96,7 @@ if (values.json) {
 
 if (values.strict && plan.summary.strictReady === 0) {
   console.error(
-    "\nSTRICT: no market is launch-ready (chargeable with zero blocker). Set the six LEGAL_* values and one payment path before launch.",
+    "\nSTRICT: no market can charge on its active channel yet. Set the six LEGAL_* values together, then one payment path (manual licence or provider price).",
   );
   process.exit(1);
 }

@@ -116,7 +116,14 @@ country hint, then computes per currency:
 
 The table refuses an incomplete or duplicated mapping: adding a currency to the
 price book without a market gate fails the engine and `tests/billing-markets.test.js`.
-`--strict` only passes when a market is chargeable **and** has no blocker left, so a
-pipeline cannot declare a launch ready while the six `LEGAL_*` values are missing.
+Blockers are scoped to the channel they block: `LEGAL_NOT_CONFIGURED` applies to
+both, `PROVIDER_PRICE_MISSING` only to online checkout, and the key/order-channel
+blockers only to manual licences. A manual-only launch is therefore ready without a
+provider price, exactly as `billing:preflight` reports `MANUAL_ONLY` as a warning
+rather than a blocker.
+
+`--strict` only passes when a market is chargeable **and** has no blocker left on its
+active channel, so a pipeline cannot declare a launch ready while the six `LEGAL_*`
+values are missing.
 The same summary feeds `/nexus-control-tower`, which shows the five waves and how
 many currencies in each can already take money.

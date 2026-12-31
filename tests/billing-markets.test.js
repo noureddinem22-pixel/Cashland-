@@ -156,3 +156,48 @@ test("a currency subset keeps the wave order", () => {
     [1, 2, 4],
   );
 });
+
+test("a manual-only launch is ready without a provider price", () => {
+  const { publicKey } = generateManualKeyPair();
+  const plan = planMarketLaunch({
+    env: {
+      ...LEGAL,
+      MANUAL_LICENSES: "true",
+      MANUAL_LICENSE_PUBLIC_KEY: publicKey,
+      BILLING_SALES_EMAIL: "sales@dahka.example",
+    },
+    keyState: { present: true, matches: true },
+  });
+  assert.equal(plan.summary.manual, 34);
+  assert.equal(plan.summary.strictReady, 34);
+  assert.equal(plan.firstMarket, "eur");
+  const eur = plan.markets.find((market) => market.currency === "eur");
+  assert.equal(eur.activeChannel, "manual");
+  assert.equal(eur.readyOnActiveChannel, true);
+  // The missing provider price still explains why online checkout is closed.
+  assert.deepEqual(
+    eur.blockers.map((blocker) => `${blocker.code}:${blocker.channel}`),
+    ["PROVIDER_PRICE_MISSING:online"],
+  );
+});
+
+test("the legal blocker still stops a manual market", () => {
+  const { publicKey } = generateManualKeyPair();
+  const plan = planMarketLaunch({
+    env: {
+      MANUAL_LICENSES: "true",
+      MANUAL_LICENSE_PUBLIC_KEY: publicKey,
+      BILLING_SALES_EMAIL: "sales@dahka.example",
+    },
+    keyState: { present: true, matches: true },
+  });
+  assert.equal(plan.summary.strictReady, 0);
+  assert.equal(plan.firstMarket, null);
+  const eur = plan.markets.find((market) => market.currency === "eur");
+  assert.equal(eur.activeChannel, "manual");
+  assert.equal(eur.readyOnActiveChannel, false);
+  assert.deepEqual(
+    eur.blockers.map((blocker) => `${blocker.code}:${blocker.channel}`),
+    ["LEGAL_NOT_CONFIGURED:any", "PROVIDER_PRICE_MISSING:online"],
+  );
+});

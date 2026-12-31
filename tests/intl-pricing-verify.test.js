@@ -6,6 +6,7 @@ import {
   expectedOffers,
   offerPriceString,
 } from "../lib/billing/intl-pricing-verify.js";
+import { PRICE_BOOK } from "../lib/billing/pricing.js";
 
 function render(currency) {
   const offers = expectedOffers(currency)
@@ -65,4 +66,10 @@ test("an unknown currency has no price-book entry", () => {
   const result = checkIntlPricing("zzz", "<html></html>");
   assert.equal(result.ok, false);
   assert.ok(result.errors.includes("NO_PRICE_BOOK_ENTRY"));
+});
+
+test("the production check covers every currency the price book sells", () => {
+  const sellable = Object.keys(PRICE_BOOK.plans.pro.monthly);
+  assert.deepEqual([...INTL_VERIFY_CURRENCIES].sort(), sellable.sort());
+  assert.ok(INTL_VERIFY_CURRENCIES.length >= 34);
 });

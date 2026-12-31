@@ -3,6 +3,7 @@ import {
   INTL_VERIFY_CURRENCIES,
   checkIntlPricing,
 } from "../lib/billing/intl-pricing-verify.js";
+import { checkControlTower } from "../lib/control-tower/verify.js";
 
 const args = process.argv.slice(2);
 
@@ -190,6 +191,18 @@ for (const currency of INTL_VERIFY_CURRENCIES) {
       : `HTTP ${page.status}`,
   );
 }
+
+const tower = await request("/api/control-tower");
+const towerCheck = checkControlTower(tower.status === 200 ? tower.data : null);
+record(
+  "tour de contrôle",
+  tower.status === 200 && towerCheck.ok,
+  tower.status === 200
+    ? towerCheck.ok
+      ? `entité ${tower.data.google.ok}/${tower.data.google.total}, marchés prêts ${tower.data.markets.summary.strictReady}/${tower.data.markets.summary.total}`
+      : towerCheck.errors.join(",")
+    : `HTTP ${tower.status}`,
+);
 
 if (health.data?.billing && health.data.billing.enforcement === false) {
   warn(

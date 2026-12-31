@@ -133,3 +133,16 @@ directs en production : `/apps` 200, `/apps/dreaming` 200, `/apps/nope` 404,
 - Pas de données de marché, de stock ou de facturation réelles injectées.
 - Les blocages propriétaire restants sont inchangés : identité légale
   (`LEGAL_*`), compte marchand (Polar pour l'Algérie) et flux CLIC DINO.
+
+## Conformité de bout en bout (`npm run apps:audit`)
+
+`npm run apps:audit` vérifie, pour chacune des douze applications, les huit couches
+nécessaires à un fonctionnement complet : `handler` (moteur câblé dans `lib/apps/run.js`),
+`copy` (FR et EN avec `name`/`tagline`/`capability`), `page` (`app/(apps)/apps/[slug]`),
+`api` (`/api/apps`, `/api/apps/export`, `/api/apps/ai`), `export`, `test` (au moins un
+`tests/apps-*.test.js` qui exerce le slug ou sa fonction de moteur), `doc` (présence dans
+ce fichier) et `status` (statut connu). La commande échoue si une couche manque.
+
+Elle est intégrée à `npm run verify`. État actuel : **12/12 applications complètes**.
+`tests/apps-audit.test.js` vérifie aussi que l'audit échoue sur un arbre vide, pour
+s'assurer que la porte ne passe pas par défaut.

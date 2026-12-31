@@ -21,8 +21,14 @@ import {
 import { LOCALE_COOKIE, getLocaleDirection } from "../../lib/i18n/locales.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
-import { buildFaqJsonLd, buildPricingJsonLd, serializeJsonLd } from "../../lib/marketing/structured-data.js";
+import {
+  buildFaqJsonLd,
+  buildPricingJsonLd,
+  serializeJsonLd,
+} from "../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../lib/site.js";
+import { isAccountsEnabled } from "../../lib/accounts/flags.js";
+import { getEmailConfig } from "../../lib/email/config.js";
 import CurrencySelector from "./currency-selector.js";
 import LeadForm from "./lead-form.js";
 import LicensePanel from "./license-panel.js";
@@ -40,13 +46,11 @@ export async function generateMetadata() {
     normalizePricingLocale(storedLocale) ||
     detectLocale(requestHeaders, detectCountry(requestHeaders));
   const messages = pricingMessages(locale);
-  const ogBase = String(locale || "fr").slice(0, 2).toLowerCase();
+  const ogBase = String(locale || "fr")
+    .slice(0, 2)
+    .toLowerCase();
   const ogLocale =
-    ogBase === "en"
-      ? "en_US"
-      : ogBase === "ar" || ogBase === "dz"
-        ? "ar_SA"
-        : "fr_FR";
+    ogBase === "en" ? "en_US" : ogBase === "ar" || ogBase === "dz" ? "ar_SA" : "fr_FR";
   return {
     title: messages.pageTitle,
     description: messages.subtitle,
@@ -58,9 +62,7 @@ export async function generateMetadata() {
       url: "/pricing",
       type: "website",
       locale: ogLocale,
-      alternateLocale: ["fr_FR", "en_US", "ar_SA"].filter(
-        (item) => item !== ogLocale,
-      ),
+      alternateLocale: ["fr_FR", "en_US", "ar_SA"].filter((item) => item !== ogLocale),
     },
   };
 }
@@ -79,6 +81,8 @@ export default async function PricingPage({ searchParams }) {
     searchParams,
   ]);
   const config = getBillingConfig();
+  const recoveryEnabled =
+    isAccountsEnabled(process.env) && getEmailConfig(process.env).configured;
   const leads = getLeadsConfig();
   const legal = getLegalConfig();
   const manualOrderChannel = hasManualOrderChannel({
@@ -222,7 +226,13 @@ export default async function PricingPage({ searchParams }) {
           : "";
 
   return (
-    <main id="contenu" tabIndex={-1} className="shell pricing" dir={getLocaleDirection(contentLocale)} lang={contentLocale === "dz" ? "ar-DZ" : contentLocale}>
+    <main
+      id="contenu"
+      tabIndex={-1}
+      className="shell pricing"
+      dir={getLocaleDirection(contentLocale)}
+      lang={contentLocale === "dz" ? "ar-DZ" : contentLocale}
+    >
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
@@ -480,6 +490,7 @@ export default async function PricingPage({ searchParams }) {
 
       <LicensePanel
         enabled={config.ready || config.manualReady}
+        recoveryEnabled={recoveryEnabled}
         portalEnabled={config.ready}
         showKeyEnabled={config.ready}
         invoicesEnabled={config.provider === "stripe" && config.ready}

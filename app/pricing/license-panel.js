@@ -13,6 +13,7 @@ export default function LicensePanel({
   enabled,
   invoicesEnabled = true,
   portalEnabled = true,
+  recoveryEnabled = false,
   showKeyEnabled = true,
   messages,
   locale = "fr-FR",
@@ -323,7 +324,7 @@ export default function LicensePanel({
           </button>
         </form>
       ) : null}
-      {state === "free" ? (
+      {state === "free" && recoveryEnabled ? (
         <div className="license-recovery">
           <p className="muted">{copy.recoverPrompt}</p>
           {recoverOpen ? (

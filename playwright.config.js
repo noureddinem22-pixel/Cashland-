@@ -23,6 +23,11 @@ export default defineConfig({
       BILLING_SALES_EMAIL: "sales@dahka.test",
       BILLING_WHATSAPP_NUMBER: "213555123456",
       BILLING_ENFORCEMENT: "true",
+      ACCOUNTS_ENABLED: "true",
+      DATABASE_URL: "postgres://127.0.0.1:5432/e2e_never_contacted",
+      EMAILS_ENABLED: "true",
+      EMAIL_WEBHOOK_URL: "https://mail.e2e.test/hook",
+      EMAIL_FROM: "DAHKA <no-reply@e2e.test>",
     },
   },
   projects: [

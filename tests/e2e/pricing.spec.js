@@ -131,3 +131,56 @@ test.describe("manual license order", () => {
     expect(pricingView.props.checkout_available).toBe(false);
   });
 });
+
+test.describe("access recovery", () => {
+  test.use({ locale: "fr-FR" });
+
+  test("explains why a link cannot be used", async ({ page }) => {
+    await page.goto("/pricing?recovery=invalid");
+
+    await expect(
+      page.getByText("Ce lien n'est plus valable. Demandez-en un nouveau."),
+    ).toBeVisible();
+  });
+
+  test("asks for the purchase e-mail and confirms without naming the account", async ({
+    page,
+  }) => {
+    let sent = null;
+    await page.route("**/api/billing/recover", async (route) => {
+      sent = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ status: "accepted" }),
+      });
+    });
+
+    await page.goto("/pricing");
+    await page.getByRole("button", { name: "Recevoir un lien par e-mail" }).click();
+    await page.getByLabel("Adresse e-mail de l'achat").fill("buyer@example.test");
+    await page.getByRole("button", { name: "Envoyer le lien" }).click();
+
+    await expect(page.getByText(/un lien vient d'être envoyé/)).toBeVisible();
+    expect(sent?.email).toBe("buyer@example.test");
+  });
+
+  test("falls back to support when recovery is not configured", async ({ page }) => {
+    await page.route("**/api/billing/recover", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ code: "RECOVERY_NOT_CONFIGURED" }),
+      }),
+    );
+
+    await page.goto("/pricing");
+    await page.getByRole("button", { name: "Recevoir un lien par e-mail" }).click();
+    await page.getByLabel("Adresse e-mail de l'achat").fill("buyer@example.test");
+    await page.getByRole("button", { name: "Envoyer le lien" }).click();
+
+    await expect(
+      page.getByText(/La récupération automatique n'est pas disponible/),
+    ).toBeVisible();
+  });
+});

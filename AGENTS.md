@@ -93,6 +93,14 @@ revenue:model` prints unit economics from the real price book. Both are planning
   euro. The pure engine is `lib/revenue/flow.js`; the offline manual private key is
   operator context (`--private-key`), never sent to the server. See
   `docs/FLUX-FINANCIER-ENGINE.md`. It reports `provenRevenueCents: 0` by design.
+- `npm run revenue:path -- --target 1000000` turns an annual target into units
+  to sell per channel from the real price book and the services offers, then
+  prints the funnel, the delay and the real status of each technique (payment,
+  legal, WhatsApp, dunning, affiliate). Engine `lib/revenue/path.js`, doc
+  `docs/CHEMIN-REVENUS.md`. `--strict` exits 1 while no technique can take
+  money; a monetising technique is only `ready` when the six `LEGAL_*` are set,
+  because `billing:preflight` blocks a launch without them. It reports
+  `provenRevenueMinor: 0` and never converts a currency.
 - `npm run billing:rollout -- --provider polar|stripe` is the one-command online
   rollout: without a token it prints the exact setup command (no invention,
   `--strict` exits 1); with the token it runs `polar:setup --all --apply` (or
@@ -777,6 +785,11 @@ temporary project root; E2E tests intercept HTTP routes in the browser and run o
 Desktop Chrome and Pixel 5. A fresh sandbox needs `npx playwright install chromium`
 before `npx playwright test`; the suite starts its own `next start` on port 3100, so
 build first and kill a leftover `next-server` before re-running.
+
+`tests/integration/*.test.js` share one PostgreSQL database. Run them through
+`npm run test:rls` (one worker): parallel files deadlock on DDL and row locks, and
+that deadlock is a harness artifact, not a product defect. The CI coverage step
+serializes with `--test-concurrency=1` for the same reason.
 
 Open pull requests are triaged in `docs/PR-TRIAGE-2026-12-13.md`. Do not close or merge
 a PR without the owner's explicit decision.

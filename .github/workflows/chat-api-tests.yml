@@ -61,7 +61,11 @@ jobs:
       - name: Validate environment
         run: npm run check:env
       - name: Run tests with coverage
-        run: npm run test:coverage
+        # The integration files share a single PostgreSQL service: running them
+        # concurrently deadlocks on DDL and row locks (a cross-file harness
+        # artifact, not product behaviour). `test:rls` already uses one worker
+        # for the same reason.
+        run: npm run test:coverage -- --test-concurrency=1
       - name: Build Next.js application
         run: npm run build
       - name: Audit SEO, hreflang and content language of the built site

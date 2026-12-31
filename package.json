@@ -50,7 +50,8 @@
     "check": "npm test && npm run build",
     "eval:darija": "node scripts/eval-darija.mjs",
     "eval:replies": "node scripts/eval-replies.mjs",
-    "i18n:audit": "node scripts/seo-i18n-audit.mjs"
+    "i18n:audit": "node scripts/seo-i18n-audit.mjs",
+    "qstash:doctor": "node scripts/qstash-doctor.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

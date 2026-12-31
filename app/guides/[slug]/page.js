@@ -8,6 +8,7 @@ import {
 import { getGuideEnSlugForFr } from "../../../lib/guides/articles-en.js";
 import { getGuideEsSlugForFr } from "../../../lib/guides/articles-es.js";
 import { serializeJsonLd } from "../../../lib/marketing/structured-data.js";
+import { buildGuideArticleJsonLd } from "../../../lib/guides/structured-data.js";
 import { getSiteUrl } from "../../../lib/site.js";
 
 export const dynamic = "force-static";
@@ -56,16 +57,12 @@ export default async function GuideArticlePage({ params }) {
   const article = getGuideArticle(slug);
   if (!article) notFound();
   const siteUrl = getSiteUrl();
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Article",
-    headline: article.title,
-    description: article.metaDescription,
-    inLanguage: "fr-FR",
-    url: `${siteUrl}/guides/${article.slug}`,
-    author: { "@type": "Organization", name: "DAHKA IA", url: siteUrl },
-    publisher: { "@type": "Organization", name: "DAHKA IA", url: siteUrl },
-  };
+  const jsonLd = buildGuideArticleJsonLd({
+    article,
+    locale: "fr",
+    path: `/guides/${article.slug}`,
+    siteUrl,
+  });
   const otherGuides = GUIDE_ARTICLES.filter((entry) => entry.slug !== article.slug);
 
   return (

@@ -2,6 +2,7 @@ import "./globals.css";
 import { cookies, headers } from "next/headers";
 import AttributionCapture from "./attribution-capture.js";
 import PwaRegister from "./pwa-register";
+import WebVitalsReporter from "./web-vitals.js";
 import LocaleProvider from "./locale-provider.js";
 import { LOCALE_COOKIE, normalizeLocale, getLocaleDirection } from "../lib/i18n/locales.js";
 import { getMessages } from "../lib/i18n/messages.js";
@@ -13,6 +14,7 @@ import {
   skipToContentLabel,
 } from "../lib/i18n/chrome.js";
 import { getSiteUrl } from "../lib/site.js";
+import { getSiteVerification } from "../lib/seo/verification.js";
 
 async function resolveLocales() {
   const [cookieStore, headerStore] = await Promise.all([cookies(), headers()]);
@@ -34,6 +36,7 @@ export async function generateMetadata() {
     title: messages.meta.title,
     description: messages.meta.description,
     robots: { index: true, follow: true },
+    verification: getSiteVerification(),
     openGraph: {
       title: messages.meta.title,
       description: messages.meta.description,
@@ -73,6 +76,7 @@ export default async function RootLayout({ children }) {
         <LocaleProvider locale={uiLocale} messages={messages}>
           <AttributionCapture />
           <PwaRegister />
+          <WebVitalsReporter />
           {children}
         </LocaleProvider>
       </body>

@@ -93,6 +93,14 @@ revenue:model` prints unit economics from the real price book. Both are planning
   euro. The pure engine is `lib/revenue/flow.js`; the offline manual private key is
   operator context (`--private-key`), never sent to the server. See
   `docs/FLUX-FINANCIER-ENGINE.md`. It reports `provenRevenueCents: 0` by design.
+- `npm run revenue:path -- --target 1000000` turns an annual target into units
+  to sell per channel from the real price book and the services offers, then
+  prints the funnel, the delay and the real status of each technique (payment,
+  legal, WhatsApp, dunning, affiliate). Engine `lib/revenue/path.js`, doc
+  `docs/CHEMIN-REVENUS.md`. `--strict` exits 1 while no technique can take
+  money; a monetising technique is only `ready` when the six `LEGAL_*` are set,
+  because `billing:preflight` blocks a launch without them. It reports
+  `provenRevenueMinor: 0` and never converts a currency.
 - `npm run billing:rollout -- --provider polar|stripe` is the one-command online
   rollout: without a token it prints the exact setup command (no invention,
   `--strict` exits 1); with the token it runs `polar:setup --all --apply` (or

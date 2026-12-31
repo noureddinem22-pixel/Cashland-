@@ -39,6 +39,7 @@
     "seo:audit": "node scripts/seo-audit.mjs",
     "revenue:readiness": "node scripts/revenue-readiness.mjs",
     "revenue:flow": "node scripts/revenue-flow.mjs",
+    "revenue:path": "node scripts/revenue-path.mjs",
     "smoke": "node scripts/smoke.mjs",
     "verify:prod": "node scripts/verify-production.mjs",
     "agent": "node scripts/agent.mjs",

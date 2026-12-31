@@ -7,7 +7,10 @@ import {
   normalizeCurrency,
 } from "../lib/billing/pricing.js";
 import { encodeParams } from "../lib/billing/stripe.js";
-import { normalizeTaxBehavior } from "../lib/billing/stripe-price-check.js";
+import {
+  expectedStripeInterval,
+  normalizeTaxBehavior,
+} from "../lib/billing/stripe-price-check.js";
 
 const API = "https://api.stripe.com";
 const PRODUCT_NAME = "DAHKA Pro";
@@ -66,16 +69,16 @@ async function stripeRequest({ path, method = "GET", params, secretKey }) {
   return data;
 }
 
-async function findProduct(secretKey) {
-  const data = await stripeRequest({
+async function findProduct(request, secretKey) {
+  const data = await request({
     path: "/v1/products?active=true&limit=100",
     secretKey,
   });
   return (data.data || []).find((product) => product?.name === PRODUCT_NAME) || null;
 }
 
-async function listPrices({ secretKey, productId }) {
-  const data = await stripeRequest({
+async function listPrices({ request, secretKey, productId }) {
+  const data = await request({
     path: `/v1/prices?product=${encodeURIComponent(productId)}&active=true&type=recurring&limit=100`,
     secretKey,
   });
@@ -115,6 +118,103 @@ export function planPrices(currencies, defaultCurrency = DEFAULT_CURRENCY) {
   });
 }
 
+export async function runStripeSetup({
+  secretKey,
+  apply = false,
+  currencies,
+  defaultCurrency = DEFAULT_CURRENCY,
+  taxBehavior: rawTaxBehavior = "",
+  env = process.env,
+  request = stripeRequest,
+  log = console.log,
+} = {}) {
+  if (!secretKey) throw new Error("STRIPE_SECRET_KEY is required");
+  const taxBehavior = normalizeTaxBehavior(rawTaxBehavior);
+  const plan = planPrices(currencies, defaultCurrency);
+  const label = currencies.map((currency) => currency.toUpperCase()).join(", ");
+
+  log(
+    apply
+      ? `Stripe setup: apply (${label})`
+      : `Stripe setup: dry run (${label}, pass --apply to create)`,
+  );
+  if (taxBehavior) log(`Tax behavior: ${taxBehavior}`);
+
+  let product = await findProduct(request, secretKey);
+  if (!product) {
+    if (!apply) {
+      log(`Would create product "${PRODUCT_NAME}".`);
+      product = { id: "prod_DRY_RUN" };
+    } else {
+      product = await request({
+        path: "/v1/products",
+        method: "POST",
+        params: { name: PRODUCT_NAME, description: "DAHKA Pro subscription" },
+        secretKey,
+      });
+      log(`Created product ${product.id}.`);
+    }
+  } else {
+    log(`Using product ${product.id}.`);
+  }
+
+  const existing =
+    product.id === "prod_DRY_RUN"
+      ? []
+      : await listPrices({ request, secretKey, productId: product.id });
+  const output = {};
+  for (const entry of plan) {
+    for (const interval of INTERVALS) {
+      const envName = interval === "monthly" ? entry.monthlyEnv : entry.yearlyEnv;
+      const amount = entry[interval];
+      const cur = entry.currency.toUpperCase();
+      // Stripe's recurring.interval is month|year, never monthly|yearly. Sending
+      // the price-book label made Stripe reject the price and never matched an
+      // existing one, so a rerun tried to create a duplicate every time.
+      const stripeInterval = expectedStripeInterval(interval);
+      if (env?.[envName]?.trim()) {
+        output[envName] = env[envName].trim();
+        log(`${envName} is already set; keeping it.`);
+        continue;
+      }
+
+      const match = findMatchingPrice(existing, {
+        interval: stripeInterval,
+        currency: entry.currency,
+        amount,
+        taxBehavior,
+      });
+      if (match) {
+        output[envName] = match.id;
+        log(`Reusing ${cur} ${interval} price ${match.id}.`);
+        continue;
+      }
+
+      if (!apply) {
+        output[envName] = `price_DRY_RUN_${cur}_${interval.toUpperCase()}`;
+        log(`Would create ${cur} ${interval} price: ${amount}.`);
+        continue;
+      }
+
+      const price = await request({
+        path: "/v1/prices",
+        method: "POST",
+        params: buildPriceParams({
+          productId: product.id,
+          interval: stripeInterval,
+          currency: entry.currency,
+          amount,
+          taxBehavior,
+        }),
+        secretKey,
+      });
+      output[envName] = price.id;
+      log(`Created ${cur} ${interval} price ${price.id}.`);
+    }
+  }
+  return output;
+}
+
 async function main() {
   const args = new Set(process.argv.slice(2));
   const apply = args.has("--apply");
@@ -139,85 +239,14 @@ async function main() {
   const defaultCurrency =
     normalizeCurrency(process.env.BILLING_CURRENCY || DEFAULT_CURRENCY) ||
     DEFAULT_CURRENCY;
-  const taxBehavior = normalizeTaxBehavior(process.env.STRIPE_TAX_BEHAVIOR);
-  const plan = planPrices(currencies, defaultCurrency);
-  const label = currencies.map((currency) => currency.toUpperCase()).join(", ");
 
-  console.log(
-    apply
-      ? `Stripe setup: apply (${label})`
-      : `Stripe setup: dry run (${label}, pass --apply to create)`,
-  );
-  if (taxBehavior) console.log(`Tax behavior: ${taxBehavior}`);
-
-  let product = await findProduct(secretKey);
-  if (!product) {
-    if (!apply) {
-      console.log(`Would create product "${PRODUCT_NAME}".`);
-      product = { id: "prod_DRY_RUN" };
-    } else {
-      product = await stripeRequest({
-        path: "/v1/products",
-        method: "POST",
-        params: { name: PRODUCT_NAME, description: "DAHKA Pro subscription" },
-        secretKey,
-      });
-      console.log(`Created product ${product.id}.`);
-    }
-  } else {
-    console.log(`Using product ${product.id}.`);
-  }
-
-  const existing =
-    product.id === "prod_DRY_RUN"
-      ? []
-      : await listPrices({ secretKey, productId: product.id });
-  const output = {};
-  for (const entry of plan) {
-    for (const interval of INTERVALS) {
-      const envName = interval === "monthly" ? entry.monthlyEnv : entry.yearlyEnv;
-      const amount = entry[interval];
-      const cur = entry.currency.toUpperCase();
-      if (process.env[envName]?.trim()) {
-        output[envName] = process.env[envName].trim();
-        console.log(`${envName} is already set; keeping it.`);
-        continue;
-      }
-
-      const match = findMatchingPrice(existing, {
-        interval,
-        currency: entry.currency,
-        amount,
-        taxBehavior,
-      });
-      if (match) {
-        output[envName] = match.id;
-        console.log(`Reusing ${cur} ${interval} price ${match.id}.`);
-        continue;
-      }
-
-      if (!apply) {
-        output[envName] = `price_DRY_RUN_${cur}_${interval.toUpperCase()}`;
-        console.log(`Would create ${cur} ${interval} price: ${amount}.`);
-        continue;
-      }
-
-      const price = await stripeRequest({
-        path: "/v1/prices",
-        method: "POST",
-        params: buildPriceParams({
-          productId: product.id,
-          interval,
-          currency: entry.currency,
-          amount,
-          taxBehavior,
-        }),
-        secretKey,
-      });
-      output[envName] = price.id;
-      console.log(`Created ${cur} ${interval} price ${price.id}.`);
-    }
-  }
+  const output = await runStripeSetup({
+    secretKey,
+    apply,
+    currencies,
+    defaultCurrency,
+    taxBehavior: process.env.STRIPE_TAX_BEHAVIOR,
+  });
 
   console.log("");
   for (const [name, value] of Object.entries(output)) {

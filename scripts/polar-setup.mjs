@@ -121,6 +121,7 @@ export async function runPolarSetup({
   env = process.env,
   request = polarRequest,
   log = console.log,
+  failed = [],
 } = {}) {
   if (!token) throw new Error("POLAR_ACCESS_TOKEN is required");
   const entries = planPrices(currencies ?? resolveCurrencies({ env }), defaultCurrency);
@@ -163,20 +164,28 @@ export async function runPolarSetup({
         continue;
       }
 
-      const product = await request({
-        path: "/v1/products/",
-        method: "POST",
-        token,
-        apiBase,
-        body: buildProductPayload({
-          interval,
-          currency: entry.currency,
-          amount,
-        }),
-      });
-      existing.push(product);
-      output[envName] = product.id;
-      log(`Created ${currency} ${interval} product ${product.id}.`);
+      try {
+        const product = await request({
+          path: "/v1/products/",
+          method: "POST",
+          token,
+          apiBase,
+          body: buildProductPayload({
+            interval,
+            currency: entry.currency,
+            amount,
+          }),
+        });
+        existing.push(product);
+        output[envName] = product.id;
+        log(`Created ${currency} ${interval} product ${product.id}.`);
+      } catch (error) {
+        // One unsupported currency must not throw away the currencies that did
+        // get created: record it, keep going, and report it at the end.
+        const reason = error instanceof Error ? error.message : String(error);
+        failed.push({ envName, currency: entry.currency, interval, reason });
+        log(`Failed ${currency} ${interval}: ${reason}`);
+      }
     }
   }
 
@@ -212,6 +221,7 @@ async function main() {
   );
   console.log(`API base: ${process.env.POLAR_API_BASE || "https://api.polar.sh"}`);
 
+  const failed = [];
   const output = await runPolarSetup({
     token,
     apiBase: process.env.POLAR_API_BASE,
@@ -219,11 +229,23 @@ async function main() {
     currencies,
     defaultCurrency,
     env: process.env,
+    failed,
   });
 
   console.log("");
   for (const [name, value] of Object.entries(output)) {
     console.log(`${name}=${value}`);
+  }
+  if (failed.length) {
+    console.log("");
+    console.log(
+      `FAILED (${failed.length}) — these currencies were not created; fix the cause and retry just them:`,
+    );
+    for (const item of failed) {
+      console.log(
+        `  ${item.envName} (${item.currency.toUpperCase()} ${item.interval}): ${item.reason}`,
+      );
+    }
   }
   console.log("");
   console.log("Add these values in Vercel, then run:");

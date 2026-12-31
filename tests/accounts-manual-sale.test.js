@@ -108,6 +108,19 @@ test("recordManualSale rejects invalid input before touching the database", asyn
       }),
     /INVALID_CURRENCY/,
   );
+  // A three-letter code outside the price book used to pass: the ledger export
+  // would store it and currencyDivisor would silently assume 2 decimals.
+  await assert.rejects(
+    () =>
+      recordManualSale({
+        repository,
+        email: "a@b.co",
+        licenseId: "x",
+        amount: 100,
+        currency: "xyz",
+      }),
+    /INVALID_CURRENCY/,
+  );
   await assert.rejects(
     () => recordManualSale({ email: "a@b.co", licenseId: "x", amount: 100 }),
     TypeError,

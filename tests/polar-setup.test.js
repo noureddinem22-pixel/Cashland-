@@ -169,3 +169,31 @@ test("a missing token fails before any network call", async () => {
     /POLAR_ACCESS_TOKEN is required/,
   );
 });
+
+test("one failing currency keeps the products that did get created", async () => {
+  const failed = [];
+  const request = async ({ method, body }) => {
+    if (!method) return { items: [] };
+    const currency = body.prices[0].price_currency;
+    if (currency === "usd") throw new Error("Currency not supported: usd");
+    return { id: `prod_${currency}_${body.metadata.dahka_interval}`, ...body };
+  };
+  const output = await runPolarSetup({
+    token: "polar_oat_test",
+    currencies: ["eur", "usd"],
+    apply: true,
+    request,
+    env: {},
+    log: () => {},
+    failed,
+  });
+  assert.equal(output.POLAR_PRODUCT_PRO_MONTHLY, "prod_eur_monthly");
+  assert.equal(output.POLAR_PRODUCT_PRO_YEARLY, "prod_eur_yearly");
+  assert.equal(output.POLAR_PRODUCT_PRO_MONTHLY_USD, undefined);
+  assert.equal(failed.length, 2);
+  assert.deepEqual(
+    failed.map((item) => item.currency),
+    ["usd", "usd"],
+  );
+  assert.match(failed[0].reason, /Currency not supported/);
+});

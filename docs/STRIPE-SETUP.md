@@ -29,6 +29,8 @@ The script:
 
 - finds or creates the `DAHKA Pro` product;
 - creates monthly and yearly recurring prices from `lib/billing/pricing.js`;
+- maps the price-book label `monthly`/`yearly` to Stripe's `recurring.interval`
+  `month`/`year`, so a rerun matches the existing price instead of duplicating it;
 - reuses an existing active price with the same interval, currency and amount;
 - prints the exact environment variables to copy.
 

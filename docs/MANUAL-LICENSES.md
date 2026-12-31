@@ -171,7 +171,12 @@ DATABASE_URL='postgres://…' \
   --invoice --amount 9900 --currency eur --email client@example.com
 ```
 
-`--amount` est en centimes. La commande crée ou met à jour le client
+`--amount` est en centimes. `--currency` doit être une devise du livre de prix
+(`npm run pricing:coverage` en liste 34) : une devise inconnue est refusée avec
+`INVALID_CURRENCY` au lieu d'être archivée dans un grand livre qui ne saurait pas
+l'interpréter. Un montant qui ne correspond ni au mensuel ni à l'annuel du livre
+de prix affiche un avertissement (une remise reste possible), sans bloquer la
+vente. La commande crée ou met à jour le client
 (fournisseur `manual`, identifiant dérivé de l'e-mail, jamais l'e-mail en clair
 comme identifiant), puis insère la vente en `paid` dans `invoice_ledger`.
 

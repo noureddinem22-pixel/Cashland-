@@ -3,6 +3,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { formatMoney } from "../lib/billing/format.js";
+import {
+  getPrice,
+  listDisplayCurrencies,
+  normalizeCurrency,
+} from "../lib/billing/pricing.js";
 import { issueManualLicense } from "../lib/billing/manual-license.js";
 import {
   generateManualKeyPair,
@@ -88,6 +93,22 @@ if (values.invoice) {
       "--amount is required with --invoice (integer minor units, above 0: cents for EUR/USD, whole units for XOF, thousandths for KWD/TND).",
     );
     process.exit(1);
+  }
+  if (!normalizeCurrency(values.currency)) {
+    console.error(
+      `INVALID_CURRENCY: --currency ${values.currency} is not in the price book. Known codes: ${listDisplayCurrencies().join(", ")}.`,
+    );
+    process.exit(1);
+  }
+  const expectedMonthly = getPrice(values.plan, "monthly", values.currency);
+  const expectedYearly = getPrice(values.plan, "yearly", values.currency);
+  const expectedAmounts = [expectedMonthly, expectedYearly].filter(
+    (value) => value != null,
+  );
+  if (expectedAmounts.length && !expectedAmounts.includes(amount)) {
+    console.warn(
+      `Warning: --amount ${amount} is not a price-book amount for ${values.currency.toUpperCase()} (monthly ${expectedMonthly ?? "n/a"}, yearly ${expectedYearly ?? "n/a"}).`,
+    );
   }
 }
 

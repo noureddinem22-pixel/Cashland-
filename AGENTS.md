@@ -723,7 +723,19 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `.github/workflows/engine-watch.yml` sonde la production toutes les 30 min et
   ouvre ou ferme un ticket « Moteur IA indisponible en production » ; il ne
   remplace pas `verify:prod`, il rend la panne visible entre deux déploiements.
-- `GET /api/account/usage` est la seule vue client de la consommation ; elle
+- `GET /api/account/usage` est la seule vue client de la consommation- Upstash Redis REST (`UPSTASH_REDIS_REST_URL`/`_TOKEN`) porte cinq compteurs :
+  quota Pro (`lib/billing/usage-store.js`), idempotence des webhooks
+  (`event-store.js`, `SET NX EX`), anti-bruteforce identité
+  (`lib/identity/rate-limit.js`), anti-spam des leads (`lib/leads-rate-limit.js`)
+  et métrage de l'API payante (`lib/api-products/metering.js`). Sans Redis, ces
+  gardes sont « souples » et marquées `degraded`, jamais muettes.
+- `/api/cron/dunning` accepte **deux** appelants : `CRON_SECRET` bearer, ou une
+  livraison QStash vérifiée (`lib/qstash/signature.js` : HMAC temps constant,
+  `iss`/`sub`/`nbf`/`exp`, empreinte du corps brut). Une signature invalide ne
+  retombe jamais sur le bearer, et le chemin QStash n'existe que si
+  `QSTASH_CURRENT_SIGNING_KEY`/`QSTASH_NEXT_SIGNING_KEY` sont posées. Voir
+  `docs/QSTASH.md` ; `npm run qstash:doctor` ne dit que des booléens.
+  ; elle
   n'invente rien (pas de prix, pas de facture). La facturation du dépassement
   reste à construire : ne pas annoncer « facturé à l'appel » avant.
 

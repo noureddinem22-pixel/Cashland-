@@ -7,6 +7,10 @@ import { getEmailConfig } from "../../../../lib/email/config.js";
 import { renderEmail } from "../../../../lib/email/messages.js";
 import { sendEmail } from "../../../../lib/email/notifications.js";
 import { jsonError, jsonOk } from "../../../../lib/http.js";
+import {
+  getQstashConfig,
+  verifyQstashSignature,
+} from "../../../../lib/qstash/signature.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,16 +40,28 @@ export function createDunningHandler({
       return response;
     };
 
-    const secret = (env.CRON_SECRET || "").trim();
-    if (secret.length < 16) {
-      return deny(
-        "CRON_SECRET n'est pas configuré (16 caractères minimum).",
-        503,
-        "CRON_NOT_CONFIGURED",
-      );
-    }
-    if (!bearerMatches(request, secret)) {
-      return deny("Authentification cron invalide.", 401, "UNAUTHORIZED");
+    // Two accepted callers: a scheduler holding CRON_SECRET, or QStash proving
+    // itself with a signed JWT. The QStash path only exists when its signing keys
+    // are configured, and a bad signature never falls back to the bearer path.
+    const signature = request.headers.get("upstash-signature");
+    if (getQstashConfig(env).configured && signature) {
+      const body = await request.text().catch(() => "");
+      const verdict = verifyQstashSignature({ signature, body, url: request.url, env });
+      if (!verdict.ok) {
+        return deny("Signature QStash invalide.", 401, verdict.code);
+      }
+    } else {
+      const secret = (env.CRON_SECRET || "").trim();
+      if (secret.length < 16) {
+        return deny(
+          "CRON_SECRET n'est pas configuré (16 caractères minimum).",
+          503,
+          "CRON_NOT_CONFIGURED",
+        );
+      }
+      if (!bearerMatches(request, secret)) {
+        return deny("Authentification cron invalide.", 401, "UNAUTHORIZED");
+      }
     }
     if (!isAccountsEnabled(env)) {
       return deny(

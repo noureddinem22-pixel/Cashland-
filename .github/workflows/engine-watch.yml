@@ -26,6 +26,7 @@ jobs:
     env:
       BASE_URL: https://dahka-chatbot-repaired.vercel.app
       GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
       TITLE: Moteur IA indisponible en production
     steps:
       - name: Real chat round-trip
@@ -61,22 +62,22 @@ jobs:
             "Le chat de production ne répond pas." \
             "$BASE_URL" "$STATUS" "${CODE:-aucun}" \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RUN_URL")
-          existing=$(gh issue list --state open --search "in:title \"$TITLE\"" \
+          existing=$(gh issue list -R "$REPO" --state open --search "in:title \"$TITLE\"" \
             --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
           if [ -n "$existing" ]; then
-            gh issue comment "$existing" --body "$body"
+            gh issue comment "$existing" -R "$REPO" --body "$body"
             echo "Incident #$existing already open; measurement appended."
           else
-            gh issue create --title "$TITLE" --body "$body"
+            gh issue create -R "$REPO" --title "$TITLE" --body "$body"
           fi
 
       - name: Close the incident once the engine answers
         if: steps.chat.outputs.ok == 'true'
         run: |
-          existing=$(gh issue list --state open --search "in:title \"$TITLE\"" \
+          existing=$(gh issue list -R "$REPO" --state open --search "in:title \"$TITLE\"" \
             --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
           if [ -n "$existing" ]; then
-            gh issue close "$existing" \
+            gh issue close "$existing" -R "$REPO" \
               --comment "Le moteur répond de nouveau (HTTP 200, réponse non vide) le $(date -u +%Y-%m-%dT%H:%M:%SZ). Fermeture automatique par engine-watch."
             echo "Incident #$existing closed."
           else

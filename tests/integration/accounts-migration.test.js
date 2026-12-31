@@ -44,6 +44,10 @@ test(
         "utf8",
       ),
       readFile(new URL("../../db/migrations/0007_dunning.sql", import.meta.url), "utf8"),
+      readFile(
+        new URL("../../db/migrations/0008_access_recovery.sql", import.meta.url),
+        "utf8",
+      ),
     ]);
 
     // Everything runs in a rolled-back transaction, so the target database is
@@ -72,6 +76,7 @@ test(
         "invoice_counters",
         "invoice_ledger",
         "license_keys",
+        "recovery_tokens",
         "refunds",
         "subscriptions",
         "webhook_events",

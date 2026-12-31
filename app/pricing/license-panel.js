@@ -26,6 +26,10 @@ export default function LicensePanel({
   const [invoices, setInvoices] = useState(null);
   const [invoicesBusy, setInvoicesBusy] = useState(false);
   const [invoicesMessage, setInvoicesMessage] = useState("");
+  const [recoverOpen, setRecoverOpen] = useState(false);
+  const [recoverEmail, setRecoverEmail] = useState("");
+  const [recoverBusy, setRecoverBusy] = useState(false);
+  const [recoverMessage, setRecoverMessage] = useState("");
 
   useEffect(() => {
     if (!enabled) return;
@@ -42,6 +46,46 @@ export default function LicensePanel({
       active = false;
     };
   }, [enabled]);
+
+  const recoveryOutcomes = {
+    ok: copy.recoverOk,
+    invalid: copy.recoverInvalid,
+    manual: copy.recoverManual,
+    expired: copy.recoverExpired,
+    unavailable: copy.recoverUnavailable,
+  };
+  const recoveryOutcomeMessage =
+    recoveryOutcomes[
+      typeof window === "undefined"
+        ? ""
+        : new URLSearchParams(window.location.search).get("recovery") || ""
+    ] || "";
+
+  useEffect(() => {
+    if (recoveryOutcomeMessage) setMessage(recoveryOutcomeMessage);
+  }, [recoveryOutcomeMessage]);
+
+  async function requestRecovery(event) {
+    event.preventDefault();
+    const email = recoverEmail.trim();
+    if (!email || recoverBusy) return;
+    setRecoverBusy(true);
+    setRecoverMessage("");
+    try {
+      const response = await fetch("/api/billing/recover", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email, locale }),
+      });
+      if (response.ok) setRecoverMessage(copy.recoverSent);
+      else if (response.status === 400) setRecoverMessage(copy.recoverInvalidEmail);
+      else setRecoverMessage(copy.recoverUnavailable);
+    } catch {
+      setRecoverMessage(copy.recoverUnavailable);
+    } finally {
+      setRecoverBusy(false);
+    }
+  }
 
   if (!enabled) return null;
 
@@ -278,6 +322,39 @@ export default function LicensePanel({
             {busy ? copy.activating : copy.activate}
           </button>
         </form>
+      ) : null}
+      {state === "free" ? (
+        <div className="license-recovery">
+          <p className="muted">{copy.recoverPrompt}</p>
+          {recoverOpen ? (
+            <form onSubmit={requestRecovery}>
+              <input
+                type="email"
+                value={recoverEmail}
+                onChange={(event) => setRecoverEmail(event.target.value)}
+                placeholder={copy.recoverEmailLabel}
+                aria-label={copy.recoverEmailLabel}
+                autoComplete="email"
+              />
+              <button type="submit" disabled={recoverBusy || !recoverEmail.trim()}>
+                {recoverBusy ? copy.recoverSending : copy.recoverSubmit}
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => setRecoverOpen(true)}
+            >
+              {copy.recoverButton}
+            </button>
+          )}
+          {recoverMessage ? (
+            <p className="notice" role="status">
+              {recoverMessage}
+            </p>
+          ) : null}
+        </div>
       ) : null}
       {message ? (
         <p className="notice" role="status">

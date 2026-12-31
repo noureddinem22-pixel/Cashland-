@@ -616,8 +616,16 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - No RLS policies are defined on purpose: only the server role (schema owner) reads
   these tables. Never expose them through the Supabase anon key.
 - Webhook events project into `customers` / `subscriptions` / `license_keys` through
-  `lib/accounts/projection.js`. Access recovery by e-mail is still not implemented;
-  do not claim it exists.
+  `lib/accounts/projection.js`.
+- Access recovery is self-service for provider subscriptions: `POST
+  /api/billing/recover` always answers the same way (no account enumeration) and
+  mails a single-use link; `GET /api/billing/recover/verify` consumes it, re-checks
+  the provider and restores the entitlement cookie. Only the SHA-256 hash of the
+  token is stored (`db/migrations/0008_access_recovery.sql`), links expire after 30
+  minutes, and a new request invalidates the previous unused link. Manually issued
+  licences are signed offline and cannot be re-sent by the server, so those buyers
+  are routed to the support path with their order reference — do not promise
+  automatic recovery for manual keys.
 - `db/migrations/0003_invoice_ledger.sql` adds an append-only invoice ledger.
   `repository.recordInvoice()` allocates `DAHKA-<year>-<seq>` and inserts in one
   transaction, so a rollback releases the number and the yearly sequence has no

@@ -747,6 +747,20 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - International rollout, tax and MoR decisions are documented in
   `docs/MONETIZATION_INTERNATIONAL.md`; keep that file aligned with code changes.
 
+## Accessibility
+
+- `tests/e2e/a11y.spec.js` runs axe-core (WCAG 2.0/2.1/2.2 A+AA) on `/`,
+  `/pricing`, `/outils`, `/tva`, `/apps` and `/services`, desktop and mobile, and
+  fails only on `critical`/`serious` impacts. It is part of `npm run test:e2e`,
+  so the CI `e2e` job is the accessibility gate.
+- `localeButtonLabel` in `lib/i18n/locales.js` keeps a control's visible text
+  inside its accessible name (WCAG 2.5.3). Both language switchers use it: the
+  global shell and the pricing one. Never give a switcher button an `aria-label`
+  that omits the badge it displays.
+- Do not silence axe with `disableRules` or by ignoring `moderate` findings;
+  fix the markup instead. `docs/ACCESSIBILITE.md` lists what only a human
+  screen-reader test can prove.
+
 ## Testing
 
 Tests mock `globalThis.fetch` and restore it in `afterEach`. Test real route code paths;

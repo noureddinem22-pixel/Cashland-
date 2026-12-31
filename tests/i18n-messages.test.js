@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   LOCALE_COOKIE,
   SUPPORTED_LOCALES,
+  localeButtonLabel,
   localeCookie,
   normalizeLocale,
   getLocaleDirection,
@@ -34,6 +35,20 @@ test("locale tags are normalized to a supported base language", () => {
   assert.equal(normalizeLocale("fr_FR"), "fr");
   assert.equal(normalizeLocale("de-DE"), "fr");
   assert.equal(normalizeLocale("  en-GB  "), "en");
+});
+
+test("the locale badge keeps its visible text in the accessible name", () => {
+  // WCAG 2.5.3: voice control must be able to say what the user sees.
+  assert.equal(localeButtonLabel("FR", "Français"), "FR — Français");
+  assert.equal(localeButtonLabel("EN", "English"), "EN — English");
+  assert.equal(localeButtonLabel("العربية", "العربية"), "العربية");
+  assert.equal(
+    localeButtonLabel("دارجة DZ", "الدارجة الجزائرية"),
+    "دارجة DZ — الدارجة الجزائرية",
+  );
+  assert.equal(localeButtonLabel("FR", ""), "FR");
+  assert.equal(localeButtonLabel("", "Français"), "Français");
+  assert.equal(localeButtonLabel(undefined, undefined), "");
 });
 
 test("locale cookie is scoped, persistent and optionally secure", () => {

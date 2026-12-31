@@ -699,6 +699,11 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - `/pricing` publie les quotas d'API lus depuis `apiAccessForPlan()` : la page ne
   peut pas annoncer un nombre que la garde n'applique pas. Une offre sans API
   n'affiche aucun quota.
+- `/nexus-control-tower` rend `buildFinancialFlow()` en direct : devises
+  encaissables, canal par application, blocages avec leur propriétaire, revenus
+  prouvés calculés (0 aujourd'hui). La tour ne recopie jamais un montant et
+  n'invente pas de texte : chaque code de blocage a sa copie fr/en/ar dans
+  `lib/control-tower/snapshot.js`, avec repli sur `blocker.nextAction`.
 - `GET /api/account/usage` est la seule vue client de la consommation ; elle
   n'invente rien (pas de prix, pas de facture). La facturation du dépassement
   reste à construire : ne pas annoncer « facturé à l'appel » avant.

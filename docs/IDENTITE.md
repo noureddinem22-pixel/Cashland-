@@ -64,6 +64,31 @@ INVALID_CREDENTIALS`.
   il est configuré, sinon mémoire locale. Si Redis tombe, on retombe sur la
   mémoire : refuser tout le monde parce que Redis est absent serait pire.
 
+## Faux positif CodeQL assumé (`js/insufficient-password-hash`)
+
+CodeQL signale `hashToken` (`lib/identity/tokens.js`) : un SHA-256 appliqué à une
+valeur issue de `createApiKey`. La règle part du principe qu'on hache un mot de
+passe humain, donc devinable, et qu'il faut une fonction lente (scrypt, argon2).
+
+Ici ce n'est pas le cas :
+
+- la clé est produite par `randomBytes(32)`, soit 256 bits d'entropie : il n'y a
+  rien à deviner par force brute, même hors ligne ;
+- la recherche d'une clé se fait par préfixe indexé, donc un SHA-256 suffit ;
+- un hachage lent serait un défaut, pas une protection : il coûterait ~50 ms de
+  CPU **par appel d'API** et offrirait un levier de déni de service à un appelant
+  non authentifié qui devine un préfixe.
+
+Les vrais mots de passe, eux, passent bien par `scrypt` (`lib/identity/password.js`)
+et la comparaison des digests est en temps constant. C'est exactement la
+distinction que la règle ne fait pas.
+
+Décision : alerte à écarter dans l'interface GitHub (Security → Code scanning →
+cet identifiant → Dismiss → « Won't fix ») avec le motif ci-dessus. Le jeton
+automatisé du dépôt n'a pas la permission `security_events`, donc cet écarte ne
+peut pas être fait par l'agent. Tant que l'alerte reste ouverte, le contrôle
+`CodeQL` de la PR est rouge alors que le code est correct.
+
 ## Ce qui reste ouvert
 
 - **Aucune page `/compte`.** La couche est une API testée ; le formulaire et le

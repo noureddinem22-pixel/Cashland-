@@ -632,7 +632,7 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - Webhook events project into `customers` / `subscriptions` / `license_keys` through
   `lib/accounts/projection.js`.
 - Access recovery is self-service for provider subscriptions: `POST
-  /api/billing/recover` always answers the same way (no account enumeration) and
+/api/billing/recover` always answers the same way (no account enumeration) and
   mails a single-use link; `GET /api/billing/recover/verify` consumes it, re-checks
   the provider and restores the entitlement cookie. Only the SHA-256 hash of the
   token is stored (`db/migrations/0008_access_recovery.sql`), links expire after 30
@@ -663,6 +663,90 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - `npm run license:issue -- --invoice --amount <cents> --email <buyer>` records
   a manual sale as provider `manual` in the same ledger. The customer id is a
   hash of the e-mail. Without `--invoice` the CLI only prints the key.
+
+## API facturée (DAHKA Apps)
+
+- `lib/api-products/*` est l'API payante : registre (`registry.js`), comptage
+  mensuel (`metering.js`), garde HTTP (`gate.js`), vue de consommation
+  (`usage-handler.js`). Doc : `docs/API-PRODUIT.md`.
+- Un produit = un endpoint. Aujourd'hui un seul : `apps` -> `POST /api/apps`.
+  Ajouter un produit = une entrée dans `API_PRODUCTS` (quotas par offre inclus),
+  pas un `if` dans une route.
+- Les quotas d'API vivent dans `lib/api-products/registry.js` et **jamais** dans
+  `lib/billing/plans.js` : ce dernier pilote les prix chargés par le fournisseur.
+  `plans.features.api` reste `false` tant qu'aucun prix d'API n'est publié.
+- Sans clé, `POST /api/apps` garde son chemin anonyme (même origine, 64 Ko,
+  `no-store`). Une clé n'ouvre donc rien de plus qu'un visiteur : elle ajoute un
+  quota, un comptage et une révocation. Ne pas transformer l'API en accès premium
+  sans le dire dans `docs/API-PRODUIT.md`.
+- Un appel n'est décompté qu'une fois la requête exécutable : `app` inconnu, JSON
+  invalide et origine refusée ne coûtent rien. Ne pas déplacer le comptage avant
+  la validation.
+- Codes stables : `API_KEY_INVALID` 401, `API_NOT_INCLUDED` 403,
+  `QUOTA_EXCEEDED` 429 (+ `Retry-After`), `ACCOUNTS_UNAVAILABLE` /
+  `ACCOUNT_STORE_ERROR` 503, `UNKNOWN_API_PRODUCT` 404. Une panne de la base ne
+  doit jamais ressembler à une clé invalide ni laisser fuir une stack.
+- Le compteur est Redis (`dahka:api:<clé>:<AAAA-MM>`, `INCR` + `EXPIRE NX`). Sans
+  Upstash il **dégrade ouvert** avec `X-RateLimit-Degraded: true` et l'interface
+  `/compte` l'affiche. Ne pas remplacer ce repli par un refus global, et ne pas le
+  rendre silencieux.
+- Le quota suit ce que le client paie : `linkPlanToAccount`
+  (`lib/identity/plan-link.js`) recopie le plan vérifié sur
+  `dahka_identity.accounts.plan` depuis `POST /api/billing/activate`. Trois
+  règles : jamais de rétrogradation (`syncPlanFromEntitlement` compare les rangs
+  de `PLAN_IDS`), jamais bloquant (une base en panne ne doit pas faire échouer
+  une activation), jamais silencieux (échec journalisé). Sans session, aucun lien.
+- `/pricing` publie les quotas d'API lus depuis `apiAccessForPlan()` : la page ne
+  peut pas annoncer un nombre que la garde n'applique pas. Une offre sans API
+  n'affiche aucun quota.
+- `/nexus-control-tower` rend `buildFinancialFlow()` en direct : devises
+  encaissables, canal par application, blocages avec leur propriétaire, revenus
+  prouvés calculés (0 aujourd'hui). La tour ne recopie jamais un montant et
+  n'invente pas de texte : chaque code de blocage a sa copie fr/en/ar dans
+  `lib/control-tower/snapshot.js`, avec repli sur `blocker.nextAction`.
+- `GET /api/account/usage` est la seule vue client de la consommation ; elle
+  n'invente rien (pas de prix, pas de facture). La facturation du dépassement
+  reste à construire : ne pas annoncer « facturé à l'appel » avant.
+
+- `GET /api/health` publie un bloc `subsystems` : `identity.storeConfigured`,
+  `identity.apiKeys`, `apiProducts.enabled` et `apiProducts.metering`
+  (`configured` / `degraded`). Ce sont des faits lus dans l'environnement, pas des
+  intentions : un déploiement sans `DATABASE_URL` annonce l'API fermée et le
+  compteur dégradé, ce qui évite de croire un produit vendable alors qu'il est
+  fermé.
+
+## Identité (comptes nommés)
+
+- `lib/identity/*` est la couche d'identité de DAHKA OS : compte, utilisateur,
+  membre, session, clé d'API, invitation. Schéma `dahka_identity` dans
+  `db/migrations/0009_identity_accounts.sql` (additif, idempotent, RLS activée,
+  aucune policy : seul le rôle serveur lit). Doc : `docs/IDENTITE.md`.
+- Sans `DATABASE_URL`, chaque route `/api/account/*` répond `503
+ACCOUNTS_UNAVAILABLE`. Ne jamais ajouter de repli mémoire côté serveur : un
+  compte qui n'existe pas ne doit pas sembler exister.
+- Le schéma ne stocke que des empreintes : `password_hash` (scrypt), `token_hash`,
+  `key_hash` (SHA-256). Aucune colonne ne peut contenir un jeton en clair, et
+  `tests/identity-migration.test.js` échoue si on en ajoute une.
+- `lib/identity/handlers.js` porte toutes les décisions HTTP (même origine, corps
+  de 8 Ko maximum, `no-store`, codes stables, `Set-Cookie`). Les routes
+  `app/api/account/**` restent des wrappers d'une ligne. Tester via
+  `tests/identity-handlers.test.js` (pool factice) et
+  `tests/integration/identity-migration.test.js` (PostgreSQL réel).
+- Un e-mail inconnu et un mot de passe faux renvoient la même réponse : ne jamais
+  introduire de message distinct, c'est une énumération de comptes.
+- Une invitation en attente consomme son siège jusqu'à expiration
+  (`countPendingInvitations`). `canAddSeat` dans `lib/identity/policy.js` lit
+  `lib/billing/plans.js` : les sièges ne viennent jamais de la requête.
+- `/compte` est privé : `robots: { index: false, follow: false }`, absent du
+  sitemap, et `app/robots.js` garde `disallow: ["/api/"]` — ne pas élargir cette
+  liste, trois tests l'encodent. La page est un îlot client (`app/account-console.js`)
+  qui n'appelle que `/api/account/*` et ne stocke rien côté navigateur.
+- Limitation de débit : `AUTH_RATE_LIMIT_MAX` (10) /
+  `AUTH_RATE_LIMIT_WINDOW_SECONDS` (300), Upstash si configuré, repli mémoire
+  sinon. Redis en panne ne doit jamais bloquer tout le monde.
+- Pas encore fait, à ne pas annoncer : MFA, réinitialisation de mot de passe,
+  e-mail d'invitation (la route renvoie `inviteUrl`), rapprochement avec la
+  facturation (`accounts.plan` vaut `free` à l'inscription).
 
 ## Legal pages
 

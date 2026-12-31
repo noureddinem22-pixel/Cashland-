@@ -4,6 +4,7 @@ import { getBillingConfig, resolveManualOrderUrl } from "../../lib/billing/confi
 import { proPriceView } from "../../lib/billing/display.js";
 import { formatMoney } from "../../lib/billing/format.js";
 import { getPlan } from "../../lib/billing/plans.js";
+import { apiAccessForPlan } from "../../lib/api-products/registry.js";
 import { hasManualOrderChannel } from "../../lib/billing/readiness.js";
 import {
   annualSavingPercent,
@@ -185,6 +186,24 @@ export default async function PricingPage({ searchParams }) {
     config.trialDays > 0
       ? formatTemplate(messages.trialNote, { count: config.trialDays })
       : "";
+  // The API quotas come from the product registry: the page cannot claim a
+  // number the gate does not enforce.
+  const apiRows = ["pro", "business", "enterprise"].map((planId) => {
+    const plan = getPlan(planId);
+    const access = apiAccessForPlan(planId);
+    return {
+      id: planId,
+      name: plan?.name ?? planId,
+      quota:
+        access.monthlyQuota === null
+          ? messages.api.unlimited
+          : formatTemplate(messages.api.included, {
+              count: access.monthlyQuota.toLocaleString(
+                contentLocale === "dz" ? "ar-DZ" : contentLocale,
+              ),
+            }),
+    };
+  });
   const faqItems = messages.faq.items.map((item) => ({
     ...item,
     answer: formatTemplate(item.answer, {
@@ -464,6 +483,26 @@ export default async function PricingPage({ searchParams }) {
             <p className="notice">{messages.comingSoon}</p>
           )}
         </article>
+      </section>
+
+      <section className="api-product" aria-labelledby="pricing-api">
+        <h2 id="pricing-api">{messages.api.title}</h2>
+        <p className="notice">{messages.api.intro}</p>
+        <ul className="api-quotas">
+          {apiRows.map((row) => (
+            <li key={row.id}>
+              <strong>{row.name}</strong>
+              <span>{row.quota}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="hint">{messages.api.keys}</p>
+        <p className="hint">{messages.api.metering}</p>
+        <p>
+          <Link className="cta" href="/compte">
+            {messages.api.cta}
+          </Link>
+        </p>
       </section>
 
       <section className="faq" aria-labelledby="pricing-faq">

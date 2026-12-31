@@ -66,3 +66,49 @@ test("reports unreachable when the worker cannot be reached", async () => {
   assert.equal(data.ready, false);
   assert.equal(data.engine, "unreachable");
 });
+
+test("the new subsystems are reported, not assumed", async () => {
+  const saved = { ...process.env };
+  process.env.DATABASE_URL = "postgres://placeholder/db";
+  process.env.UPSTASH_REDIS_REST_URL = "https://cache.example.upstash.io";
+  process.env.UPSTASH_REDIS_REST_TOKEN = "t";
+  globalThis.fetch = async () =>
+    Response.json({
+      status: "ok",
+      aiBinding: "configured",
+      chatLimiter: "configured",
+      inference: "ok",
+    });
+  try {
+    const data = await (await GET()).json();
+    assert.deepEqual(data.subsystems, {
+      identity: { storeConfigured: true, apiKeys: true },
+      apiProducts: { enabled: true, metering: "configured" },
+    });
+  } finally {
+    for (const key of Object.keys(process.env)) {
+      if (!(key in saved)) delete process.env[key];
+    }
+    Object.assign(process.env, saved);
+  }
+});
+
+test("without a store the API reports itself disabled and the meter degraded", async () => {
+  const saved = { ...process.env };
+  delete process.env.DATABASE_URL;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  globalThis.fetch = async () => {
+    throw new Error("worker injoignable");
+  };
+  try {
+    const data = await (await GET()).json();
+    assert.equal(data.status, "unavailable");
+    assert.deepEqual(data.subsystems, {
+      identity: { storeConfigured: false, apiKeys: false },
+      apiProducts: { enabled: false, metering: "degraded" },
+    });
+  } finally {
+    Object.assign(process.env, saved);
+  }
+});

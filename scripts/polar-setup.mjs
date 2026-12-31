@@ -80,6 +80,27 @@ export function buildProductPayload({ interval, currency, amount }) {
   };
 }
 
+// Offline plan: every product the rollout would create, with the amount in the
+// currency's own minor unit, so the owner can review 68 price points before
+// holding a Polar token (XOF has no subunit, KWD has three).
+export function planPolarProducts(currencies, defaultCurrency = DEFAULT_CURRENCY) {
+  const entries = planPrices(currencies, defaultCurrency);
+  const plan = [];
+  for (const entry of entries) {
+    for (const interval of INTERVALS) {
+      const amount = entry[interval];
+      plan.push({
+        envName: interval === "monthly" ? entry.monthlyEnv : entry.yearlyEnv,
+        interval,
+        currency: entry.currency,
+        amount,
+        payload: buildProductPayload({ interval, currency: entry.currency, amount }),
+      });
+    }
+  }
+  return plan;
+}
+
 function metadataMatches(product, { interval, currency }) {
   const metadata = product?.metadata;
   return (
@@ -195,8 +216,10 @@ export async function runPolarSetup({
 async function main() {
   const args = new Set(process.argv.slice(2));
   const apply = args.has("--apply");
+  const planOnly =
+    args.has("--plan") || (!apply && !process.env.POLAR_ACCESS_TOKEN?.trim());
   const token = process.env.POLAR_ACCESS_TOKEN?.trim() || "";
-  if (!token) throw new Error("POLAR_ACCESS_TOKEN is required");
+  if (apply && !token) throw new Error("POLAR_ACCESS_TOKEN is required");
 
   const rawCurrencies = [...args]
     .find((item) => item.startsWith("--currencies="))
@@ -213,6 +236,20 @@ async function main() {
     normalizeCurrency(process.env.BILLING_CURRENCY || DEFAULT_CURRENCY) ||
     DEFAULT_CURRENCY;
   const label = currencies.map((currency) => currency.toUpperCase()).join(", ");
+
+  if (planOnly) {
+    console.log(`Polar setup: offline plan (${label}, no token used)`);
+    for (const item of planPolarProducts(currencies, defaultCurrency)) {
+      console.log(
+        `${item.envName} amount=${item.amount} currency=${item.currency.toUpperCase()} interval=${item.interval}`,
+      );
+    }
+    console.log("");
+    console.log(
+      "Add POLAR_ACCESS_TOKEN then rerun with --apply to create these products.",
+    );
+    return;
+  }
 
   console.log(
     apply

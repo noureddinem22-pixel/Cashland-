@@ -110,6 +110,7 @@ Note: Stripe cannot onboard an Algerian merchant entity. Use Polar for Algerian 
 BILLING_PROVIDER=polar
 POLAR_ACCESS_TOKEN=polar_oat_...
 POLAR_API_BASE=https://sandbox-api.polar.sh   # sandbox first
+npm run polar:setup -- --all --plan                      # 68 price points, no token
 npm run polar:setup -- --currencies=eur,usd,dzd          # dry run
 npm run polar:setup -- --currencies=eur,usd,dzd --apply  # create products
 # copy the printed POLAR_PRODUCT_PRO_MONTHLY / _YEARLY and _<CUR> values
@@ -120,6 +121,11 @@ npm run billing:preflight -- --check-provider
 
 `polar:setup --all` covers the full 34-currency book. It reuses existing products by
 `dahka_*` metadata and never prints the access token.
+
+`polar:setup --all --plan` prints the 68 products (34 currencies x 2 intervals) with each
+amount in the currency's own minor unit (XOF 6500, KWD 3500), before any Polar account
+exists. Without `--apply` and without a token, the command now falls back to that offline
+plan instead of failing on the missing token.
 
 ### Option C — Manual licenses
 

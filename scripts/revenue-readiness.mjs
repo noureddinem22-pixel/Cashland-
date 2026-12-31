@@ -1,11 +1,9 @@
 #!/usr/bin/env node
 // Revenue control tower: audits the whole monetization stack and prints the
 // fastest path to the first euro. Read-only.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { getBillingConfig } from "../lib/billing/config.js";
-import { diagnoseManualKeyPair } from "../lib/billing/license-doctor.js";
+import { readManualKeyState } from "../lib/billing/manual-key-state.js";
 import { revenueReadiness } from "../lib/revenue/readiness.js";
 import { applyVercelEnv } from "../lib/deploy-env.js";
 
@@ -21,33 +19,11 @@ const currencies = String(values.currencies)
   .map((c) => c.trim())
   .filter(Boolean);
 
-function readManualKeyState(config) {
-  if (!config.manualPublicKey) return null;
-  const path = resolve(
-    values["private-key"] ||
-      process.env.MANUAL_LICENSE_PRIVATE_KEY_FILE ||
-      ".secrets/manual-license-private.key",
-  );
-  let privateKey = "";
-  try {
-    privateKey = readFileSync(path, "utf8").trim();
-  } catch {
-    privateKey = "";
-  }
-  const diagnosis = diagnoseManualKeyPair({
-    privateKey,
-    publicKey: config.manualPublicKey,
-  });
-  return {
-    path,
-    present: Boolean(privateKey),
-    matches: diagnosis.ok,
-    code: diagnosis.code,
-  };
-}
-
 const deployEnv = applyVercelEnv();
-const keyState = readManualKeyState(getBillingConfig(process.env));
+const keyState = readManualKeyState({
+  config: getBillingConfig(process.env),
+  privateKeyPath: values["private-key"],
+});
 const r = revenueReadiness({ env: process.env, currencies, keyState });
 const yes = (v) => (v ? "YES" : "NO");
 

@@ -71,6 +71,11 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   sequences the 34-currency rollout; `docs/BILLING-LAUNCH-CHECKLIST.md` lists the
   owner actions behind each `billing:preflight` blocker. `docs/REVENUE-FIRST-EURO-48H.md`
   is the ordered execution runbook from legal identity to the first paid licence.
+- `readManualKeyState()` in `lib/billing/manual-key-state.js` is the single check of
+  whether a manual key can be issued right now; `revenue:readiness` and
+  `pricing:coverage` both use it, so the coverage table says "clé inutilisable"
+  and prints the `MISSING_PRIVATE_KEY` blocker instead of claiming the manual
+  path is ready while no key can be signed.
 - `npm run pricing:coverage` reports which currencies have a provider price ID and
   can be charged locally, and which can be sold with a manual key (any price-book
   currency, since a manual key is not tied to a provider price); `npm run

@@ -58,6 +58,7 @@
     "postcss": "^8.5.35"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^9.39.5",
     "@next/eslint-plugin-next": "16.5.3",
     "@playwright/test": "^1.66.0",

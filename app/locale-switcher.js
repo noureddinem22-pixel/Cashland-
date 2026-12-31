@@ -1,7 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { SUPPORTED_LOCALES, localeCookie } from "../lib/i18n/locales.js";
+import {
+  SUPPORTED_LOCALES,
+  localeButtonLabel,
+  localeCookie,
+} from "../lib/i18n/locales.js";
 import { useI18n } from "./locale-provider.js";
 
 const LABELS = { fr: "FR", en: "EN", ar: "العربية", dz: "دارجة DZ" };
@@ -25,7 +29,7 @@ export default function LocaleSwitcher() {
           type="button"
           className={code === locale ? "active" : undefined}
           aria-pressed={code === locale}
-          aria-label={messages.locale[code]}
+          aria-label={localeButtonLabel(LABELS[code], messages.locale[code])}
           title={messages.locale[code]}
           onClick={() => choose(code)}
         >

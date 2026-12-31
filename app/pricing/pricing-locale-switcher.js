@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { localeCookie } from "../../lib/i18n/locales.js";
+import { localeButtonLabel, localeCookie } from "../../lib/i18n/locales.js";
 
 const OPTIONS = [
   { code: "fr", label: "FR", name: "Français" },
@@ -30,7 +30,7 @@ export default function PricingLocaleSwitcher({ locale, label }) {
           type="button"
           className={option.code === active ? "active" : undefined}
           aria-pressed={option.code === active}
-          aria-label={option.name}
+          aria-label={localeButtonLabel(option.label, option.name)}
           title={option.name}
           onClick={() => choose(option.code)}
         >

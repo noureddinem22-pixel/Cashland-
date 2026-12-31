@@ -632,7 +632,7 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - Webhook events project into `customers` / `subscriptions` / `license_keys` through
   `lib/accounts/projection.js`.
 - Access recovery is self-service for provider subscriptions: `POST
-  /api/billing/recover` always answers the same way (no account enumeration) and
+/api/billing/recover` always answers the same way (no account enumeration) and
   mails a single-use link; `GET /api/billing/recover/verify` consumes it, re-checks
   the provider and restores the entitlement cookie. Only the SHA-256 hash of the
   token is stored (`db/migrations/0008_access_recovery.sql`), links expire after 30
@@ -663,6 +663,39 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - `npm run license:issue -- --invoice --amount <cents> --email <buyer>` records
   a manual sale as provider `manual` in the same ledger. The customer id is a
   hash of the e-mail. Without `--invoice` the CLI only prints the key.
+
+## Identité (comptes nommés)
+
+- `lib/identity/*` est la couche d'identité de DAHKA OS : compte, utilisateur,
+  membre, session, clé d'API, invitation. Schéma `dahka_identity` dans
+  `db/migrations/0009_identity_accounts.sql` (additif, idempotent, RLS activée,
+  aucune policy : seul le rôle serveur lit). Doc : `docs/IDENTITE.md`.
+- Sans `DATABASE_URL`, chaque route `/api/account/*` répond `503
+ACCOUNTS_UNAVAILABLE`. Ne jamais ajouter de repli mémoire côté serveur : un
+  compte qui n'existe pas ne doit pas sembler exister.
+- Le schéma ne stocke que des empreintes : `password_hash` (scrypt), `token_hash`,
+  `key_hash` (SHA-256). Aucune colonne ne peut contenir un jeton en clair, et
+  `tests/identity-migration.test.js` échoue si on en ajoute une.
+- `lib/identity/handlers.js` porte toutes les décisions HTTP (même origine, corps
+  de 8 Ko maximum, `no-store`, codes stables, `Set-Cookie`). Les routes
+  `app/api/account/**` restent des wrappers d'une ligne. Tester via
+  `tests/identity-handlers.test.js` (pool factice) et
+  `tests/integration/identity-migration.test.js` (PostgreSQL réel).
+- Un e-mail inconnu et un mot de passe faux renvoient la même réponse : ne jamais
+  introduire de message distinct, c'est une énumération de comptes.
+- Une invitation en attente consomme son siège jusqu'à expiration
+  (`countPendingInvitations`). `canAddSeat` dans `lib/identity/policy.js` lit
+  `lib/billing/plans.js` : les sièges ne viennent jamais de la requête.
+- `/compte` est privé : `robots: { index: false, follow: false }`, absent du
+  sitemap, et `app/robots.js` garde `disallow: ["/api/"]` — ne pas élargir cette
+  liste, trois tests l'encodent. La page est un îlot client (`app/account-console.js`)
+  qui n'appelle que `/api/account/*` et ne stocke rien côté navigateur.
+- Limitation de débit : `AUTH_RATE_LIMIT_MAX` (10) /
+  `AUTH_RATE_LIMIT_WINDOW_SECONDS` (300), Upstash si configuré, repli mémoire
+  sinon. Redis en panne ne doit jamais bloquer tout le monde.
+- Pas encore fait, à ne pas annoncer : MFA, réinitialisation de mot de passe,
+  e-mail d'invitation (la route renvoie `inviteUrl`), rapprochement avec la
+  facturation (`accounts.plan` vaut `free` à l'inscription).
 
 ## Legal pages
 

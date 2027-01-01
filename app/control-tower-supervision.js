@@ -25,7 +25,6 @@ export default function ControlTowerSupervision({ copy }) {
   const [state, setState] = useState({ status: "loading", supervision: null, error: null });
 
   const measure = useCallback(async (signal) => {
-    setState((current) => ({ ...current, status: "loading", error: null }));
     try {
       const response = await fetch("/api/control-tower/supervision", {
         cache: "no-store",
@@ -48,6 +47,11 @@ export default function ControlTowerSupervision({ copy }) {
     measure(controller.signal);
     return () => controller.abort();
   }, [measure]);
+
+  function refresh() {
+    setState((current) => ({ ...current, status: "loading", error: null }));
+    measure();
+  }
 
   const { status, supervision, error } = state;
 
@@ -103,7 +107,7 @@ export default function ControlTowerSupervision({ copy }) {
       )}
 
       <p>{copy.note}</p>
-      <button type="button" onClick={() => measure()} disabled={status === "loading"}>
+      <button type="button" onClick={refresh} disabled={status === "loading"}>
         {copy.refresh}
       </button>
     </section>

@@ -308,7 +308,9 @@ test(
       restoreEnv({});
       setStripeEnv();
       setLegalEnv();
-      const response = await checkout(sameOriginRequest({ interval: "monthly" }));
+      const response = await checkout(
+        sameOriginRequest({ interval: "monthly" }),
+      );
       assert.equal(response.status, 400);
       const data = await response.json();
       assert.equal(data.code, "WITHDRAWAL_WAIVER_REQUIRED");

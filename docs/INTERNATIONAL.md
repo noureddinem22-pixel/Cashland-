@@ -8,17 +8,25 @@ France. Il ne remplace pas `docs/MONETIZATION_ROLLOUT.md` (paiement par devise) 
 
 | Notion | Source | Valeurs | Ce qu'elle pilote |
 | --- | --- | --- | --- |
-| Locale d'interface | `lib/i18n/locales.js` | `fr`, `en`, `ar`, `dz` | Catalogue UI (`lib/i18n/messages.js`), cookie `dahka_locale`, sélecteur de langue |
-| Locale de contenu | `lib/i18n/translated-routes.js` | `fr`, `en`, `es`, `pt` | Langue réellement écrite dans la page, `<html lang>`, hreflang |
+| Locale d'interface | `lib/i18n/locales.js` | `fr`, `en`, `es`, `pt`, `ar`, `dz` | Catalogue UI (`lib/i18n/messages.js`), cookie `dahka_locale`, sélecteur de langue |
+| Locale de contenu | `lib/i18n/translated-routes.js` | `fr`, `en`, `es`, `pt`, `ar` | Langue réellement écrite dans la page, `<html lang>`, hreflang |
 
-Une locale de contenu sans catalogue UI (`es`, `pt`) est servie par des pages qui
-portent leur propre copie (`lib/commerce-guardian/copy.js`, `lib/revenus-international.js`,
-etc.). Le layout racine ne traduit que le lien d'évitement (`lib/i18n/chrome.js`) :
-c'est la seule chaîne qu'il rend lui-même pour ces routes.
+`es` et `pt` rejoignent l'interface comme `ar` et `dz` : `mergeMessages(fr, ...)` sur
+un socle traduit (`lib/i18n/messages-es.js`, `lib/i18n/messages-pt.js`) qui couvre
+l'ossature — hero, chat, modes métier, formulaire, erreurs, pied de page, catalogue,
+services, page introuvable. Ce qui n'est pas traduit retombe sur le français : les
+articles marketing restent donc français dans une interface espagnole, et
+`hero.notice` l'annonce explicitement. Deux règles en découlent : aucune chaîne
+`es`/`pt` ne promet des réponses en espagnol ou en portugais, et l'avis ne
+disparaît pas.
 
-Ne pas ajouter `es` ou `pt` à `SUPPORTED_LOCALES` avant d'avoir traduit les 224 clés
-de `lib/i18n/messages.js` : le sélecteur proposerait sinon une interface française
-étiquetée espagnole.
+Le reste du contenu a sa propre copie par langue (`lib/commerce-guardian/copy.js`,
+`lib/services/copy-es-pt.js`, etc.). Pour une nouvelle locale d'interface, traduire
+l'ossature — pas les articles.
+
+Les pages légales n'existent qu'en `fr`, `en`, `ar` et `dz` : `legalHtmlLang`
+(`lib/legal/locale.js`) renvoie `fr` pour toute autre locale, sinon un texte
+juridique français serait annoncé `lang="es"` à un lecteur d'écran.
 
 ## Une seule table de routes traduites
 

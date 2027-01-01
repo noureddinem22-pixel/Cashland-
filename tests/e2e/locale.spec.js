@@ -41,6 +41,34 @@ test("the locale switcher translates the UI and persists the choice", async ({
   ).toBeVisible();
 });
 
+test("the switcher offers Spanish and Portuguese interfaces and keeps them", async ({
+  page,
+}) => {
+  await mockBackend(page);
+  await page.goto("/");
+
+  await page.getByRole("button", { name: "Español" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await expect(page.getByRole("heading", { name: "Su espacio DAHKA IA" })).toBeVisible();
+  await expect(
+    page.getByText(
+      "La interfaz está en español; las respuestas del asistente siguen en francés",
+    ),
+  ).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+
+  await page.getByRole("button", { name: "Português" }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt");
+  await expect(
+    page.getByRole("heading", { name: "O seu espaço DAHKA IA" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("as respostas do assistente continuam em francês"),
+  ).toBeVisible();
+});
+
 test("the affiliate disclosure is public and bilingual", async ({ page }) => {
   await page.goto("/transparence-affiliation");
 

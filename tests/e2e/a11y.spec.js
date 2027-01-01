@@ -10,6 +10,10 @@ const PAGES = [
   { path: "/tva", name: "tva" },
   { path: "/apps", name: "applications" },
   { path: "/services", name: "services" },
+  { path: "/es/precios", name: "tarifs ES" },
+  { path: "/pt/precos", name: "tarifs PT" },
+  { path: "/es/servicios", name: "services ES" },
+  { path: "/pt/servicos", name: "services PT" },
   { path: "/cette-page-n-existe-pas", name: "page introuvable" },
 ];
 

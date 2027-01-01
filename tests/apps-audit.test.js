@@ -26,6 +26,7 @@ test("the audit declares every layer it checks", () => {
     "test",
     "doc",
     "status",
+    "monetization",
   ]);
   assert.equal(APP_LAYER_CHECKS.length, report.layers.length);
 });

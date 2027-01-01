@@ -1022,6 +1022,17 @@ body {
 .app-status[data-status="blocked"] {
   color: #ff9f9a;
 }
+.app-channels {
+  color: #9bd0ff;
+  font-size: 12px;
+  font-weight: 700;
+}
+.apps-revenue-note {
+  margin: 0 0 18px;
+  color: #a9b8cb;
+  font-size: 12px;
+  line-height: 1.6;
+}
 .app-capability {
   margin: 10px 0 18px;
   border: 1px solid #293d58;

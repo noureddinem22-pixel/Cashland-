@@ -20,6 +20,7 @@ import {
   pricingMessages,
 } from "../../lib/billing/messages.js";
 import { LOCALE_COOKIE, getLocaleDirection } from "../../lib/i18n/locales.js";
+import { hreflangLanguages, localizedPath } from "../../lib/i18n/translated-routes.js";
 import { getLeadsConfig } from "../../lib/leads.js";
 import { getLegalConfig } from "../../lib/legal/config.js";
 import {
@@ -40,10 +41,11 @@ import ProCheckoutPanel from "./pro-checkout-panel.js";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata() {
+export async function generateMetadata({ forcedLocale } = {}) {
   const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
   const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
   const locale =
+    normalizePricingLocale(forcedLocale) ||
     normalizePricingLocale(storedLocale) ||
     detectLocale(requestHeaders, detectCountry(requestHeaders));
   const messages = pricingMessages(locale);
@@ -52,15 +54,18 @@ export async function generateMetadata() {
     .toLowerCase();
   const ogLocale =
     ogBase === "en" ? "en_US" : ogBase === "ar" || ogBase === "dz" ? "ar_SA" : "fr_FR";
+  // The canonical follows the language the page is actually written in, so the
+  // Arabic and English money pages do not compete with the French one.
+  const canonical = localizedPath("/pricing", pricingContentLocale(locale));
   return {
     title: messages.pageTitle,
     description: messages.subtitle,
-    alternates: { canonical: "/pricing" },
+    alternates: { canonical, languages: hreflangLanguages(canonical) },
     robots: { index: true, follow: true },
     openGraph: {
       title: messages.pageTitle,
       description: messages.subtitle,
-      url: "/pricing",
+      url: canonical,
       type: "website",
       locale: ogLocale,
       alternateLocale: ["fr_FR", "en_US", "ar_SA"].filter((item) => item !== ogLocale),
@@ -75,7 +80,7 @@ function formatTemplate(template, values) {
   );
 }
 
-export default async function PricingPage({ searchParams }) {
+export default async function PricingPage({ searchParams, forcedLocale }) {
   const [requestHeaders, requestCookies, params] = await Promise.all([
     headers(),
     cookies(),
@@ -94,7 +99,7 @@ export default async function PricingPage({ searchParams }) {
   });
   const catalogConfigured = Boolean(process.env.CLIC_DINO_FEED_URL?.trim());
   const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
-  const locale = normalizePricingLocale(storedLocale) || undefined;
+  const locale = normalizePricingLocale(forcedLocale) || normalizePricingLocale(storedLocale) || undefined;
   const requestedCurrency = normalizeCurrency(params?.currency);
   const monthly = resolvePricingContext({
     headers: requestHeaders,
@@ -215,13 +220,15 @@ export default async function PricingPage({ searchParams }) {
           : messages.faq.noTrial,
     }),
   }));
+  const pagePath = localizedPath("/pricing", contentLocale);
   const faqJsonLd = buildFaqJsonLd({
     items: faqItems,
-    path: "/pricing",
+    path: pagePath,
     siteUrl: getSiteUrl(),
   });
   const pricingJsonLd = buildPricingJsonLd({
     siteUrl: getSiteUrl(),
+    path: pagePath,
     locale: contentLocale,
     messages,
     monthly,

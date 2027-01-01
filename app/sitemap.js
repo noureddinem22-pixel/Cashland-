@@ -13,6 +13,10 @@ export const dynamic = "force-dynamic";
 const PUBLIC_ROUTES = Object.freeze([
   { path: "/", priority: 1, changeFrequency: "weekly" },
   { path: "/pricing", priority: 0.9, changeFrequency: "weekly" },
+  // Localized money pages: they existed behind a cookie before, so the markets
+  // with the highest revenue per user had no URL a search engine could index.
+  { path: "/en/pricing", priority: 0.85, changeFrequency: "weekly" },
+  { path: "/ar/tarifs", priority: 0.85, changeFrequency: "weekly" },
   { path: "/services", priority: 0.8, changeFrequency: "monthly" },
   { path: "/commerce-guardian", priority: 0.9, changeFrequency: "monthly" },
   { path: "/guides", priority: 0.7, changeFrequency: "monthly" },

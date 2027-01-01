@@ -7,7 +7,7 @@ Les quatre pages `app/(legal)/` sont livrées avec le code en **4 langues** (fra
 | État | Résultat |
 | --- | --- |
 | Une ou plusieurs des 6 variables `LEGAL_*` absentes | `404` sur `/mentions-legales`, `/cgv`, `/confidentialite`, `/contact` ; liens masqués ; `POST /api/billing/checkout` bloqué en `503 LEGAL_NOT_CONFIGURED` |
-| Les 6 variables `LEGAL_*` présentes et valides | Pages légales servies en FR / EN / AR RTL / Darija DZ ; liens affichés ; checkout autorisé sous réserve du consentement explicite article L221-28 |
+| Les 6 variables d'identité `LEGAL_*` présentes et valides | Pages légales servies en FR / EN / AR RTL / Darija DZ ; checkout autorisé sous réserve du médiateur français (si applicable), du consentement explicite article L221-28 et des autres préflights |
 
 `npm run check:env` refuse une configuration partielle et valide le format de `LEGAL_CONTACT_EMAIL`.
 
@@ -29,6 +29,14 @@ Requises (6 variables obligatoires — ne jamais inventer de valeur fictive) :
 - `LEGAL_PUBLICATION_DIRECTOR` : nom du directeur de la publication (LCEN)
 - `LEGAL_HOST_NAME` : nom de l'hébergeur (ex. Vercel Inc.)
 - `LEGAL_HOST_ADDRESS` : adresse postale de l'hébergeur
+
+Pour les ventes B2C en France, trois coordonnées supplémentaires sont obligatoires avant activation du checkout :
+
+- `LEGAL_MEDIATOR_NAME` : nom réel du médiateur de la consommation désigné
+- `LEGAL_MEDIATOR_ADDRESS` : adresse postale réelle du médiateur
+- `LEGAL_MEDIATOR_URL` : URL HTTPS officielle du médiateur (vérifiée)
+
+Ces variables ne sont pas inventées ni requises pour les seuls parcours B2B. Le préflight et `POST /api/billing/checkout` bloquent les ventes B2C en France tant que ces coordonnées ne sont pas complètes. Lorsqu'elles sont configurées, elles sont publiées sur les mentions légales et dans les CGV.
 
 Optionnelles (recommandées pour une entité française) :
 

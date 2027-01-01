@@ -46,6 +46,18 @@ export async function POST(request) {
     );
   }
 
+  if (
+    legal.country.toLowerCase() === "france" &&
+    !legal.consumerMediationConfigured
+  ) {
+    return jsonError(
+      "Les coordonnées du médiateur de la consommation ne sont pas configurées.",
+      503,
+      requestId,
+      "CONSUMER_MEDIATOR_NOT_CONFIGURED"
+    );
+  }
+
   let body;
   try {
     body = await readJsonBody(request);

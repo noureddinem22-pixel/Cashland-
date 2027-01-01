@@ -36,11 +36,14 @@ export default [
     settings: { react: { version: "detect" } },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // Four components load data from same-origin API routes in an effect
-      // (fetch, then setState once the response resolves). React documents that
-      // pattern; clearing this rule needs a use()/Suspense or useSyncExternalStore
-      // migration, which is tracked separately. Kept as a warning so new instances
-      // stay visible without blocking CI on a legitimate data-fetch.
+      // Two async loaders still fetch a same-origin API route in an effect and
+      // setState once the response resolves (account-console, control-tower
+      // supervision). React documents that pattern for data fetching; the rule
+      // flags it because it traces into the async helper and sees a setState
+      // reachable from the effect, even though it runs after an await, so there
+      // is no synchronous cascade to remove. The hydration-sensitive reads that
+      // used to be here now use useSyncExternalStore with getServerSnapshot.
+      // Kept as a warning so new instances stay visible without blocking CI.
       "react-hooks/set-state-in-effect": "warn",
       "react/jsx-uses-vars": "error",
       "react/jsx-uses-react": "off",

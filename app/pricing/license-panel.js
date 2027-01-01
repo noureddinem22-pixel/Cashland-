@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore, useState } from "react";
 import { trackEvent } from "../../lib/analytics-client.js";
 import { formatMoney } from "../../lib/billing/format.js";
 import {
@@ -8,6 +8,13 @@ import {
   licenseErrorMessage,
   PRICING_MESSAGES,
 } from "../../lib/billing/messages.js";
+
+const subscribeNoop = () => () => {};
+
+function readRecoveryOutcome() {
+  if (typeof window === "undefined") return "";
+  return new URLSearchParams(window.location.search).get("recovery") || "";
+}
 
 export default function LicensePanel({
   enabled,
@@ -23,6 +30,7 @@ export default function LicensePanel({
   const [license, setLicense] = useState("");
   const [input, setInput] = useState("");
   const [message, setMessage] = useState("");
+  const [recoveryNoticeVisible, setRecoveryNoticeVisible] = useState(true);
   const [busy, setBusy] = useState(false);
   const [invoices, setInvoices] = useState(null);
   const [invoicesBusy, setInvoicesBusy] = useState(false);
@@ -55,16 +63,24 @@ export default function LicensePanel({
     expired: copy.recoverExpired,
     unavailable: copy.recoverUnavailable,
   };
-  const recoveryOutcomeMessage =
-    recoveryOutcomes[
-      typeof window === "undefined"
-        ? ""
-        : new URLSearchParams(window.location.search).get("recovery") || ""
-    ] || "";
+  // ?recovery= lives in the URL, an external system. useSyncExternalStore keeps
+  // the server HTML and the first client render identical (both empty) and only
+  // then applies the real value, so nothing has to copy it into state in an
+  // effect. A user action supersedes the notice, hence the visibility flag.
+  const recoveryOutcome = useSyncExternalStore(
+    subscribeNoop,
+    readRecoveryOutcome,
+    () => "",
+  );
+  const recoveryNotice = recoveryNoticeVisible
+    ? recoveryOutcomes[recoveryOutcome] || ""
+    : "";
+  const shownMessage = message || recoveryNotice;
 
-  useEffect(() => {
-    if (recoveryOutcomeMessage) setMessage(recoveryOutcomeMessage);
-  }, [recoveryOutcomeMessage]);
+  function showMessage(text) {
+    setRecoveryNoticeVisible(false);
+    setMessage(text);
+  }
 
   async function requestRecovery(event) {
     event.preventDefault();
@@ -92,7 +108,7 @@ export default function LicensePanel({
 
   async function loadLicense() {
     setBusy(true);
-    setMessage("");
+    showMessage("");
     try {
       const response = await fetch("/api/billing/license", { cache: "no-store" });
       const data = await response.json().catch(() => ({}));
@@ -101,7 +117,7 @@ export default function LicensePanel({
       }
       setLicense(data.license);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : copy.keyUnavailable);
+      showMessage(error instanceof Error ? error.message : copy.keyUnavailable);
     } finally {
       setBusy(false);
     }
@@ -112,7 +128,7 @@ export default function LicensePanel({
     const value = input.trim();
     if (!value || busy) return;
     setBusy(true);
-    setMessage("");
+    showMessage("");
     try {
       const response = await fetch("/api/billing/activate", {
         method: "POST",
@@ -125,14 +141,14 @@ export default function LicensePanel({
       }
       setState("pro");
       setInput("");
-      setMessage(copy.activated);
+      showMessage(copy.activated);
       trackEvent("license_activated", {
         plan: data.plan || "pro",
         interval: data.interval || "manual",
       });
       if (showKeyEnabled) await loadLicense();
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : copy.activationFailed);
+      showMessage(error instanceof Error ? error.message : copy.activationFailed);
     } finally {
       setBusy(false);
     }
@@ -140,7 +156,7 @@ export default function LicensePanel({
 
   async function manage() {
     setBusy(true);
-    setMessage("");
+    showMessage("");
     try {
       const response = await fetch("/api/billing/portal", { method: "POST" });
       const data = await response.json().catch(() => ({}));
@@ -149,7 +165,7 @@ export default function LicensePanel({
       }
       window.location.assign(data.url);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : copy.portalUnavailable);
+      showMessage(error instanceof Error ? error.message : copy.portalUnavailable);
       setBusy(false);
     }
   }
@@ -157,9 +173,9 @@ export default function LicensePanel({
   async function copyLicense() {
     try {
       await navigator.clipboard.writeText(license);
-      setMessage(copy.copied);
+      showMessage(copy.copied);
     } catch {
-      setMessage(copy.copyFailed);
+      showMessage(copy.copyFailed);
     }
   }
 
@@ -357,9 +373,9 @@ export default function LicensePanel({
           ) : null}
         </div>
       ) : null}
-      {message ? (
+      {shownMessage ? (
         <p className="notice" role="status">
-          {message}
+          {shownMessage}
         </p>
       ) : null}
     </section>

@@ -145,6 +145,33 @@
       "permission": "read",
       "tools": [],
       "status": "prepared"
+    },
+    {
+      "id": "chief-architect",
+      "version": "0.1.0",
+      "purpose": "Architecture governance, module boundaries and cross-application coherence",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "devops-agent",
+      "version": "0.1.0",
+      "purpose": "Read-only CI, deployment and environment inspection with escalation to the owner",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
+    },
+    {
+      "id": "data-analyst",
+      "version": "0.1.0",
+      "purpose": "Deterministic metric analysis and anomaly reporting without any revenue claim",
+      "enabled": false,
+      "permission": "read",
+      "tools": [],
+      "status": "prepared"
     }
   ]
 }

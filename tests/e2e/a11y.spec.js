@@ -10,6 +10,8 @@ const PAGES = [
   { path: "/tva", name: "tva" },
   { path: "/apps", name: "applications" },
   { path: "/services", name: "services" },
+  { path: "/devops-center", name: "devops center" },
+  { path: "/ai-control-center", name: "AI control center" },
   { path: "/cette-page-n-existe-pas", name: "page introuvable" },
 ];
 

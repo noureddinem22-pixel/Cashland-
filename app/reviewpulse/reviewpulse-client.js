@@ -1,11 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
 import Link from "next/link";
 import { analyzeReviews, getReviewPulseCopy } from "../../lib/reviewpulse/engine.js";
 
 const STORAGE_BIZ = "rp:biz";
 const STORAGE_IN = "rp:in";
+
+const subscribeNoop = () => () => {};
+
+function readStorage(key) {
+  try {
+    return window.localStorage.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
 
 export default function ReviewPulseClient({ locale = "fr" }) {
   const copy = useMemo(() => getReviewPulseCopy(locale), [locale]);
@@ -14,19 +24,28 @@ export default function ReviewPulseClient({ locale = "fr" }) {
   const [filter, setFilter] = useState("all");
   const [customReplies, setCustomReplies] = useState({});
   const [copiedId, setCopiedId] = useState("");
-  const [hydrated, setHydrated] = useState(false);
+  const [seeded, setSeeded] = useState(false);
 
-  useEffect(() => {
-    try {
-      const savedBiz = window.localStorage.getItem(STORAGE_BIZ) || "";
-      const savedIn = window.localStorage.getItem(STORAGE_IN) || "";
-      if (savedBiz) setBusinessName(savedBiz);
-      if (savedIn) setRawInput(savedIn);
-    } catch {
-      // ignore storage errors in restricted contexts
-    }
-    setHydrated(true);
-  }, []);
+  // localStorage is an external system. Reading it through a store keeps the
+  // server render (null) and the first client render identical, then delivers
+  // the saved values, so no effect has to copy them into state.
+  const savedBiz = useSyncExternalStore(
+    subscribeNoop,
+    () => readStorage(STORAGE_BIZ),
+    () => null,
+  );
+  const savedIn = useSyncExternalStore(
+    subscribeNoop,
+    () => readStorage(STORAGE_IN),
+    () => null,
+  );
+  const hydrated = savedBiz !== null && savedIn !== null;
+
+  if (!seeded && hydrated) {
+    setSeeded(true);
+    if (savedBiz) setBusinessName(savedBiz);
+    if (savedIn) setRawInput(savedIn);
+  }
 
   useEffect(() => {
     if (!hydrated) return;

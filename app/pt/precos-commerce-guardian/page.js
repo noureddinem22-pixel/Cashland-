@@ -35,5 +35,5 @@ export function generateMetadata() {
 }
 
 export default function PrecosCommerceGuardianPage() {
-  return <TarifsCommerceGuardianPage forcedLocale="pt" />;
+  return <TarifsCommerceGuardianPage forcedLocale="pt" path="/pt/precos-commerce-guardian" />;
 }

@@ -35,5 +35,5 @@ export function generateMetadata() {
 }
 
 export default function CommerceGuardianPageEs() {
-  return <CommerceGuardianPage forcedLocale="es" />;
+  return <CommerceGuardianPage forcedLocale="es" path="/es/commerce-guardian" />;
 }

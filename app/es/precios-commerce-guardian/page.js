@@ -35,5 +35,5 @@ export function generateMetadata() {
 }
 
 export default function PreciosCommerceGuardianPage() {
-  return <TarifsCommerceGuardianPage forcedLocale="es" />;
+  return <TarifsCommerceGuardianPage forcedLocale="es" path="/es/precios-commerce-guardian" />;
 }

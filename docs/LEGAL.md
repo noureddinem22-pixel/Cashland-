@@ -17,6 +17,7 @@ Les quatre pages `app/(legal)/` sont livrées avec le code en **4 langues** (fra
 - Pour les ventes aux consommateurs en France, le professionnel doit communiquer les coordonnées du médiateur de la consommation dont il relève (nom, adresse postale et site internet), de façon visible sur le site et dans les CGV / documents commerciaux.
 - Le dépôt ne contient pas de coordonnées vérifiées d'un médiateur désigné. Ne pas en inventer : avant toute ouverture des ventes B2C, faire désigner le médiateur compétent et publier ses coordonnées réelles dans les pages légales et les CGV. Tant que ce point n'est pas validé, conserver le checkout consommateur désactivé.
 - Cette correction supprime uniquement les références obsolètes à la plateforme ODR ; elle ne constitue pas une validation juridique complète.
+- Les pages CGV, confidentialité et contact doivent refléter l'état réel du checkout. Quand `billing.ready` est faux, elles ne doivent pas annoncer Stripe/Polar, un portail client, un renouvellement automatique ni un traitement de carte bancaire.
 
 ## Variables d'environnement `LEGAL_*`
 

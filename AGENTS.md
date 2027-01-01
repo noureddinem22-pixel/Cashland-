@@ -885,6 +885,10 @@ revenue:model` prints unit economics from the real price book. Both are planning
   politiques faisaient échouer l'identité et l'API sur une chaîne TLS que le
   stockage des leads acceptait. `tests/db-connection-policy.test.js` garde
   l'accord entre les deux couches.
+- `db/bundle/production.sql` est ce fichier, **commité** : le propriétaire le
+  copie directement depuis le dépôt. `tests/db-bundle.test.js` échoue dès qu'il
+  diverge des migrations, donc le régénérer après toute nouvelle migration
+  (`npm run db:bundle -- --out db/bundle/production.sql`).
 - `npm run db:bundle [-- --out fichier.sql]` produit **un seul** fichier SQL à
   coller dans l'éditeur Supabase : les 9 migrations de production, dans l'ordre,
   suivies de l'enregistrement dans `public.dahka_migration_state`. C'est le

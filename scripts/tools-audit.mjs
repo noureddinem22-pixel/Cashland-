@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { TOOL_DEFINITIONS } from "../lib/tools/registry.js";
+import robotsRoute from "../app/robots.js";
 
 function readText(path) {
   try {
@@ -52,7 +53,16 @@ const CHECKS = [
   },
   {
     id: "robots",
-    run: ({ robots, tool }) => robots.includes(`"${tool.path}"`),
+    // robots derives its allow list from the tools registry, so a literal path
+    // is no longer expected: run the real function instead of grepping the file.
+    run: ({ robots, tool }) => {
+      if (robots.includes(`"${tool.path}"`)) return true;
+      try {
+        return robotsRoute().rules[0].allow.includes(tool.path);
+      } catch {
+        return false;
+      }
+    },
   },
   {
     id: "e2e",

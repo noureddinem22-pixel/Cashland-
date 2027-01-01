@@ -4,7 +4,7 @@ test("the free tools hub lists every calculator", async ({ page }) => {
   await page.goto("/outils");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const cards = page.locator(".tool-card");
-  await expect(cards).toHaveCount(8);
+  await expect(cards).toHaveCount(10);
   await expect(cards.nth(0).getByRole("heading", { level: 2 })).toHaveText("MARGE NETTE");
   await expect(cards.nth(1).getByRole("heading", { level: 2 })).toHaveText("TVA CLAIRE");
   await expect(page.locator('a[data-tool="marge"]')).toHaveAttribute("href", "/marge");
@@ -169,5 +169,24 @@ test.describe("calculateurs /lib/calc", () => {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.locator('[data-output="epc"]')).toContainText("0,0559");
     await expect(page.locator('[data-output="clicksForTarget"]')).toContainText("17");
+  });
+});
+
+test.describe("calculateurs objectif et acquisition", () => {
+  test("OBJECTIF CA traduit une cible en visites et en CPC plafond", async ({ page }) => {
+    await page.goto("/objectif-ca");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator('[data-output="visitorsPerMonth"]')).toContainText("13");
+    await expect(page.locator('[data-output="maxCpc"]')).toContainText("0,2205");
+    await expect(page.locator(".calc-flags")).toContainText("coûte");
+  });
+
+  test("CAC / LTV protège l'acquisition avec la marge, pas le CA", async ({ page }) => {
+    await page.goto("/cac-ltv");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator('[data-output="ltv"]')).toContainText("29,40");
+    await expect(page.locator('[data-output="ratio"]')).toContainText("2,45");
+    await page.getByLabel("Coût d'acquisition d'un client").fill("40");
+    await expect(page.locator(".calc-flags")).toContainText("plus qu'il ne rapporte");
   });
 });

@@ -331,14 +331,20 @@ if (withChat) {
     }),
   });
   const reply = chat.data?.reply;
+  // A reduced-mode answer keeps the visitor in the funnel, but the model is dead:
+  // it must stay red here, otherwise the smoke test would declare a working chat
+  // that only replays product facts.
   record(
     "chat",
-    chat.status === 200 && typeof reply === "string" && reply.trim().length > 0,
+    chat.status === 200 &&
+      typeof reply === "string" &&
+      reply.trim().length > 0 &&
+      !chat.data?.degraded,
     `HTTP ${chat.status}, réponse=${(reply ?? "").slice(0, 40)}${
       chat.data?.code ? `, code=${chat.data.code}` : ""
     }${
-      chat.data?.code === "UPSTREAM_UNAVAILABLE"
-        ? " — le Worker Cloudflare ne répond pas: vérifier son déploiement et son quota Workers AI"
+      chat.data?.degraded
+        ? " — mode réduit (moteur IA indisponible): vérifier le Worker et sa clé Workers AI, ou poser AI_GATEWAY_GOOGLE_API_KEY"
         : ""
     }`,
   );
@@ -361,10 +367,15 @@ if (withChat) {
     });
     const text = answer.data?.reply ?? "";
     const detected = identifyReplyLanguage(text).language;
+    const reduced = answer.data?.degraded === true;
     record(
       `chat ${probe.locale}`,
-      answer.status === 200 && detected === probe.locale,
-      answer.status === 200 ? `réponse en ${detected || "?"}` : `HTTP ${answer.status}`,
+      answer.status === 200 && detected === probe.locale && !reduced,
+      answer.status !== 200
+        ? `HTTP ${answer.status}`
+        : reduced
+          ? `mode réduit en ${detected || "?"} — la langue n'est pas prouvée par un modèle`
+          : `réponse en ${detected || "?"}`,
     );
   }
 }

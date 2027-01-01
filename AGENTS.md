@@ -607,6 +607,16 @@ revenue:model` prints unit economics from the real price book. Both are planning
 
 ## Gotchas
 
+- When no model can answer (Worker down, quota exhausted, no gateway key), the chat
+  route returns a **reduced-mode answer** instead of a bare 503:
+  `lib/ai/degraded-engine.js` detects the intent in fr/en/es/pt/ar/dz and answers
+  from verified product facts (plans and live caps, ordering, activation, tools,
+  apps, services, privacy, terms, affiliate, contact). It announces reduced mode,
+  never calls the network, never burns a quota (`chargeQuota: false`, Pro usage
+  refunded) and sets `X-Engine-Fallback: degraded-rules` with `degraded: true`.
+  `verify:prod --chat` treats `degraded: true` as a **failure**: the visitor keeps a
+  useful answer, the operator keeps a red light. Do not let that control pass on a
+  reduced-mode reply — it would declare a working model that answers nothing.
 - The chat route accepts at most 20 messages and forwards only the last 8. The client
   uses `lib/chat-history.js`, which filters `error` bubbles, keeps the last 8 messages,
   trims to 4000 chars and enforces a 30 KB serialized budget. Do not send raw state.

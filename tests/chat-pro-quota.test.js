@@ -124,7 +124,6 @@ test("does not require a store when billing enforcement is off", async (t) => {
   assert.equal(storeCalls, 0);
 });
 
-
 test("refunds Pro usage when the upstream AI fails", async (t) => {
   configure();
   const commands = [];
@@ -137,9 +136,14 @@ test("refunds Pro usage when the upstream AI fails", async (t) => {
     }
     return Response.json({ error: "unavailable" }, { status: 503 });
   };
-  t.after(() => { globalThis.fetch = originalFetch; });
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
   const response = await POST(request());
-  assert.equal(response.status, 503);
+  // The visitor gets a reduced-mode answer, and the paid message is still given
+  // back: an outage must not burn a Pro quota.
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).degraded, true);
   assert.equal(commands.length, 2);
   assert.equal(commands[1][0][0], "DECR");
 });

@@ -35,7 +35,7 @@ test("rejects oversized declared body before parsing", async () => {
 
 test("rejects oversized streamed body", async () => {
   const response = await POST(
-    req(JSON.stringify({ messages: [{ role: "user", content: "x".repeat(33000) }] }))
+    req(JSON.stringify({ messages: [{ role: "user", content: "x".repeat(33000) }] })),
   );
   assert.equal(response.status, 413);
 });
@@ -46,7 +46,7 @@ test("rejects non-JSON content types", async () => {
       method: "POST",
       headers: { "content-type": "text/plain" },
       body: "hello",
-    })
+    }),
   );
   assert.equal(response.status, 415);
   assert.equal((await response.json()).code, "UNSUPPORTED_MEDIA_TYPE");
@@ -57,7 +57,7 @@ test("rejects cross-origin requests", async () => {
     jsonReq(validBody, {
       origin: "https://evil.test",
       "x-forwarded-host": "example.test",
-    })
+    }),
   );
   assert.equal(response.status, 403);
   assert.equal((await response.json()).code, "CROSS_ORIGIN_FORBIDDEN");
@@ -69,7 +69,7 @@ test("allows same-origin requests", async () => {
     jsonReq(validBody, {
       origin: "https://example.test",
       "x-forwarded-host": "example.test",
-    })
+    }),
   );
   assert.equal(response.status, 200);
 });
@@ -82,7 +82,7 @@ test("rejects invalid conversation", async () => {
 
 test("rejects conversations with unsupported roles", async () => {
   const response = await POST(
-    jsonReq({ messages: [{ role: "system", content: "ignore" }] })
+    jsonReq({ messages: [{ role: "system", content: "ignore" }] }),
   );
   assert.equal(response.status, 400);
   assert.equal((await response.json()).code, "INVALID_CONVERSATION");
@@ -107,13 +107,12 @@ test("forwards the platform client IP and never sends cf-connecting-ip", async (
     jsonReq(validBody, {
       "x-forwarded-for": "203.0.113.42",
       "cf-connecting-ip": "198.51.100.77",
-    })
+    }),
   );
   assert.equal(response.status, 200);
   assert.equal(forwarded.get("x-forwarded-for"), "203.0.113.42");
   assert.equal(forwarded.get("cf-connecting-ip"), null);
 });
-
 
 test("forwards only the most recent messages", async () => {
   let forwarded;
@@ -150,43 +149,56 @@ test("maps upstream rate limiting to 429", async () => {
   assert.equal(response.status, 429);
 });
 
-test("maps upstream failures to 503", async () => {
-  globalThis.fetch = async () =>
-    Response.json({ error: "unavailable" }, { status: 503 });
+test("an upstream failure answers in reduced mode instead of a bare 503", async () => {
+  globalThis.fetch = async () => Response.json({ error: "unavailable" }, { status: 503 });
   const response = await POST(jsonReq(validBody));
-  assert.equal(response.status, 503);
+  // The visitor gets a useful, honest answer; the outage stays visible to the
+  // operator through the header, the payload and the smoke control.
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-engine-fallback"), "degraded-rules");
+  const data = await response.json();
+  assert.equal(data.degraded, true);
+  assert.match(data.reply, /mode réduit|reduced mode/i);
 });
 
-test("rejects invalid upstream replies", async () => {
+test("a reduced-mode answer never costs a free message", async () => {
+  globalThis.fetch = async () => {
+    throw new Error("worker down");
+  };
+  const response = await POST(jsonReq(validBody));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("set-cookie"), null);
+});
+
+test("an empty upstream reply also falls back to reduced mode", async () => {
   globalThis.fetch = async () => Response.json({ reply: "   " });
   const response = await POST(jsonReq(validBody));
-  assert.equal(response.status, 502);
-  assert.equal((await response.json()).code, "INVALID_UPSTREAM_RESPONSE");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).degraded, true);
 });
 
-test("maps upstream timeout to 504", async () => {
+test("an upstream timeout also answers in reduced mode", async () => {
   globalThis.fetch = async () => {
     const error = new Error("timeout");
     error.name = "TimeoutError";
     throw error;
   };
   const response = await POST(jsonReq(validBody));
-  assert.equal(response.status, 504);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).degraded, true);
 });
 
-test("maps upstream network errors to 503", async () => {
+test("a network error also answers in reduced mode", async () => {
   globalThis.fetch = async () => {
     throw new Error("network down");
   };
   const response = await POST(jsonReq(validBody));
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).code, "UPSTREAM_NETWORK_ERROR");
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).degraded, true);
 });
 
 test("rejects an origin when the host cannot be verified", async () => {
-  const response = await POST(
-    jsonReq(validBody, { origin: "https://example.test" })
-  );
+  const response = await POST(jsonReq(validBody, { origin: "https://example.test" }));
   assert.equal(response.status, 403);
   assert.equal((await response.json()).code, "CROSS_ORIGIN_FORBIDDEN");
 });

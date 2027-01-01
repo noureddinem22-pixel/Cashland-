@@ -68,7 +68,7 @@ test("the chat route serves the fallback reply and flags the degradation", async
   assert.equal(response.headers.get("x-engine-fallback"), "google");
 });
 
-test("without a fallback the route still fails closed with UPSTREAM_UNAVAILABLE", async () => {
+test("without a model the route answers in reduced mode, in the visitor's language", async () => {
   process.env = { ...originalEnv };
   delete process.env.AI_GATEWAY_GOOGLE_API_KEY;
   delete process.env.AI_GATEWAY_OPENAI_API_KEY;
@@ -77,6 +77,9 @@ test("without a fallback the route still fails closed with UPSTREAM_UNAVAILABLE"
   globalThis.fetch = async () => Response.json({ error: "down" }, { status: 503 });
 
   const response = await POST(jsonReq({ messages }));
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).code, "UPSTREAM_UNAVAILABLE");
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-engine-fallback"), "degraded-rules");
+  const data = await response.json();
+  assert.equal(data.degraded, true);
+  assert.match(data.reply, /mode réduit/);
 });

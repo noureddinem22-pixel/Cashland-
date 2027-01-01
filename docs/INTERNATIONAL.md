@@ -6,10 +6,10 @@ France. Il ne remplace pas `docs/MONETIZATION_ROLLOUT.md` (paiement par devise) 
 
 ## Deux notions de langue, volontairement séparées
 
-| Notion | Source | Valeurs | Ce qu'elle pilote |
-| --- | --- | --- | --- |
-| Locale d'interface | `lib/i18n/locales.js` | `fr`, `en`, `es`, `pt`, `ar`, `dz` | Catalogue UI (`lib/i18n/messages.js`), cookie `dahka_locale`, sélecteur de langue |
-| Locale de contenu | `lib/i18n/translated-routes.js` | `fr`, `en`, `es`, `pt`, `ar` | Langue réellement écrite dans la page, `<html lang>`, hreflang |
+| Notion             | Source                          | Valeurs                            | Ce qu'elle pilote                                                                 |
+| ------------------ | ------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------- |
+| Locale d'interface | `lib/i18n/locales.js`           | `fr`, `en`, `es`, `pt`, `ar`, `dz` | Catalogue UI (`lib/i18n/messages.js`), cookie `dahka_locale`, sélecteur de langue |
+| Locale de contenu  | `lib/i18n/translated-routes.js` | `fr`, `en`, `es`, `pt`, `ar`       | Langue réellement écrite dans la page, `<html lang>`, hreflang                    |
 
 `es` et `pt` rejoignent l'interface comme `ar` et `dz` : `mergeMessages(fr, ...)` sur
 un socle traduit (`lib/i18n/messages-es.js`, `lib/i18n/messages-pt.js`) qui couvre
@@ -188,3 +188,17 @@ Le rapport le montre au lieu de le cacher.
 - La traduction de l'interface en `es`/`pt` et au-delà : 224 clés par locale, et
   le passage à un segment `[locale]` devient rentable à partir de la cinquième
   langue de contenu.
+
+## Mode réduit (aucun modèle disponible)
+
+Quand le Worker et la passerelle sont indisponibles, `POST /api/chat` ne renvoie
+plus un 503 nu : `lib/ai/degraded-engine.js` détecte l'intention dans les six
+langues servies (fr, en, es, pt, ar, dz) et répond avec des faits vérifiés —
+plafonds réels lus dans `lib/billing/config.js`, étapes de commande et
+d'activation, outils, applications, services, confidentialité, CGV, affiliation,
+contact. La réponse annonce le mode réduit dans la langue du visiteur.
+
+Contrat : aucun appel réseau, aucun quota consommé, `degraded: true` et
+`X-Engine-Fallback: degraded-rules`. `verify:prod --chat` échoue sur
+`degraded: true` : le visiteur garde une réponse utile, l'exploitant garde un
+signal rouge. Un mode réduit n'est pas une preuve que le modèle répond.

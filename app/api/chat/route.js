@@ -3,6 +3,7 @@ import { getWorkerConfig, isChatMultilingual, LIMITS } from "../../../lib/config
 import { formatForwardedChatMessage, parseChatMode } from "../../../lib/chat-modes.js";
 import { resolveReplyLocale } from "../../../lib/i18n/reply-locales.js";
 import { chatFallback } from "../../../lib/ai/chat-fallback.js";
+import { answerDegraded } from "../../../lib/ai/degraded-engine.js";
 import { jsonError, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 import { getBillingConfig } from "../../../lib/billing/config.js";
@@ -195,15 +196,30 @@ export async function POST(request) {
   };
   if (clientIp) upstreamHeaders["x-forwarded-for"] = clientIp;
 
-  const successResponse = (reply, extraHeaders = {}, payload = {}) => {
+  const successResponse = (reply, extraHeaders = {}, payload = {}, options = {}) => {
     const headers = new Headers({ "Cache-Control": "no-store", ...extraHeaders });
-    if (quota) {
+    // A reduced-mode answer is not an answer from the model: it must not cost the
+    // visitor a paid message, so the quota cookie is left untouched.
+    if (quota && options.chargeQuota !== false) {
       headers.append(
         "Set-Cookie",
         quotaCookie(quota.day, quota.count, billing.quotaSecret),
       );
     }
     return Response.json({ reply, requestId, mode, ...payload }, { headers });
+  };
+
+  const lastUserMessage =
+    [...messages].reverse().find((entry) => entry.role === "user")?.content ?? "";
+  const degradedResponse = (provider) => {
+    const degraded = answerDegraded({ message: lastUserMessage, locale: replyLocale });
+    if (!degraded) return null;
+    return successResponse(
+      degraded.reply,
+      { "X-Engine-Fallback": provider },
+      { degraded: true, degradedIntent: degraded.intent },
+      { chargeQuota: false },
+    );
   };
 
   try {
@@ -244,6 +260,17 @@ export async function POST(request) {
         );
       }
 
+      // No model at all: answer what can be answered without one, in the
+      // visitor's language, and say that it is reduced mode.
+      const rules = degradedResponse("degraded-rules");
+      if (rules) {
+        if (proUsage)
+          await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, {
+            plan: proUsage.plan,
+          });
+        return rules;
+      }
+
       if (proUsage)
         await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, {
           plan: proUsage.plan,
@@ -261,6 +288,8 @@ export async function POST(request) {
         await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, {
           plan: proUsage.plan,
         });
+      const rules = degradedResponse("degraded-rules");
+      if (rules) return rules;
       return jsonError(
         "Le moteur IA a renvoyé une réponse invalide.",
         502,
@@ -276,6 +305,9 @@ export async function POST(request) {
         plan: proUsage.plan,
       });
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
+
+    const rules = degradedResponse("degraded-rules");
+    if (rules) return rules;
 
     return jsonError(
       timedOut

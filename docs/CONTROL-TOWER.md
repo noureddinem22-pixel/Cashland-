@@ -97,3 +97,23 @@ Deux blocs supplémentaires sont calculés à chaque rendu, jamais saisis :
 `GET /api/control-tower` expose `snapshot`, `google` et `markets` avec
 `Cache-Control: no-store`. La même porte est exécutable en CLI :
 `npm run market:launch -- --strict`.
+
+## Audit d'ingénierie exécutable (2026-12-31)
+
+La tour affiche l'état ; `npm run audit:complete` le prouve. Une seule commande
+exécute les neuf étapes (audit, inventaire, P0, services, tests, sécurité,
+préproduction, déploiement contrôlé, supervision et monétisation) et imprime un
+rapport daté. `fail` ne désigne qu'un défaut de code ; une configuration
+propriétaire manquante est `blocked`, jamais confondue. Moteur pur
+`lib/audit/pipeline.js`, script `scripts/audit-complete.mjs`, doc
+`docs/AUDIT-COMPLETE.md`, tests `tests/audit-pipeline.test.js`. Le revenu prouvé
+reste 0 : la commande lit le flux financier, elle ne le calcule pas.
+
+## Carte de l'univers
+
+`lib/universe/map.js` rend le schéma DAHKA ONE UNIVERSE → NEXUS CONTROL TOWER →
+trois IA → moteur commercial → paiements/licences/affiliations → moteur de
+revenus → MRR/ARR → tableau de bord. Chaque nœud lit un moteur réel ; MRR et ARR
+restent non mesurables tant qu'aucun registre d'abonnements n'existe. La carte
+est affichée sur `/nexus-control-tower` et servie dans `GET /api/control-tower`.
+Doc : `docs/UNIVERSE-MAP.md`, tests : `tests/universe-map.test.js`.

@@ -28,6 +28,8 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
 - `npm run pricing:coverage -- --currencies eur,usd --provider polar` — reports which currencies have a provider price/product ID and can actually be charged locally, plus which can be sold with a manual key in any price-book currency.
 - `npm run agent -- --goal "..."` — local read-only development agent.
 - `npm run repair` — allowlisted diagnostics plus a bounded repair plan (3 attempts, protected paths, no auto-deploy).
+- `npm run audit:complete [-- --strict --json --no-build --no-tests --integration --e2e --backup --deployed]` — the nine-stage engineering audit (audit, inventory, P0, services, tests, security, preprod, deployment, supervision/monetisation). A code defect is `fail`; a missing owner configuration is `blocked`, never a failure. Engine `lib/audit/pipeline.js`, doc `docs/AUDIT-COMPLETE.md`. Proven revenue stays 0: it reads the financial flow, it does not compute it.
+- `lib/universe/map.js` renders the DAHKA ONE UNIVERSE graph (universe → tower → DAHKA/BOALEM/AURA → commercial engine → payments/licences/affiliations → revenue engine → MRR/ARR → dashboard). Every node reads a real engine; MRR/ARR stay `unknown` until a subscription ledger exists, and proven revenue stays 0. Served on `/nexus-control-tower` and in `GET /api/control-tower`. Doc `docs/UNIVERSE-MAP.md`, tests `tests/universe-map.test.js`.
 
 ## Conventions
 

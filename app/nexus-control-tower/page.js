@@ -8,6 +8,7 @@ import { controlTowerCopy } from "../../lib/control-tower/snapshot.js";
 import { buildFinancialFlow } from "../../lib/revenue/flow.js";
 import { buildGoogleEntity } from "../../lib/control-tower/google-entity.js";
 import { planMarketLaunch } from "../../lib/billing/markets.js";
+import { buildUniverseMap, universeCopy } from "../../lib/universe/map.js";
 import ControlTowerSupervision from "../control-tower-supervision.js";
 
 export const dynamic = "force-dynamic";
@@ -25,6 +26,8 @@ export default async function Page() {
   const flow = buildFinancialFlow({ env: process.env });
   const google = buildGoogleEntity({ env: process.env });
   const marketPlan = planMarketLaunch({ env: process.env, provider: flow.provider });
+  const universe = buildUniverseMap({ env: process.env });
+  const universeLabels = universeCopy(locale);
   return (
     <UniverseAppPage id="nexus-control-tower">
       <section className="mn-panel" aria-labelledby="ct-registry">
@@ -141,8 +144,8 @@ export default async function Page() {
         <ul>
           {google.checks.map((check) => (
             <li key={check.code}>
-              <code>{check.code}</code> · {copy.google.checks[check.code] || check.detail} ·{" "}
-              {check.ok ? copy.google.ok : copy.google.ko}
+              <code>{check.code}</code> · {copy.google.checks[check.code] || check.detail}{" "}
+              · {check.ok ? copy.google.ok : copy.google.ko}
             </li>
           ))}
         </ul>
@@ -153,14 +156,40 @@ export default async function Page() {
         <ul>
           {marketPlan.byWave.map((wave) => (
             <li key={wave.id}>
-              <strong>{copy.waves.wave[wave.id] || wave.label}</strong> · {wave.chargeable}/
-              {wave.total} {copy.waves.sellable}
+              <strong>{copy.waves.wave[wave.id] || wave.label}</strong> ·{" "}
+              {wave.chargeable}/{wave.total} {copy.waves.sellable}
             </li>
           ))}
         </ul>
         <p>
           {copy.waves.ready} : {marketPlan.summary.strictReady}/{marketPlan.summary.total}
         </p>
+      </section>
+      <section className="mn-panel" aria-labelledby="ct-universe">
+        <h2 id="ct-universe">{universeLabels.title}</h2>
+        <p>{universeLabels.lead}</p>
+        <p>
+          {universe.summary.ready}/{universe.summary.nodes} ·{" "}
+          {universe.summary.sellableCurrencies}/{universe.summary.totalCurrencies} ·{" "}
+          {universeLabels.labels.mrr_arr}
+          {": "}
+          {universeLabels.status[universe.summary.mrrMeasurable ? "ready" : "unknown"]}
+        </p>
+        <ol>
+          {universe.nodes.map((entry) => (
+            <li key={entry.id}>
+              <strong>{universeLabels.labels[entry.id]}</strong> ·{" "}
+              {universeLabels.status[entry.status]} · {entry.evidence} ·{" "}
+              {universeLabels.owner[entry.owner]}
+              {entry.href ? (
+                <>
+                  {" · "}
+                  <a href={entry.href}>{entry.href}</a>
+                </>
+              ) : null}
+            </li>
+          ))}
+        </ol>
       </section>
       <ControlTowerSupervision copy={copy.supervision} />
     </UniverseAppPage>

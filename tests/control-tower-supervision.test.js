@@ -84,6 +84,19 @@ test("an unreachable Worker breaks the verdict", () => {
   assert.equal(supervision.probes.workerHealth, false);
 });
 
+test("an offline audit marks the Worker unknown, not broken", () => {
+  // The CLI audit never probes the network. Absence of a measurement is not a
+  // failure: it must not turn every offline audit into a broken service.
+  const supervision = summarizeSupervision({
+    env: FULL_ENV,
+    workerHealth: null,
+    networkAttempted: false,
+  });
+  assert.notEqual(supervision.verdict, VERDICT.BROKEN);
+  assert.equal(checkOf(supervision, "worker_reachable").status, CHECK_STATUS.UNKNOWN);
+  assert.ok(supervision.proofGaps.includes("worker_reachable"));
+});
+
 test("a Worker without an AI binding fails the inference engine check", () => {
   const supervision = summarizeSupervision({
     env: FULL_ENV,

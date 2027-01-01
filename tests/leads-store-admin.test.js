@@ -10,6 +10,7 @@ import {
   generateLeadReference,
   getLeadsDatabaseConfig,
   insertServiceLead,
+  isRetryablePgConnectionError,
   LEAD_REFERENCE_PATTERN,
   LEADS_CONNECTION_TIMEOUT_MS,
   listLeads,
@@ -586,5 +587,24 @@ test("GET /api/admin/leads fails closed with 503 when no Postgres or Supabase ba
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
+  }
+});
+
+
+test("PostgreSQL application/server errors do not trigger connection fallback", () => {
+  for (const error of [
+    Object.assign(new Error("internal database error"), { code: "XX000" }),
+    Object.assign(new Error("permission denied for table service_leads"), { code: "42501" }),
+    Object.assign(new Error("relation service_leads does not exist"), { code: "42P01" }),
+    Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" }),
+  ]) {
+    assert.equal(isRetryablePgConnectionError(error), false, error.code);
+  }
+
+  for (const error of [
+    Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" }),
+    Object.assign(new Error("connection timed out"), { code: "ETIMEDOUT" }),
+  ]) {
+    assert.equal(isRetryablePgConnectionError(error), true, error.code);
   }
 });

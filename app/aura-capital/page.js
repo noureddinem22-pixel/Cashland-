@@ -195,11 +195,11 @@ export default async function AuraCapitalPage({ forcedLocale } = {}) {
           {copy.backHome}
         </Link>
         {" · "}
-        <Link className="foot-link" href="/plateforme-one-universe">
+        <Link className="foot-link" href="/flux-financier">
           Plateforme ONE UNIVERSE
         </Link>
         {" · "}
-        <Link className="foot-link" href="/infrastructure-revenus">
+        <Link className="foot-link" href="/flux-financier">
           Infrastructure revenus
         </Link>
         {" · "}

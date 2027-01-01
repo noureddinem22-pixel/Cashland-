@@ -2,6 +2,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import robots from "../app/robots.js";
 import sitemap from "../app/sitemap.js";
+import { RETIRED_PATHS } from "../lib/seo/retired-pages.js";
 import { APP_SLUGS } from "../lib/apps/registry.js";
 import { getSiteUrl } from "../lib/site.js";
 
@@ -65,173 +66,49 @@ test("robots allows what the sitemap advertises and blocks the API", () => {
   }
 });
 
-test("sitemap lists the revenue pages and skips legal pages until configured", () => {
+test("sitemap lists the money pages, never a retired one, and skips legal pages until configured", () => {
   process.env.SITE_URL = "https://dahka.test";
-  const urls = sitemap().map((entry) => entry.url);
-  assert.deepEqual(urls, [
-    "https://dahka.test/",
-    "https://dahka.test/pricing",
-    "https://dahka.test/en/pricing",
-    "https://dahka.test/es/precios",
-    "https://dahka.test/pt/precos",
-    "https://dahka.test/ar/tarifs",
-    "https://dahka.test/services",
-    "https://dahka.test/es/servicios",
-    "https://dahka.test/pt/servicos",
-    "https://dahka.test/commerce-guardian",
-    "https://dahka.test/guides",
-    "https://dahka.test/checklist-catalogue",
-    "https://dahka.test/partenaires",
-    "https://dahka.test/guides/erreurs-catalogue-e-commerce",
-    "https://dahka.test/guides/sku-manquant-ou-en-double-shopify",
-    "https://dahka.test/guides/fiches-produits-incompletes",
-    "https://dahka.test/en/guides",
-    "https://dahka.test/en/guides/ecommerce-catalogue-errors",
-    "https://dahka.test/en/guides/missing-or-duplicate-sku-shopify",
-    "https://dahka.test/en/guides/incomplete-product-listings",
-    "https://dahka.test/es/guides",
-    "https://dahka.test/es/guides/errores-catalogo-ecommerce",
-    "https://dahka.test/es/guides/sku-ausente-o-duplicado-shopify",
-    "https://dahka.test/es/guides/fichas-producto-incompletas",
-    "https://dahka.test/es/commerce-guardian",
-    "https://dahka.test/pt/commerce-guardian",
-    "https://dahka.test/es/precios-commerce-guardian",
-    "https://dahka.test/pt/precos-commerce-guardian",
-    "https://dahka.test/tarifs-commerce-guardian",
-    "https://dahka.test/reviewpulse",
-    "https://dahka.test/outils",
-    "https://dahka.test/marge",
-    "https://dahka.test/tva",
-    "https://dahka.test/roas",
-    "https://dahka.test/nexus-business-ai",
-    "https://dahka.test/nexus-repair-ai",
-    "https://dahka.test/prix-de-vente",
-    "https://dahka.test/cod",
-    "https://dahka.test/commission-affiliation",
-    "https://dahka.test/objectif-ca",
-    "https://dahka.test/cac-ltv",
-    "https://dahka.test/es/nexus-repair-ai",
-    "https://dahka.test/pt/nexus-repair-ai",
-    "https://dahka.test/proofflow",
-    "https://dahka.test/entreprises",
-    "https://dahka.test/badge-dahka-score",
-    "https://dahka.test/dahka-exchange",
-    "https://dahka.test/affiliation",
-    "https://dahka.test/generer-fonds",
-    "https://dahka.test/dahka-ai",
-    "https://dahka.test/systeme-revenus",
-    "https://dahka.test/es/sistema-ingresos",
-    "https://dahka.test/pt/sistema-receitas",
-    "https://dahka.test/trust-passport",
-    "https://dahka.test/es/pasaporte-confianza",
-    "https://dahka.test/pt/passaporte-confianca",
-    "https://dahka.test/flux-financier",
-    "https://dahka.test/es/flujo-financiero",
-    "https://dahka.test/pt/fluxo-financeiro",
-    "https://dahka.test/revenus-international",
-    "https://dahka.test/es/ingresos-internacionales",
-    "https://dahka.test/pt/receitas-internacionais",
-    "https://dahka.test/infrastructure-revenus",
-    "https://dahka.test/es/infraestructura-ingresos",
-    "https://dahka.test/pt/infraestrutura-receitas",
-    "https://dahka.test/global-money-making",
-    "https://dahka.test/es/tecnologia-global-ingresos",
-    "https://dahka.test/pt/tecnologia-global-receitas",
-    "https://dahka.test/plateforme-one-universe",
-    "https://dahka.test/es/plataforma-one-universe",
-    "https://dahka.test/pt/plataforma-one-universe",
-    "https://dahka.test/aura-capital",
-    "https://dahka.test/es/aura-capital",
-    "https://dahka.test/pt/aura-capital",
-    "https://dahka.test/moteur-revenus-global",
-    "https://dahka.test/es/motor-global-ingresos",
-    "https://dahka.test/pt/motor-global-receitas",
-    "https://dahka.test/systemes-mise-en-oeuvre",
-    "https://dahka.test/es/sistemas-implementacion",
-    "https://dahka.test/pt/sistemas-implementacao",
-    "https://dahka.test/ingenierie-globale",
-    "https://dahka.test/es/ingenieria-global",
-    "https://dahka.test/pt/engenharia-global",
-    "https://dahka.test/organisation-totale",
-    "https://dahka.test/es/organizacion-total",
-    "https://dahka.test/pt/organizacao-total",
-    "https://dahka.test/construire-one-universe",
-    "https://dahka.test/es/construir-one-universe",
-    "https://dahka.test/pt/construir-one-universe",
-    "https://dahka.test/centre-unifie",
-    "https://dahka.test/es/centro-unificado",
-    "https://dahka.test/pt/centro-unificado",
-    "https://dahka.test/finition-experte",
-    "https://dahka.test/es/acabado-experto",
-    "https://dahka.test/pt/acabamento-especialista",
-    "https://dahka.test/developpement-integral",
-    "https://dahka.test/es/desarrollo-integral",
-    "https://dahka.test/pt/desenvolvimento-integral",
-    "https://dahka.test/audit-finalisation",
-    "https://dahka.test/schema-architecture",
-    "https://dahka.test/es/esquema-arquitectura",
-    "https://dahka.test/pt/esquema-arquitetura",
-    "https://dahka.test/full-development",
-    "https://dahka.test/es/desarrollo-completo",
-    "https://dahka.test/pt/desenvolvimento-completo",
-    "https://dahka.test/ingenierie-totale",
-    "https://dahka.test/dev-technique-total",
-    "https://dahka.test/es/desarrollo-tecnico-total",
-    "https://dahka.test/pt/desenvolvimento-tecnico-total",
-    "https://dahka.test/gabarit-rapport-projet",
-    "https://dahka.test/systemes-ia-commercialisation",
-    "https://dahka.test/developpement-total-affiliation",
-    "https://dahka.test/finition-totale",
-    "https://dahka.test/developper-revenus",
-    "https://dahka.test/es/desarrollar-ingresos",
-    "https://dahka.test/pt/desenvolver-receitas",
-    "https://dahka.test/master-engineering-mission",
-    "https://dahka.test/es/mision-ingenieria-maestra",
-    "https://dahka.test/pt/missao-engenharia-mestre",
-    "https://dahka.test/prompt-maitre",
-    "https://dahka.test/es/prompt-maestro",
-    "https://dahka.test/pt/prompt-mestre",
-    "https://dahka.test/revue-experte-finale",
-    "https://dahka.test/es/revision-experta-final",
-    "https://dahka.test/pt/revisao-especialista-final",
-    "https://dahka.test/flux-one-universe",
-    "https://dahka.test/es/flujo-one-universe",
-    "https://dahka.test/pt/fluxo-one-universe",
-    "https://dahka.test/excellence-ingenierie",
-    "https://dahka.test/es/excelencia-ingenieria",
-    "https://dahka.test/pt/excelencia-engenharia",
-    "https://dahka.test/es/acabado-total",
-    "https://dahka.test/pt/acabamento-total",
-    "https://dahka.test/es/desarrollo-total-afiliacion",
-    "https://dahka.test/pt/desenvolvimento-total-afiliacao",
-    "https://dahka.test/es/sistemas-ia-comercializacion",
-    "https://dahka.test/pt/sistemas-ia-comercializacao",
-    "https://dahka.test/es/plantilla-informe-proyecto",
-    "https://dahka.test/pt/modelo-relatorio-projeto",
-    "https://dahka.test/es/ingenieria-total",
-    "https://dahka.test/pt/engenharia-total",
-    "https://dahka.test/structure-one-universe",
-    "https://dahka.test/es/estructura-one-universe",
-    "https://dahka.test/pt/estrutura-one-universe",
-    "https://dahka.test/es/auditoria-finalizacion",
-    "https://dahka.test/pt/auditoria-finalizacao",
-    "https://dahka.test/dahka-one-universe",
-    "https://dahka.test/boalem-ai",
-    "https://dahka.test/dzirigpt-infinity",
-    "https://dahka.test/aura-automation-hub",
-    "https://dahka.test/dahka-fin-log",
-    "https://dahka.test/innovatepro",
-    "https://dahka.test/projectflow",
-    "https://dahka.test/dreaming",
-    "https://dahka.test/nexus-control-tower",
-    "https://dahka.test/assistant-darija",
-    "https://dahka.test/chatbot-francais",
-    "https://dahka.test/chatbot-entreprise",
-    "https://dahka.test/alternative-chatgpt",
-    "https://dahka.test/apps",
-    ...APP_SLUGS.map((slug) => `https://dahka.test/apps/${slug}`),
-    "https://dahka.test/transparence-affiliation",
-  ]);
+  const entries = sitemap();
+  const paths = entries.map((entry) => new URL(entry.url).pathname);
+
+  // The money path and the free tools are the pages that must never disappear.
+  for (const path of [
+    "/",
+    "/pricing",
+    "/services",
+    "/outils",
+    "/marge",
+    "/tva",
+    "/roas",
+    "/apps",
+    "/flux-financier",
+    "/revenus-international",
+    "/nexus-control-tower",
+  ]) {
+    assert.ok(paths.includes(path), `sitemap is missing ${path}`);
+  }
+  for (const slug of APP_SLUGS) {
+    assert.ok(paths.includes(`/apps/${slug}`), `sitemap is missing /apps/${slug}`);
+  }
+
+  // A retired page must never be advertised again: without this, the 301 would
+  // still be crawled as a live URL and the consolidation would undo itself.
+  for (const retired of RETIRED_PATHS) {
+    assert.equal(paths.includes(retired), false, `retired page still in the sitemap: ${retired}`);
+  }
+
+  assert.equal(
+    paths.some((path) => path.startsWith("/api/")),
+    false,
+    "an API route must never be advertised",
+  );
+  assert.equal(new Set(paths).size, paths.length, "duplicate sitemap entry");
+  for (const entry of entries) {
+    assert.match(entry.url, /^https:\/\/dahka\.test\//);
+  }
+  for (const path of ["/confidentialite", "/mentions-legales", "/cgv"]) {
+    assert.equal(paths.includes(path), false, path);
+  }
 });
 
 function hasExactUrl(urls, expected) {

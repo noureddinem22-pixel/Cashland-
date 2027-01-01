@@ -514,6 +514,15 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - `SITEMAP_LAST_MODIFIED` (ISO date) is set in `vercel.json` for the deploy that
   ships content, so the sitemap publishes a `lastmod` Google can trust. Bump it
   when a deploy changes copy or adds pages; never compute it at request time.
+- 78 duplicated "engineering journal" URLs (26 FR + 26 ES + 26 PT) were retired on
+  2027-01-01: they restated the same ecosystem state in three languages, were
+  powered by no engine and could take no payment. `lib/seo/retired-pages.js` is the
+  single table; `next.config.mjs` derives the 308 redirects from it (FR to
+  `/flux-financier`, ES/PT to their own money-language sibling), the sitemap and
+  robots no longer advertise them, and the page files, copy modules and tests are
+  deleted rather than hidden. `tests/seo-retired-pages.test.js` refuses a dangling
+  target, a duplicate, a retired page still on disk, or a payment page added by
+  mistake. The sitemap went from 173 to 95 URLs. See `docs/CONSOLIDATION-PAGES.md`.
 
 ## International
 

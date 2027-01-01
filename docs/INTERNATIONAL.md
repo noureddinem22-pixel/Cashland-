@@ -12,7 +12,7 @@ France. Il ne remplace pas `docs/MONETIZATION_ROLLOUT.md` (paiement par devise) 
 | Locale de contenu | `lib/i18n/translated-routes.js` | `fr`, `en`, `es`, `pt` | Langue réellement écrite dans la page, `<html lang>`, hreflang |
 
 Une locale de contenu sans catalogue UI (`es`, `pt`) est servie par des pages qui
-portent leur propre copie (`lib/commerce-guardian/copy.js`, `lib/global-master-engineering.js`,
+portent leur propre copie (`lib/commerce-guardian/copy.js`, `lib/revenus-international.js`,
 etc.). Le layout racine ne traduit que le lien d'évitement (`lib/i18n/chrome.js`) :
 c'est la seule chaîne qu'il rend lui-même pour ces routes.
 

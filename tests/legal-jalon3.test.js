@@ -171,7 +171,8 @@ test(
     terms_accepted: "true",
     legal_consent_version: LEGAL_CONSENT_VERSION,
   });
-});
+  },
+);
 
 test(
   "LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Algerian Darija without Moroccan markers",
@@ -221,7 +222,8 @@ test(
       `Moroccan marker found in dz legal messages: ${moroccanMarker}`,
     );
   }
-});
+  },
+);
 
 test(
   "legal locale helpers resolve cookies, Accept-Language, RTL direction and ar-DZ lang",
@@ -247,7 +249,8 @@ test(
     legalMessages("unknown").layout.pill,
     LEGAL_MESSAGES.fr.layout.pill,
   );
-});
+  },
+);
 
 test(
   "POST /api/billing/checkout fails closed with 503 LEGAL_NOT_CONFIGURED when LEGAL_* is absent",
@@ -269,7 +272,8 @@ test(
   } finally {
     restoreEnv(snapshot);
   }
-});
+  },
+);
 
 test(
   "POST /api/billing/checkout fails closed when French consumer mediator details are missing",
@@ -293,7 +297,8 @@ test(
   } finally {
     restoreEnv(snapshot);
   }
-});
+  },
+);
 
 test(
   "POST /api/billing/checkout rejects missing L221-28 waiver with 400 WITHDRAWAL_WAIVER_REQUIRED",
@@ -310,7 +315,8 @@ test(
   } finally {
     restoreEnv(snapshot);
   }
-});
+  },
+);
 
 test(
   "POST /api/billing/checkout propagates L221-28 consent metadata to Stripe",
@@ -358,7 +364,8 @@ test(
     globalThis.fetch = originalFetch;
     restoreEnv(snapshot);
   }
-});
+  },
+);
 
 test(
   "POST /api/billing/checkout propagates L221-28 consent metadata to Polar",
@@ -409,7 +416,8 @@ test(
     globalThis.fetch = originalFetch;
     restoreEnv(snapshot);
   }
-});
+  },
+);
 
 test(
   "ProCheckoutPanel checkbox defaults to unchecked and LegalLayout stays fail-closed 404",
@@ -427,7 +435,8 @@ test(
     "utf8",
   );
   assert.match(layoutSource, /if \(!legal\.configured\) notFound\(\)/);
-});
+  },
+);
 
 test(
   "evaluateJalon3Preflight reports PRÉPARÉ on empty env and CONFIRMÉ on complete env without leaking secrets",
@@ -500,4 +509,5 @@ test(
       "Secret leaked in preflight output",
     );
   }
-});
+  },
+);

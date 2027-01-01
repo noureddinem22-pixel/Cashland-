@@ -84,6 +84,17 @@ export default async function MentionsLegalesPage() {
 
       <h2>{mentions.disputesHeading}</h2>
       <p>{disputes}</p>
+      {legal.consumerMediationConfigured ? (
+        <p>
+          {mentions.mediatorLabel} {legal.mediatorName}
+          <br />
+          {legal.mediatorAddress}
+          <br />
+          <a href={legal.mediatorUrl} rel="noopener noreferrer">
+            {legal.mediatorUrl}
+          </a>
+        </p>
+      ) : null}
     </article>
   );
 }

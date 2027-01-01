@@ -67,13 +67,17 @@ export default async function ConfidentialitePage() {
           ))}
         </tbody>
       </table>
-      <p>{formatText(privacy.noCardNote, { provider })}</p>
+      <p>
+        {billing.ready
+          ? formatText(privacy.noCardNote, { provider })
+          : privacy.noCardNoteDisabled}
+      </p>
 
       <h2>{privacy.processorsHeading}</h2>
       <ul>
         <li>{privacy.processors.vercel}</li>
         <li>{privacy.processors.cloudflare}</li>
-        <li>{paymentProcessor}</li>
+        {billing.ready ? <li>{paymentProcessor}</li> : null}
         <li>{privacy.processors.upstash}</li>
         <li>{privacy.processors.postgres}</li>
       </ul>

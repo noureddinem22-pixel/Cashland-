@@ -17,6 +17,9 @@ const LEGAL = {
   LEGAL_PUBLICATION_DIRECTOR: "N. Dahka",
   LEGAL_HOST_NAME: "Vercel Inc.",
   LEGAL_HOST_ADDRESS: "440 N Barranca Ave, Covina, CA",
+  LEGAL_MEDIATOR_NAME: "Médiateur Exemple",
+  LEGAL_MEDIATOR_ADDRESS: "1 rue Exemple, 75000 Paris",
+  LEGAL_MEDIATOR_URL: "https://mediator.example.test",
 };
 
 const priceBookCurrencies = Object.keys(PRICE_BOOK.plans.pro.monthly);
@@ -46,7 +49,11 @@ test("an unconfigured market fails closed with the exact missing keys", () => {
   assert.equal(market.chargeableNow, false);
   assert.deepEqual(
     market.blockers.map((blocker) => blocker.code),
-    ["LEGAL_NOT_CONFIGURED", "PROVIDER_PRICE_MISSING"],
+    [
+      "LEGAL_NOT_CONFIGURED",
+      "CONSUMER_MEDIATOR_NOT_CONFIGURED",
+      "PROVIDER_PRICE_MISSING",
+    ],
   );
   assert.deepEqual(market.missingKeys, [
     "STRIPE_PRICE_PRO_MONTHLY_USD",
@@ -75,7 +82,31 @@ test("a provider price plus legal identity opens the checkout gate", () => {
   });
 });
 
-test("manual licences open the offline gate per market", () => {
+test("a French provider price is not launch-ready without consumer mediator details", () => {
+  const market = marketReadiness({
+    env: {
+      LEGAL_ENTITY_NAME: "DAHKA SAS",
+      LEGAL_ENTITY_ADDRESS: "1 rue de la Paix, 75002 Paris",
+      LEGAL_CONTACT_EMAIL: "contact@dahka.example",
+      LEGAL_PUBLICATION_DIRECTOR: "N. Dahka",
+      LEGAL_HOST_NAME: "Vercel Inc.",
+      LEGAL_HOST_ADDRESS: "440 N Barranca Ave, Covina, CA",
+      STRIPE_PRICE_PRO_MONTHLY: "price_monthly",
+      STRIPE_PRICE_PRO_YEARLY: "price_yearly",
+    },
+    currency: "eur",
+  });
+  assert.equal(market.status, "prepared");
+  assert.equal(market.chargeableNow, false);
+  assert.equal(market.readyOnActiveChannel, false);
+  assert.ok(
+    market.blockers.some(
+      (blocker) => blocker.code === "CONSUMER_MEDIATOR_NOT_CONFIGURED",
+    ),
+  );
+});
+
+test("manual licences stay prepared until legal identity and mediation are configured", () => {
   const { publicKey } = generateManualKeyPair();
   const market = marketReadiness({
     env: {
@@ -85,11 +116,15 @@ test("manual licences open the offline gate per market", () => {
     },
     currency: "dzd",
   });
-  assert.equal(market.status, "manual");
-  assert.equal(market.manualLive, true);
-  assert.equal(market.chargeableNow, true);
-  // Legal identity is still missing: the market is sellable but not launch-ready.
+  assert.equal(market.status, "prepared");
+  assert.equal(market.manualLive, false);
+  assert.equal(market.chargeableNow, false);
   assert.ok(market.blockers.some((blocker) => blocker.code === "LEGAL_NOT_CONFIGURED"));
+  assert.ok(
+    market.blockers.some(
+      (blocker) => blocker.code === "CONSUMER_MEDIATOR_NOT_CONFIGURED",
+    ),
+  );
 });
 
 test("plan is deterministic, covers 34 markets and never reports revenue", () => {

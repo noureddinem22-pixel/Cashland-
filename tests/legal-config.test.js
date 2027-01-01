@@ -12,6 +12,9 @@ const COMPLETE = {
   LEGAL_PUBLICATION_DIRECTOR: "Noureddine M.",
   LEGAL_HOST_NAME: "Vercel Inc.",
   LEGAL_HOST_ADDRESS: "1 Example Street, Example City",
+  LEGAL_MEDIATOR_NAME: "Médiateur Exemple",
+  LEGAL_MEDIATOR_ADDRESS: "1 rue Exemple, 75000 Paris",
+  LEGAL_MEDIATOR_URL: "https://mediator.example.test",
   LEGAL_COUNTRY: "France",
   LEGAL_UPDATED_AT: "2026-12-14",
 };
@@ -47,4 +50,20 @@ test("complete configuration exposes trimmed values", () => {
   assert.equal(config.name, "DAHKA");
   assert.equal(config.country, "France");
   assert.equal(config.updatedAt, "2026-12-14");
+  assert.equal(config.consumerMediationConfigured, true);
+});
+
+test("French consumer mediation is not ready without a verified HTTPS URL", () => {
+  const missing = getLegalConfig({
+    ...COMPLETE,
+    LEGAL_MEDIATOR_URL: "",
+  });
+  assert.equal(missing.configured, true);
+  assert.equal(missing.consumerMediationConfigured, false);
+
+  const insecure = getLegalConfig({
+    ...COMPLETE,
+    LEGAL_MEDIATOR_URL: "http://mediator.example.test",
+  });
+  assert.equal(insecure.consumerMediationConfigured, false);
 });

@@ -25,6 +25,9 @@ const ENV_KEYS = [
   "LEGAL_PUBLICATION_DIRECTOR",
   "LEGAL_HOST_NAME",
   "LEGAL_HOST_ADDRESS",
+  "LEGAL_MEDIATOR_NAME",
+  "LEGAL_MEDIATOR_ADDRESS",
+  "LEGAL_MEDIATOR_URL",
 ];
 
 const SECRET = "s".repeat(40);
@@ -43,6 +46,9 @@ function configure() {
   process.env.LEGAL_PUBLICATION_DIRECTOR = "Direction Exemple";
   process.env.LEGAL_HOST_NAME = "Vercel Inc.";
   process.env.LEGAL_HOST_ADDRESS = "440 N Barranca Ave, Covina, CA";
+  process.env.LEGAL_MEDIATOR_NAME = "Médiateur Exemple";
+  process.env.LEGAL_MEDIATOR_ADDRESS = "1 rue Exemple, 75000 Paris";
+  process.env.LEGAL_MEDIATOR_URL = "https://mediator.example.test";
 }
 
 function reset() {

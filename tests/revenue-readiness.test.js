@@ -4,6 +4,17 @@ import { generateManualKeyPair } from "../lib/billing/manual-license-v2.js";
 import { revenueReadiness } from "../lib/revenue/readiness.js";
 
 const SECRET = "s".repeat(40);
+const LEGAL = {
+  LEGAL_ENTITY_NAME: "DAHKA SAS",
+  LEGAL_ENTITY_ADDRESS: "1 rue de la Paix, 75002 Paris",
+  LEGAL_CONTACT_EMAIL: "contact@dahka.example",
+  LEGAL_PUBLICATION_DIRECTOR: "N. Dahka",
+  LEGAL_HOST_NAME: "Vercel Inc.",
+  LEGAL_HOST_ADDRESS: "440 N Barranca Ave, Covina, CA",
+  LEGAL_MEDIATOR_NAME: "Médiateur Exemple",
+  LEGAL_MEDIATOR_ADDRESS: "1 rue Exemple, 75000 Paris",
+  LEGAL_MEDIATOR_URL: "https://mediator.example.test",
+};
 
 test("empty env: manual setup is the fastest path with 3 steps", () => {
   const r = revenueReadiness({ env: {}, currencies: ["eur"] });
@@ -13,6 +24,7 @@ test("empty env: manual setup is the fastest path with 3 steps", () => {
   assert.deepEqual(r.fastestPath.steps, [
     "MANUAL_LICENSES=true",
     "BILLING_COOKIE_SECRET=<32+ chars> or MANUAL_LICENSE_PUBLIC_KEY=<ed25519 public key>",
+    "LEGAL_MEDIATOR_NAME, LEGAL_MEDIATOR_ADDRESS and verified HTTPS LEGAL_MEDIATOR_URL for French consumer sales",
     "MANUAL_ORDER_URL=<https checkout> or BILLING_SALES_EMAIL=<sales address> or LEADS_WEBHOOK_URL with the six LEGAL_* values",
   ]);
   assert.equal(r.legal.ready, false);
@@ -22,6 +34,7 @@ test("empty env: manual setup is the fastest path with 3 steps", () => {
 test("manual configured: fastest path is manual with no steps", () => {
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       MANUAL_LICENSES: "true",
       BILLING_COOKIE_SECRET: SECRET,
       BILLING_SALES_EMAIL: "sales@example.com",
@@ -37,6 +50,7 @@ test("a public key makes manual setup ready without a secret", () => {
   const pair = generateManualKeyPair();
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       MANUAL_LICENSES: "true",
       MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
       BILLING_SALES_EMAIL: "sales@example.com",
@@ -53,6 +67,7 @@ test("a public key makes manual setup ready without a secret", () => {
 test("online checkout ready when billing, secret, creds and a price exist", () => {
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,
       STRIPE_SECRET_KEY: "sk_test_x",
@@ -69,6 +84,8 @@ test("online checkout ready when billing, secret, creds and a price exist", () =
 test("a non-default currency product opens checkout readiness", () => {
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
+      LEGAL_COUNTRY: "United States",
       BILLING_PROVIDER: "polar",
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,
@@ -88,6 +105,7 @@ test("a non-default currency product opens checkout readiness", () => {
 test("the full price book is reported outside the focus list", () => {
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,
       STRIPE_SECRET_KEY: "sk_test_x",
@@ -115,6 +133,7 @@ test("legal readiness counts the six required values", () => {
   assert.equal(partial.legal.present, 2);
   const full = revenueReadiness({
     env: {
+      ...LEGAL,
       LEGAL_ENTITY_NAME: "a",
       LEGAL_ENTITY_ADDRESS: "b",
       LEGAL_CONTACT_EMAIL: "c",
@@ -125,11 +144,28 @@ test("legal readiness counts the six required values", () => {
     currencies: ["eur"],
   });
   assert.equal(full.legal.ready, true);
+  assert.equal(full.legal.consumerMediationReady, false);
+});
+
+test("French online checkout remains blocked until consumer mediation is configured", () => {
+  const r = revenueReadiness({
+    env: {
+      BILLING_ENABLED: "true",
+      BILLING_COOKIE_SECRET: SECRET,
+      STRIPE_SECRET_KEY: "sk_test_x",
+      STRIPE_PRICE_PRO_MONTHLY: "price_1",
+    },
+    currencies: ["eur"],
+  });
+  assert.equal(r.payment.checkoutReady, false);
+  assert.equal(r.legal.consumerMediationRequired, true);
+  assert.equal(r.legal.consumerMediationReady, false);
 });
 
 test("polar uses POLAR_ACCESS_TOKEN for checkout readiness", () => {
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       BILLING_PROVIDER: "polar",
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,
@@ -159,6 +195,7 @@ test("a missing private key replaces 'sell now' with the key generation step", (
   const pair = generateManualKeyPair();
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       MANUAL_LICENSES: "true",
       MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
       BILLING_SALES_EMAIL: "sales@example.com",
@@ -176,6 +213,7 @@ test("a mismatched private key asks for the matching key or a rotation", () => {
   const pair = generateManualKeyPair();
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       MANUAL_LICENSES: "true",
       MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
       BILLING_SALES_EMAIL: "sales@example.com",
@@ -191,6 +229,7 @@ test("a matching private key keeps the manual path actionable", () => {
   const pair = generateManualKeyPair();
   const r = revenueReadiness({
     env: {
+      ...LEGAL,
       MANUAL_LICENSES: "true",
       MANUAL_LICENSE_PUBLIC_KEY: pair.publicKey,
       BILLING_SALES_EMAIL: "sales@example.com",

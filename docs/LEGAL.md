@@ -7,9 +7,17 @@ Les quatre pages `app/(legal)/` sont livrées avec le code en **4 langues** (fra
 | État | Résultat |
 | --- | --- |
 | Une ou plusieurs des 6 variables `LEGAL_*` absentes | `404` sur `/mentions-legales`, `/cgv`, `/confidentialite`, `/contact` ; liens masqués ; `POST /api/billing/checkout` bloqué en `503 LEGAL_NOT_CONFIGURED` |
-| Les 6 variables `LEGAL_*` présentes et valides | Pages légales servies en FR / EN / AR RTL / Darija DZ ; liens affichés ; checkout autorisé sous réserve du consentement explicite article L221-28 |
+| Les 6 variables d'identité `LEGAL_*` présentes et valides | Pages légales servies en FR / EN / AR RTL / Darija DZ ; checkout autorisé sous réserve du médiateur français (si applicable), du consentement explicite article L221-28 et des autres préflights |
 
 `npm run check:env` refuse une configuration partielle et valide le format de `LEGAL_CONTACT_EMAIL`.
+
+## Médiation de la consommation — blocage avant vente B2C en France
+
+- La plateforme européenne de règlement en ligne des litiges (RLL/ODR) a été arrêtée le 20 juillet 2025 : ne plus la mentionner ni créer de lien vers elle.
+- Pour les ventes aux consommateurs en France, le professionnel doit communiquer les coordonnées du médiateur de la consommation dont il relève (nom, adresse postale et site internet), de façon visible sur le site et dans les CGV / documents commerciaux.
+- Le dépôt ne contient pas de coordonnées vérifiées d'un médiateur désigné. Ne pas en inventer : avant toute ouverture des ventes B2C, faire désigner le médiateur compétent et publier ses coordonnées réelles dans les pages légales et les CGV. Tant que ce point n'est pas validé, conserver le checkout consommateur désactivé.
+- Cette correction supprime uniquement les références obsolètes à la plateforme ODR ; elle ne constitue pas une validation juridique complète.
+- Les pages CGV, confidentialité et contact doivent refléter l'état réel du checkout. Quand `billing.ready` est faux, elles ne doivent pas annoncer Stripe/Polar, un portail client, un renouvellement automatique ni un traitement de carte bancaire.
 
 ## Variables d'environnement `LEGAL_*`
 
@@ -21,6 +29,14 @@ Requises (6 variables obligatoires — ne jamais inventer de valeur fictive) :
 - `LEGAL_PUBLICATION_DIRECTOR` : nom du directeur de la publication (LCEN)
 - `LEGAL_HOST_NAME` : nom de l'hébergeur (ex. Vercel Inc.)
 - `LEGAL_HOST_ADDRESS` : adresse postale de l'hébergeur
+
+Pour les ventes B2C en France, trois coordonnées supplémentaires sont obligatoires avant activation du checkout :
+
+- `LEGAL_MEDIATOR_NAME` : nom réel du médiateur de la consommation désigné
+- `LEGAL_MEDIATOR_ADDRESS` : adresse postale réelle du médiateur
+- `LEGAL_MEDIATOR_URL` : URL HTTPS officielle du médiateur (vérifiée)
+
+Ces variables ne sont pas inventées ni requises pour les seuls parcours B2B. Le préflight et `POST /api/billing/checkout` bloquent les ventes B2C en France tant que ces coordonnées ne sont pas complètes. Lorsqu'elles sont configurées, elles sont publiées sur les mentions légales et dans les CGV.
 
 Optionnelles (recommandées pour une entité française) :
 

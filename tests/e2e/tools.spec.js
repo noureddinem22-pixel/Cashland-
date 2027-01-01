@@ -4,7 +4,7 @@ test("the free tools hub lists every calculator", async ({ page }) => {
   await page.goto("/outils");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   const cards = page.locator(".tool-card");
-  await expect(cards).toHaveCount(5);
+  await expect(cards).toHaveCount(8);
   await expect(cards.nth(0).getByRole("heading", { level: 2 })).toHaveText("MARGE NETTE");
   await expect(cards.nth(1).getByRole("heading", { level: 2 })).toHaveText("TVA CLAIRE");
   await expect(page.locator('a[data-tool="marge"]')).toHaveAttribute("href", "/marge");
@@ -24,6 +24,16 @@ test("the free tools hub lists every calculator", async ({ page }) => {
     "href",
     "/nexus-repair-ai",
   );
+  await expect(cards.nth(5).getByRole("heading", { level: 2 })).toHaveText(
+    "PRIX DE VENTE",
+  );
+  await expect(cards.nth(6).getByRole("heading", { level: 2 })).toHaveText(
+    "COD RENTABLE",
+  );
+  await expect(cards.nth(7).getByRole("heading", { level: 2 })).toHaveText(
+    "COMMISSION AFFILIATION",
+  );
+  await expect(page.locator('a[data-tool="cod"]')).toHaveAttribute("href", "/cod");
 });
 
 test("MARGE NETTE recomputes when a preset is applied", async ({ page }) => {
@@ -135,4 +145,29 @@ test("FIN-LOG cash-flow simulator recomputes by scenario, honestly labelled", as
   await expect(finalCash).not.toHaveText(central);
   await expect(page.locator('a[href="/tarifs-commerce-guardian"]')).toBeVisible();
   await expect(page.locator('a[href="/services#devis"]').first()).toBeVisible();
+});
+
+test.describe("calculateurs /lib/calc", () => {
+  test("PRIX DE VENTE renvoie le prix qui tient la marge visée", async ({ page }) => {
+    await page.goto("/prix-de-vente");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator('[data-output="priceTtc"]')).toContainText("25,21");
+    await page.getByLabel("Marge nette visée (% du prix HT)").fill("40");
+    await expect(page.locator('[data-output="priceTtc"]')).not.toContainText("25,21");
+  });
+
+  test("COD RENTABLE calcule le profit par colis expédié", async ({ page }) => {
+    await page.goto("/cod");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator('[data-output="profitPerShipped"]')).toContainText("881");
+    await page.getByLabel("Taux de confirmation (%)").fill("30");
+    await expect(page.locator(".calc-flags")).toContainText("coûte de l'argent");
+  });
+
+  test("COMMISSION AFFILIATION garde la précision du gain par clic", async ({ page }) => {
+    await page.goto("/commission-affiliation");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.locator('[data-output="epc"]')).toContainText("0,0559");
+    await expect(page.locator('[data-output="clicksForTarget"]')).toContainText("17");
+  });
 });

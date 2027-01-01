@@ -11,6 +11,13 @@ Les quatre pages `app/(legal)/` sont livrées avec le code en **4 langues** (fra
 
 `npm run check:env` refuse une configuration partielle et valide le format de `LEGAL_CONTACT_EMAIL`.
 
+## Médiation de la consommation — blocage avant vente B2C en France
+
+- La plateforme européenne de règlement en ligne des litiges (RLL/ODR) a été arrêtée le 20 juillet 2025 : ne plus la mentionner ni créer de lien vers elle.
+- Pour les ventes aux consommateurs en France, le professionnel doit communiquer les coordonnées du médiateur de la consommation dont il relève (nom, adresse postale et site internet), de façon visible sur le site et dans les CGV / documents commerciaux.
+- Le dépôt ne contient pas de coordonnées vérifiées d'un médiateur désigné. Ne pas en inventer : avant toute ouverture des ventes B2C, faire désigner le médiateur compétent et publier ses coordonnées réelles dans les pages légales et les CGV. Tant que ce point n'est pas validé, conserver le checkout consommateur désactivé.
+- Cette correction supprime uniquement les références obsolètes à la plateforme ODR ; elle ne constitue pas une validation juridique complète.
+
 ## Variables d'environnement `LEGAL_*`
 
 Requises (6 variables obligatoires — ne jamais inventer de valeur fictive) :

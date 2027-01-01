@@ -219,6 +219,23 @@ test.describe("localized Commerce Guardian pricing pages", () => {
   }
 });
 
+test.describe("spanish pricing", () => {
+  test.use({ locale: "es-ES" });
+
+  test("keeps its canonical on the URL that serves it", async ({ page }) => {
+    await page.goto("/pricing");
+
+    await expect(page.getByRole("heading", { name: "Elige tu plan" })).toBeVisible();
+    await expect(page.locator("main.pricing")).toHaveAttribute("lang", "es");
+    // The copy follows the browser, the canonical follows the URL: the indexable
+    // Spanish page is /es/precios, never /pricing.
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/pricing$/,
+    );
+  });
+});
+
 test.describe("localized money pages", () => {
   test("the Arabic URL beats the French locale cookie", async ({ page, context }) => {
     await context.addCookies([
@@ -250,12 +267,44 @@ test.describe("localized money pages", () => {
     await expect(page.locator("#pro")).toContainText("109");
   });
 
+  test("the Spanish URL serves Spanish copy on a local price", async ({ page }) => {
+    await page.goto("/es/precios?currency=eur");
+
+    const heading = page.getByRole("heading", { name: "Elige tu plan" });
+    await expect(heading).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator("main.pricing")).toHaveAttribute("lang", "es");
+    await expect(page.locator("select").first()).toHaveValue("eur");
+    await expect(page.locator("#pro")).toContainText("9,99");
+  });
+
+  test("the Portuguese URL serves Portuguese copy on a local price", async ({ page }) => {
+    await page.goto("/pt/precos?currency=eur");
+
+    const heading = page.getByRole("heading", { name: "Escolha o seu plano" });
+    await expect(heading).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt");
+    await expect(page.locator("main.pricing")).toHaveAttribute("lang", "pt");
+  });
+
   test("a market visitor gets an order channel", async ({ page }) => {
     await page.goto("/ar/tarifs?currency=aed");
 
     // A price with no way to pay is not a funnel.
     const order = page.locator('#pro a[href^="mailto:sales@dahka.test"]');
     await expect(order).toBeVisible();
+  });
+
+  test("the switcher reaches the Spanish and Portuguese money pages", async ({
+    page,
+  }) => {
+    await page.goto("/es/precios");
+    await page.getByRole("button", { name: /PT/ }).click();
+
+    await expect(page).toHaveURL(/\/pt\/precos$/);
+    await expect(
+      page.getByRole("heading", { name: "Escolha o seu plano" }),
+    ).toBeVisible();
   });
 
   test("the switcher leads to the sibling URL", async ({ page }) => {

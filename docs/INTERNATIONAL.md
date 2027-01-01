@@ -34,10 +34,11 @@ Ajouter une traduction = ajouter une ligne dans la table. `tests/i18n-translated
 correspondante, si une page déclarée manque sur le disque, ou si un chemin apparaît
 dans deux clusters.
 
-Un cluster n'a pas besoin d'être complet : la page d'argent est `fr/en/ar`
-(`/pricing`, `/en/pricing`, `/ar/tarifs`) parce que la copie de tarification n'existe
-qu'en fr/en/ar. `localizedPath(path, locale)` renvoie toujours une URL servie et
-retombe sur le FR plutôt que d'annoncer une traduction absente.
+Un cluster n'a pas besoin d'être complet. La page d'argent, elle, couvre désormais
+toutes les langues qui ont une copie de tarification : `fr`, `en`, `es`, `pt`, `ar`
+(`/pricing`, `/en/pricing`, `/es/precios`, `/pt/precos`, `/ar/tarifs`).
+`localizedPath(path, locale)` renvoie toujours une URL servie et retombe sur le FR
+plutôt que d'annoncer une traduction absente.
 
 ## La page d'argent a enfin des URL indexables
 
@@ -49,6 +50,16 @@ prime sur le cookie, donc `PricingLocaleSwitcher` navigue vers l'URL sœur au li
 réécrire un cookie sans effet, et les pages localisées **doivent** transmettre
 `props` à `PricingPage` : forcer la langue en perdant `searchParams` publiait le
 prix EUR en JSON-LD sur la page arabe.
+
+`/es/precios` et `/pt/precos` suivent la même règle pour les deux langues qui
+avaient 40 pages de contenu (`/es/*`, `/pt/*`) mais aucune page d'argent : elles
+renvoyaient vers la tarification française. La copie vient de
+`lib/billing/messages.js` (`es`, `pt`), le cluster de `TRANSLATED_ROUTES`, et le
+sitemap, robots.txt et hreflang suivent automatiquement. `es` et `pt` restent des
+locales de contenu : le sélecteur de la page d'argent navigue vers l'URL sœur et
+n'écrit pas `dahka_locale`, qui ne pilote que `fr/en/ar/dz`. Les CTA de
+`/es/organizacion-total` et `/pt/organizacao-total` passent par `localizedPath`,
+donc un lecteur hispanophone ou lusophone reste dans sa langue jusqu'au paiement.
 
 ## `<html lang>` vient de l'URL, pas du cookie
 

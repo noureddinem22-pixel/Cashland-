@@ -87,6 +87,23 @@ confirmed. Status: **UNKNOWN** until validated per market.
 5. Confirm tax treatment for that country.
 6. Only then market the price in that currency.
 
+## The money page URL per language
+
+A market can only convert on a page it can read and Google can index. Every
+language that owns pricing copy now owns a URL, and the sitemap, `robots.txt`
+and hreflang follow `TRANSLATED_ROUTES` automatically:
+
+| Language | URL | Markets |
+| --- | --- | --- |
+| French | `/pricing` | France, francophone |
+| English | `/en/pricing` | wave 2 (USD, GBP, CHF, CAD, AUD, NZD) |
+| Spanish | `/es/precios` | Spain, LatAm (EUR / local price when configured) |
+| Portuguese | `/pt/precos` | Portugal, Brazil |
+| Arabic | `/ar/tarifs` | wave 3 (Gulf) |
+
+Darija has copy but no URL of its own: it stays on `/pricing`. See
+`docs/INTERNATIONAL.md` for the `<html lang>`, canonical and switcher rules.
+
 ## Guardrails
 
 - Never charge a local amount without a matching provider price.

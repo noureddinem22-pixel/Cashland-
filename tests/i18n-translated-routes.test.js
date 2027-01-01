@@ -104,12 +104,14 @@ test("content locales cover French, English, Spanish, Portuguese and Arabic", ()
 });
 
 test("the money page exposes a canonical URL per language, never a dead link", () => {
-  // /pricing is the only cluster whose languages are fr/en/ar: the pricing copy
-  // is not translated to es/pt, so a canonical must never point at one.
+  // Every locale that owns pricing copy also owns an indexable URL: a market
+  // that can be charged must have a page Google can rank.
   assert.equal(localizedPath("/pricing", "fr"), "/pricing");
   assert.equal(localizedPath("/pricing", "en"), "/en/pricing");
+  assert.equal(localizedPath("/pricing", "es"), "/es/precios");
+  assert.equal(localizedPath("/pricing", "pt"), "/pt/precos");
   assert.equal(localizedPath("/pricing", "ar"), "/ar/tarifs");
-  assert.equal(localizedPath("/pricing", "es"), "/pricing");
+  // Darija has copy but no URL of its own, so it must stay on the French page.
   assert.equal(localizedPath("/pricing", "dz"), "/pricing");
   assert.equal(localizedPath("/unknown", "ar"), "/unknown");
   // The Darija copy exists but has no URL of its own, so it stays on the French
@@ -125,6 +127,8 @@ test("localized money pages forward query strings and pin their language", () =>
   // Arabic page, so the contract is asserted on the source itself.
   for (const [path, locale] of [
     ["/en/pricing", "en"],
+    ["/es/precios", "es"],
+    ["/pt/precos", "pt"],
     ["/ar/tarifs", "ar"],
   ]) {
     const source = readFileSync(new URL(`app${path}/page.js`, root), "utf8");

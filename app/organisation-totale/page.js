@@ -6,6 +6,7 @@ import {
   normalizeLocale,
 } from "../../lib/i18n/locales.js";
 import { getMessages } from "../../lib/i18n/messages.js";
+import { localizedPath } from "../../lib/i18n/translated-routes.js";
 import {
   ORG_DIRECTIONS,
   ORG_ES_PATH,
@@ -158,7 +159,7 @@ export default async function OrganizationPage({ forcedLocale } = {}) {
                   <FunnelLink
                     event="org_direction_click"
                     className="plan-cta secondary"
-                    href={entry.path}
+                    href={localizedPath(entry.path, locale)}
                   >
                     {copy.directionNames[entry.id]}
                   </FunnelLink>
@@ -184,7 +185,7 @@ export default async function OrganizationPage({ forcedLocale } = {}) {
                   <FunnelLink
                     event="org_platform_click"
                     className="plan-cta secondary"
-                    href={entry.path}
+                    href={localizedPath(entry.path, locale)}
                   >
                     {ORG_PLATFORM_NAMES[entry.id]}
                   </FunnelLink>

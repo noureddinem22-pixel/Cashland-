@@ -138,117 +138,117 @@ function sameOriginRequest(body) {
 test(
   "validateCheckoutConsent enforces strict boolean acceptance of L221-28 waiver and terms",
   () => {
-  for (const invalid of [
-    null,
-    {},
-    { withdrawalWaiverAccepted: true },
-    { termsAccepted: true },
-    { withdrawalWaiverAccepted: false, termsAccepted: true },
-    { withdrawalWaiverAccepted: true, termsAccepted: false },
-    { withdrawalWaiverAccepted: "true", termsAccepted: "true" },
-  ]) {
-    const result = validateCheckoutConsent(invalid);
-    assert.equal(result.ok, false);
-    assert.equal(result.code, "WITHDRAWAL_WAIVER_REQUIRED");
-  }
+    for (const invalid of [
+      null,
+      {},
+      { withdrawalWaiverAccepted: true },
+      { termsAccepted: true },
+      { withdrawalWaiverAccepted: false, termsAccepted: true },
+      { withdrawalWaiverAccepted: true, termsAccepted: false },
+      { withdrawalWaiverAccepted: "true", termsAccepted: "true" },
+    ]) {
+      const result = validateCheckoutConsent(invalid);
+      assert.equal(result.ok, false);
+      assert.equal(result.code, "WITHDRAWAL_WAIVER_REQUIRED");
+    }
 
-  const fixedNow = new Date("2026-12-24T15:30:00.000Z");
-  const valid = validateCheckoutConsent(
-    {
-      withdrawalWaiverAccepted: true,
-      termsAccepted: true,
-      legalConsentVersion: "2026-12-24",
-    },
-    { now: fixedNow },
-  );
-  assert.equal(valid.ok, true);
-  assert.equal(valid.consent.acceptedAt, "2026-12-24T15:30:00.000Z");
-  assert.equal(valid.consent.version, LEGAL_CONSENT_VERSION);
+    const fixedNow = new Date("2026-12-24T15:30:00.000Z");
+    const valid = validateCheckoutConsent(
+      {
+        withdrawalWaiverAccepted: true,
+        termsAccepted: true,
+        legalConsentVersion: "2026-12-24",
+      },
+      { now: fixedNow },
+    );
+    assert.equal(valid.ok, true);
+    assert.equal(valid.consent.acceptedAt, "2026-12-24T15:30:00.000Z");
+    assert.equal(valid.consent.version, LEGAL_CONSENT_VERSION);
 
-  assert.deepEqual(consentToMetadata(valid.consent), {
-    l221_28_waiver_accepted: "true",
-    l221_28_waiver_timestamp: "2026-12-24T15:30:00.000Z",
-    terms_accepted: "true",
-    legal_consent_version: LEGAL_CONSENT_VERSION,
-  });
+    assert.deepEqual(consentToMetadata(valid.consent), {
+      l221_28_waiver_accepted: "true",
+      l221_28_waiver_timestamp: "2026-12-24T15:30:00.000Z",
+      terms_accepted: "true",
+      legal_consent_version: LEGAL_CONSENT_VERSION,
+    });
   },
 );
 
 test(
   "LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Algerian Darija without Moroccan markers",
   () => {
-  const baseline = keyPaths(LEGAL_MESSAGES.fr);
-  for (const locale of ["en", "ar", "dz"]) {
-    assert.deepEqual(keyPaths(LEGAL_MESSAGES[locale]), baseline);
-  }
-
-  for (const locale of ["fr", "en", "ar", "dz"]) {
-    const strings = leafStrings(LEGAL_MESSAGES[locale]);
-    assert.ok(strings.length > 40);
-    for (const text of strings) {
-      assert.ok(text.trim().length > 0, `Empty legal string in ${locale}`);
+    const baseline = keyPaths(LEGAL_MESSAGES.fr);
+    for (const locale of ["en", "ar", "dz"]) {
+      assert.deepEqual(keyPaths(LEGAL_MESSAGES[locale]), baseline);
     }
-    const joined = strings.join(" ");
-    assert.match(joined, /L221-28/);
-    assert.match(joined, /EUR/);
-    assert.match(joined, /USD/);
-    assert.match(joined, /DZD/);
-    assert.match(joined, /CNIL/);
-    assert.doesNotMatch(
-      joined,
-      /ODR platform|Online Dispute Resolution|plateforme européenne de règlement en ligne|RLL|منصة الاتحاد الأوروبي.*النزاعات/i,
-      `Obsolete EU ODR platform reference found in ${locale}`,
-    );
-    assert.ok(LEGAL_MESSAGES[locale].cgv.s4Disabled);
-    assert.ok(LEGAL_MESSAGES[locale].cgv.s5Disabled);
-    assert.ok(LEGAL_MESSAGES[locale].privacy.noCardNoteDisabled);
-    assert.ok(LEGAL_MESSAGES[locale].contact.billingDisabledBody);
-  }
 
-  const dzText = leafStrings(LEGAL_MESSAGES.dz).join(" ");
-  assert.match(dzText, /دروك/);
-  assert.match(dzText, /تاع/);
-  for (const moroccanMarker of [
-    "ديال",
-    "مزيان",
-    "واخا",
-    "دغيا",
-    "كندير",
-    "زوين",
-  ]) {
-    assert.equal(
-      dzText.includes(moroccanMarker),
-      false,
-      `Moroccan marker found in dz legal messages: ${moroccanMarker}`,
-    );
-  }
+    for (const locale of ["fr", "en", "ar", "dz"]) {
+      const strings = leafStrings(LEGAL_MESSAGES[locale]);
+      assert.ok(strings.length > 40);
+      for (const text of strings) {
+        assert.ok(text.trim().length > 0, `Empty legal string in ${locale}`);
+      }
+      const joined = strings.join(" ");
+      assert.match(joined, /L221-28/);
+      assert.match(joined, /EUR/);
+      assert.match(joined, /USD/);
+      assert.match(joined, /DZD/);
+      assert.match(joined, /CNIL/);
+      assert.doesNotMatch(
+        joined,
+        /ODR platform|Online Dispute Resolution|plateforme européenne de règlement en ligne|RLL|منصة الاتحاد الأوروبي.*النزاعات/i,
+        `Obsolete EU ODR platform reference found in ${locale}`,
+      );
+      assert.ok(LEGAL_MESSAGES[locale].cgv.s4Disabled);
+      assert.ok(LEGAL_MESSAGES[locale].cgv.s5Disabled);
+      assert.ok(LEGAL_MESSAGES[locale].privacy.noCardNoteDisabled);
+      assert.ok(LEGAL_MESSAGES[locale].contact.billingDisabledBody);
+    }
+
+    const dzText = leafStrings(LEGAL_MESSAGES.dz).join(" ");
+    assert.match(dzText, /دروك/);
+    assert.match(dzText, /تاع/);
+    for (const moroccanMarker of [
+      "ديال",
+      "مزيان",
+      "واخا",
+      "دغيا",
+      "كندير",
+      "زوين",
+    ]) {
+      assert.equal(
+        dzText.includes(moroccanMarker),
+        false,
+        `Moroccan marker found in dz legal messages: ${moroccanMarker}`,
+      );
+    }
   },
 );
 
 test(
   "legal locale helpers resolve cookies, Accept-Language, RTL direction and ar-DZ lang",
   () => {
-  assert.equal(resolveLegalLocale("dahka_locale=dz", {}), "dz");
-  assert.equal(resolveLegalLocale("dahka_locale=ar", {}), "ar");
-  assert.equal(
-    resolveLegalLocale("", { "accept-language": "en-US,en;q=0.9" }),
-    "en",
-  );
-  assert.equal(
-    resolveLegalLocale("", { "accept-language": "ar-DZ,ar;q=0.9" }),
-    "ar",
-  );
-  assert.equal(resolveLegalLocale("", {}), "fr");
+    assert.equal(resolveLegalLocale("dahka_locale=dz", {}), "dz");
+    assert.equal(resolveLegalLocale("dahka_locale=ar", {}), "ar");
+    assert.equal(
+      resolveLegalLocale("", { "accept-language": "en-US,en;q=0.9" }),
+      "en",
+    );
+    assert.equal(
+      resolveLegalLocale("", { "accept-language": "ar-DZ,ar;q=0.9" }),
+      "ar",
+    );
+    assert.equal(resolveLegalLocale("", {}), "fr");
 
-  assert.equal(legalDirection("fr"), "ltr");
-  assert.equal(legalDirection("en"), "ltr");
-  assert.equal(legalDirection("ar"), "rtl");
-  assert.equal(legalDirection("dz"), "rtl");
-  assert.equal(legalHtmlLang("dz"), "ar-DZ");
-  assert.equal(
-    legalMessages("unknown").layout.pill,
-    LEGAL_MESSAGES.fr.layout.pill,
-  );
+    assert.equal(legalDirection("fr"), "ltr");
+    assert.equal(legalDirection("en"), "ltr");
+    assert.equal(legalDirection("ar"), "rtl");
+    assert.equal(legalDirection("dz"), "rtl");
+    assert.equal(legalHtmlLang("dz"), "ar-DZ");
+    assert.equal(
+      legalMessages("unknown").layout.pill,
+      LEGAL_MESSAGES.fr.layout.pill,
+    );
   },
 );
 
@@ -422,92 +422,92 @@ test(
 test(
   "ProCheckoutPanel checkbox defaults to unchecked and LegalLayout stays fail-closed 404",
   () => {
-  const panelSource = readFileSync(
-    resolve(process.cwd(), "app/pricing/pro-checkout-panel.js"),
-    "utf8",
-  );
-  assert.match(panelSource, /useState\(false\)/);
-  assert.match(panelSource, /href="\/cgv"/);
-  assert.match(panelSource, /href="\/confidentialite"/);
+    const panelSource = readFileSync(
+      resolve(process.cwd(), "app/pricing/pro-checkout-panel.js"),
+      "utf8",
+    );
+    assert.match(panelSource, /useState\(false\)/);
+    assert.match(panelSource, /href="\/cgv"/);
+    assert.match(panelSource, /href="\/confidentialite"/);
 
-  const layoutSource = readFileSync(
-    resolve(process.cwd(), "app/(legal)/layout.js"),
-    "utf8",
-  );
-  assert.match(layoutSource, /if \(!legal\.configured\) notFound\(\)/);
+    const layoutSource = readFileSync(
+      resolve(process.cwd(), "app/(legal)/layout.js"),
+      "utf8",
+    );
+    assert.match(layoutSource, /if \(!legal\.configured\) notFound\(\)/);
   },
 );
 
 test(
   "evaluateJalon3Preflight reports PRÉPARÉ on empty env and CONFIRMÉ on complete env without leaking secrets",
   () => {
-  const emptyReport = evaluateJalon3Preflight({}, { rootDir: process.cwd() });
-  assert.equal(emptyReport.codeStatus, "CONFIRMÉ");
-  assert.equal(emptyReport.activationStatus, "BLOQUÉ");
-  assert.equal(emptyReport.overallStatus, "PRÉPARÉ");
-  assert.equal(emptyReport.readyForActivation, false);
-  assert.equal(emptyReport.legalMissing.length, 6);
-  assert.ok(
-    emptyReport.blockers.some(
-      (item) => item.code === "CONSUMER_MEDIATOR_NOT_CONFIGURED",
-    ),
-  );
-
-  const fullEnv = {};
-  setLegalEnv(fullEnv);
-  setStripeEnv(fullEnv);
-  fullEnv.LEGAL_ENTITY_FORM = "SASU";
-  fullEnv.LEGAL_SIRET = "12345678900011";
-  fullEnv.LEGAL_UPDATED_AT = "2026-12-24";
-  const fakeStripeLive = ["sk", "live", "jalon3_marker_999"].join("_");
-  const fakeDbUrl = [
-    "postgres",
-    "://",
-    "user",
-    ":",
-    "db_marker_999",
-    "@localhost/testdb",
-  ].join("");
-  fullEnv.STRIPE_SECRET_KEY = fakeStripeLive;
-  fullEnv.STRIPE_AUTOMATIC_TAX = "true";
-  fullEnv.STRIPE_PRICE_PRO_MONTHLY_EUR = "price_eur_m";
-  fullEnv.STRIPE_PRICE_PRO_YEARLY_EUR = "price_eur_y";
-  fullEnv.STRIPE_PRICE_PRO_MONTHLY_USD = "price_usd_m";
-  fullEnv.STRIPE_PRICE_PRO_YEARLY_USD = "price_usd_y";
-  fullEnv.STRIPE_PRICE_PRO_MONTHLY_DZD = "price_dzd_m";
-  fullEnv.STRIPE_PRICE_PRO_YEARLY_DZD = "price_dzd_y";
-  fullEnv.UPSTASH_REDIS_REST_URL = "https://example-redis.upstash.io";
-  fullEnv.UPSTASH_REDIS_REST_TOKEN = "upstash_secret_marker_999";
-  fullEnv.PRO_QUOTA_FAIL_CLOSED = "true";
-  fullEnv.ACCOUNTS_ENABLED = "true";
-  fullEnv.DATABASE_URL = fakeDbUrl;
-
-  const fullReport = evaluateJalon3Preflight(fullEnv, {
-    rootDir: process.cwd(),
-  });
-  assert.equal(fullReport.codeStatus, "CONFIRMÉ");
-  assert.equal(fullReport.activationStatus, "CONFIRMÉ");
-  assert.equal(fullReport.overallStatus, "CONFIRMÉ");
-  assert.equal(fullReport.readyForActivation, true);
-  assert.equal(fullReport.blockers.length, 0);
-  assert.equal(fullReport.warnings.length, 0);
-  for (const item of fullReport.currencyCoverage) {
-    assert.equal(item.status, "CONFIRMÉ");
-  }
-
-  const serialized = JSON.stringify(fullReport);
-  for (const secret of [
-    fakeStripeLive,
-    "whsec_jalon3_secret_marker_999",
-    "upstash_secret_marker_999",
-    "db_marker_999",
-    "s".repeat(40),
-  ]) {
-    assert.equal(
-      serialized.includes(secret),
-      false,
-      "Secret leaked in preflight output",
+    const emptyReport = evaluateJalon3Preflight({}, { rootDir: process.cwd() });
+    assert.equal(emptyReport.codeStatus, "CONFIRMÉ");
+    assert.equal(emptyReport.activationStatus, "BLOQUÉ");
+    assert.equal(emptyReport.overallStatus, "PRÉPARÉ");
+    assert.equal(emptyReport.readyForActivation, false);
+    assert.equal(emptyReport.legalMissing.length, 6);
+    assert.ok(
+      emptyReport.blockers.some(
+        (item) => item.code === "CONSUMER_MEDIATOR_NOT_CONFIGURED",
+      ),
     );
-  }
+
+    const fullEnv = {};
+    setLegalEnv(fullEnv);
+    setStripeEnv(fullEnv);
+    fullEnv.LEGAL_ENTITY_FORM = "SASU";
+    fullEnv.LEGAL_SIRET = "12345678900011";
+    fullEnv.LEGAL_UPDATED_AT = "2026-12-24";
+    const fakeStripeLive = ["sk", "live", "jalon3_marker_999"].join("_");
+    const fakeDbUrl = [
+      "postgres",
+      "://",
+      "user",
+      ":",
+      "db_marker_999",
+      "@localhost/testdb",
+    ].join("");
+    fullEnv.STRIPE_SECRET_KEY = fakeStripeLive;
+    fullEnv.STRIPE_AUTOMATIC_TAX = "true";
+    fullEnv.STRIPE_PRICE_PRO_MONTHLY_EUR = "price_eur_m";
+    fullEnv.STRIPE_PRICE_PRO_YEARLY_EUR = "price_eur_y";
+    fullEnv.STRIPE_PRICE_PRO_MONTHLY_USD = "price_usd_m";
+    fullEnv.STRIPE_PRICE_PRO_YEARLY_USD = "price_usd_y";
+    fullEnv.STRIPE_PRICE_PRO_MONTHLY_DZD = "price_dzd_m";
+    fullEnv.STRIPE_PRICE_PRO_YEARLY_DZD = "price_dzd_y";
+    fullEnv.UPSTASH_REDIS_REST_URL = "https://example-redis.upstash.io";
+    fullEnv.UPSTASH_REDIS_REST_TOKEN = "upstash_secret_marker_999";
+    fullEnv.PRO_QUOTA_FAIL_CLOSED = "true";
+    fullEnv.ACCOUNTS_ENABLED = "true";
+    fullEnv.DATABASE_URL = fakeDbUrl;
+
+    const fullReport = evaluateJalon3Preflight(fullEnv, {
+      rootDir: process.cwd(),
+    });
+    assert.equal(fullReport.codeStatus, "CONFIRMÉ");
+    assert.equal(fullReport.activationStatus, "CONFIRMÉ");
+    assert.equal(fullReport.overallStatus, "CONFIRMÉ");
+    assert.equal(fullReport.readyForActivation, true);
+    assert.equal(fullReport.blockers.length, 0);
+    assert.equal(fullReport.warnings.length, 0);
+    for (const item of fullReport.currencyCoverage) {
+      assert.equal(item.status, "CONFIRMÉ");
+    }
+
+    const serialized = JSON.stringify(fullReport);
+    for (const secret of [
+      fakeStripeLive,
+      "whsec_jalon3_secret_marker_999",
+      "upstash_secret_marker_999",
+      "db_marker_999",
+      "s".repeat(40),
+    ]) {
+      assert.equal(
+        serialized.includes(secret),
+        false,
+        "Secret leaked in preflight output",
+      );
+    }
   },
 );

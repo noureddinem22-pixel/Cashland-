@@ -19,9 +19,7 @@ test.describe("english pricing", () => {
   test("declares the language of its content", async ({ page }) => {
     await page.goto("/pricing");
 
-    await expect(
-      page.getByRole("heading", { name: "Choose your plan" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^en/i);
   });
 });
@@ -261,14 +259,10 @@ test.describe("localized money pages", () => {
 
     // A price without a way to pay is not a funnel: the Pro card must offer a
     // contact channel in the visitor's language.
-    await expect(
-      page.locator('#pro a[href^="mailto:sales@dahka.test"]'),
-    ).toBeVisible();
+    await expect(page.locator('#pro a[href^="mailto:sales@dahka.test"]')).toBeVisible();
   });
 
-  test(
-    "the switcher leads to the sibling URL, not a dead label",
-    async ({ page }) => {
+  test("the switcher leads to the sibling URL, not a dead label", async ({ page }) => {
     await page.goto("/ar/tarifs");
     await page.getByRole("button", { name: /FR/ }).click();
 

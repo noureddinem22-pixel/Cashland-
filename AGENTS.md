@@ -99,6 +99,11 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `provenRevenueCents: null` — never `0`, because a target or an absent figure must
   not read as a result. `/api/control-tower` and `/nexus-control-tower` publish the
   state; amounts appear there only with `REVENUE_PUBLIC=true`.
+- `flow.revenueByMarket` (`lib/revenue/by-market.js`) joins the sellability of each
+  rollout wave with the measured ledger: a market can be `chargeable` and still
+  earn nothing, and a wave holding several currencies never shows a total
+  (`singleCurrencyNet` only exists for a single earning currency). A measured
+  currency outside every wave is reported in `unmapped`, never dropped.
 - `npm run revenue:path -- --target 1000000` turns an annual target into units
   to sell per channel from the real price book and the services offers, then
   prints the funnel, the delay and the real status of each technique (payment,

@@ -170,12 +170,21 @@ export default async function Page() {
         <h2 id="ct-waves">{copy.waves.title}</h2>
         <p>{copy.waves.lead}</p>
         <ul>
-          {marketPlan.byWave.map((wave) => (
-            <li key={wave.id}>
-              <strong>{copy.waves.wave[wave.id] || wave.label}</strong> · {wave.chargeable}/
-              {wave.total} {copy.waves.sellable}
-            </li>
-          ))}
+          {marketPlan.byWave.map((wave) => {
+            const earned = flow.revenueByMarket.waves.find(
+              (candidate) => candidate.id === wave.id,
+            );
+            return (
+              <li key={wave.id}>
+                <strong>{copy.waves.wave[wave.id] || wave.label}</strong> · {wave.chargeable}/
+                {wave.total} {copy.waves.sellable} ·{" "}
+                {flow.revenueByMarket.unmeasured
+                  ? copy.monetization.revenue.unmeasuredShort
+                  : `${earned?.earning ?? 0} ${copy.monetization.marketEarning}`}
+                {earned?.singleCurrencyNet ? ` · ${earned.singleCurrencyNet.netLabel}` : ""}
+              </li>
+            );
+          })}
         </ul>
         <p>
           {copy.waves.ready} : {marketPlan.summary.strictReady}/{marketPlan.summary.total}

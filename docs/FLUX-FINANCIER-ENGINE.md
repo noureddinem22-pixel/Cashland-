@@ -100,6 +100,21 @@ Aucune somme inter-devises, aucune conversion : `lib/revenue/measured.js` (pur) 
 Un objectif (`npm run revenue:path -- --target …`) reste une **planification** :
 il n'alimente jamais ce bloc.
 
+### Revenu par marché
+
+`flow.revenueByMarket` croise deux faits, et rien d'autre : ce qu'un marché peut
+encaisser (statut `checkout`/`manual` de sa devise) et ce qu'il a encaissé (la
+mesure du registre). Une vague du plan de lancement affiche donc
+« 2/7 encaissables · 0 encaissent » ou « encaissement non mesuré », jamais
+« 0 € » quand le registre n'a pas été lu.
+
+- Une vague à plusieurs devises n'a **jamais** de total : `singleCurrencyNet`
+  n'existe que si une seule devise encaisse (`netMinor` + `netLabel`).
+- Une devise mesurée absente de toute vague finit dans `unmapped`, jamais
+  silencieusement perdue.
+- Moteur pur : `lib/revenue/by-market.js` ; consommé par `buildFinancialFlow`,
+  `/api/revenue/flow`, `npm run revenue:flow` et `/nexus-control-tower`.
+
 ## Limites
 
 - Ce n'est pas une prévision : aucun montant, aucun délai promis.

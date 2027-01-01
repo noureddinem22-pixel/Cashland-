@@ -89,6 +89,17 @@ if (values.json) {
   }
   console.log("");
 
+  console.log("Marchés — encaissable, puis encaissé");
+  for (const wave of flow.revenueByMarket.waves) {
+    const earning = flow.revenueByMarket.unmeasured
+      ? "encaissement non mesuré"
+      : `${wave.earning} encaissent${wave.singleCurrencyNet ? ` (${wave.singleCurrencyNet.netLabel})` : ""}`;
+    console.log(
+      `  ${wave.wave} ${wave.label.padEnd(34)} ${String(wave.chargeable).padStart(2)}/${String(wave.total).padEnd(3)} encaissables · ${earning}`,
+    );
+  }
+  console.log("");
+
   console.log("Applications");
   for (const app of flow.applications) {
     console.log(

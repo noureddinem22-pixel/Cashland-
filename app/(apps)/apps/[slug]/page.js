@@ -8,6 +8,9 @@ import { getMessages } from "../../../../lib/i18n/messages.js";
 import { getAppMessages } from "../../../../lib/apps/messages.js";
 import { getApp } from "../../../../lib/apps/registry.js";
 import { getAppStatus } from "../../../../lib/apps/status.js";
+import { buildAppJsonLd } from "../../../../lib/apps/jsonld.js";
+import { serializeJsonLd } from "../../../../lib/marketing/structured-data.js";
+import { getSiteUrl } from "../../../../lib/site.js";
 
 export const dynamic = "force-dynamic";
 
@@ -50,48 +53,58 @@ export default async function Page({ params }) {
   const status = getAppStatus(slug);
 
   return (
-    <main id="contenu" tabIndex={-1} className="shell apps">
-      <header className="top">
-        <Link className="brand" href="/">
-          {messages.brand}
-        </Link>
-        <div className="top-actions">
-          <LocaleSwitcher />
-          <Link className="plan-cta secondary" href="/apps">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(
+            buildAppJsonLd({ slug, siteUrl: getSiteUrl(), locale }),
+          ),
+        }}
+      />
+      <main id="contenu" tabIndex={-1} className="shell apps">
+        <header className="top">
+          <Link className="brand" href="/">
+            {messages.brand}
+          </Link>
+          <div className="top-actions">
+            <LocaleSwitcher />
+            <Link className="plan-cta secondary" href="/apps">
+              {t.title}
+            </Link>
+          </div>
+        </header>
+
+        <section className="hero">
+          <p className="eyebrow">{t.categories[app.category]}</p>
+          <h1>{copy.name}</h1>
+          <p className="marketing-lead">{copy.tagline}</p>
+          <p className="app-status" data-status={status.status}>
+            {t.statusLabel}: {t.status[status.status]}
+          </p>
+        </section>
+
+        <section className="app-capability">
+          <p>{copy.capability}</p>
+          <p className="notice">{copy.note}</p>
+        </section>
+
+        <AppWorkspace app={app} copy={t} locale={locale} />
+
+        <footer className="foot">
+          <Link className="foot-link" href="/apps">
             {t.title}
           </Link>
-        </div>
-      </header>
-
-      <section className="hero">
-        <p className="eyebrow">{t.categories[app.category]}</p>
-        <h1>{copy.name}</h1>
-        <p className="marketing-lead">{copy.tagline}</p>
-        <p className="app-status" data-status={status.status}>
-          {t.statusLabel}: {t.status[status.status]}
-        </p>
-      </section>
-
-      <section className="app-capability">
-        <p>{copy.capability}</p>
-        <p className="notice">{copy.note}</p>
-      </section>
-
-      <AppWorkspace app={app} copy={t} locale={locale} />
-
-      <footer className="foot">
-        <Link className="foot-link" href="/apps">
-          {t.title}
-        </Link>
-        {" · "}
-        <Link className="foot-link" href="/">
-          {t.backHome}
-        </Link>
-        {" · "}
-        <Link className="foot-link" href="/pricing">
-          {t.pricing}
-        </Link>
-      </footer>
-    </main>
+          {" · "}
+          <Link className="foot-link" href="/">
+            {t.backHome}
+          </Link>
+          {" · "}
+          <Link className="foot-link" href="/pricing">
+            {t.pricing}
+          </Link>
+        </footer>
+      </main>
+    </>
   );
 }

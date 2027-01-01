@@ -6,6 +6,9 @@ import { getMessages } from "../../../lib/i18n/messages.js";
 import { getAppMessages } from "../../../lib/apps/messages.js";
 import { listApps } from "../../../lib/apps/registry.js";
 import { getAppStatus, summarizeStatuses } from "../../../lib/apps/status.js";
+import { buildAppsJsonLd } from "../../../lib/apps/jsonld.js";
+import { serializeJsonLd } from "../../../lib/marketing/structured-data.js";
+import { getSiteUrl } from "../../../lib/site.js";
 
 export const dynamic = "force-dynamic";
 
@@ -40,58 +43,66 @@ export default async function Page() {
   const counts = summarizeStatuses(apps.map((app) => app.slug));
 
   return (
-    <main id="contenu" tabIndex={-1} className="shell apps">
-      <header className="top">
-        <Link className="brand" href="/">
-          {messages.brand}
-        </Link>
-        <div className="top-actions">
-          <LocaleSwitcher />
-          <Link className="plan-cta secondary" href="/pricing">
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(buildAppsJsonLd({ siteUrl: getSiteUrl(), locale })),
+        }}
+      />
+      <main id="contenu" tabIndex={-1} className="shell apps">
+        <header className="top">
+          <Link className="brand" href="/">
+            {messages.brand}
+          </Link>
+          <div className="top-actions">
+            <LocaleSwitcher />
+            <Link className="plan-cta secondary" href="/pricing">
+              {t.pricing}
+            </Link>
+          </div>
+        </header>
+
+        <section className="hero">
+          <p className="eyebrow">{t.title}</p>
+          <h1>{t.title}</h1>
+          <p className="marketing-lead">{t.intro}</p>
+          <p className="apps-summary">
+            {counts.ready} {t.status.ready} · {counts.degraded} {t.status.degraded} ·{" "}
+            {counts.blocked} {t.status.blocked}
+          </p>
+        </section>
+
+        <ul className="apps-grid">
+          {apps.map((app) => {
+            const status = getAppStatus(app.slug);
+            const copy = t.apps[app.key];
+            return (
+              <li className="app-card" key={app.slug}>
+                <p className="app-category">{t.categories[app.category]}</p>
+                <h2>{copy.name}</h2>
+                <p>{copy.tagline}</p>
+                <p className="app-status" data-status={status.status}>
+                  {t.statusLabel}: {t.status[status.status]}
+                </p>
+                <Link className="plan-cta" href={`/apps/${app.slug}`}>
+                  {t.open}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+
+        <footer className="foot">
+          <Link className="foot-link" href="/">
+            {t.backHome}
+          </Link>
+          {" · "}
+          <Link className="foot-link" href="/pricing">
             {t.pricing}
           </Link>
-        </div>
-      </header>
-
-      <section className="hero">
-        <p className="eyebrow">{t.title}</p>
-        <h1>{t.title}</h1>
-        <p className="marketing-lead">{t.intro}</p>
-        <p className="apps-summary">
-          {counts.ready} {t.status.ready} · {counts.degraded} {t.status.degraded} ·{" "}
-          {counts.blocked} {t.status.blocked}
-        </p>
-      </section>
-
-      <ul className="apps-grid">
-        {apps.map((app) => {
-          const status = getAppStatus(app.slug);
-          const copy = t.apps[app.key];
-          return (
-            <li className="app-card" key={app.slug}>
-              <p className="app-category">{t.categories[app.category]}</p>
-              <h2>{copy.name}</h2>
-              <p>{copy.tagline}</p>
-              <p className="app-status" data-status={status.status}>
-                {t.statusLabel}: {t.status[status.status]}
-              </p>
-              <Link className="plan-cta" href={`/apps/${app.slug}`}>
-                {t.open}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      <footer className="foot">
-        <Link className="foot-link" href="/">
-          {t.backHome}
-        </Link>
-        {" · "}
-        <Link className="foot-link" href="/pricing">
-          {t.pricing}
-        </Link>
-      </footer>
-    </main>
+        </footer>
+      </main>
+    </>
   );
 }

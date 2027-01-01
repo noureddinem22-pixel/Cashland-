@@ -144,7 +144,11 @@ record(
   "sitemap.xml",
   sitemap.status === 200 &&
     sitemap.text.includes("/pricing") &&
-    sitemap.text.includes("/transparence-affiliation"),
+    sitemap.text.includes("/transparence-affiliation") &&
+    sitemap.text.includes("/es/precios") &&
+    sitemap.text.includes("/pt/precos") &&
+    sitemap.text.includes("/es/servicios") &&
+    sitemap.text.includes("/pt/servicos"),
   `HTTP ${sitemap.status}`,
 );
 
@@ -175,6 +179,51 @@ record(
     pricingAr.text.includes("اختر خطتك"),
   `HTTP ${pricingAr.status}, dir=${pricingAr.text.includes('dir="rtl"') ? "rtl" : "autre"}`,
 );
+
+const INTL_PAGES = [
+  { path: "/es/precios", lang: "es", marker: "Elige tu plan", cta: "Pedir una licencia" },
+  {
+    path: "/pt/precos",
+    lang: "pt",
+    marker: "Escolha o seu plano",
+    cta: "Encomendar uma licença",
+  },
+  {
+    path: "/es/servicios",
+    lang: "es",
+    marker: "Encargue su proyecto a DAHKA",
+    money: "/es/precios",
+  },
+  {
+    path: "/pt/servicos",
+    lang: "pt",
+    marker: "Encomende o seu projeto à DAHKA",
+    money: "/pt/precos",
+  },
+];
+
+for (const page of INTL_PAGES) {
+  const response = await request(page.path);
+  const text = response.text;
+  const actionable = text.includes(page.cta) || text.includes(`href="${page.money}"`);
+  record(
+    page.path,
+    response.status === 200 &&
+      text.includes(`lang="${page.lang}"`) &&
+      text.includes(page.marker) &&
+      actionable,
+    response.status === 200
+      ? `lang=${text.includes(`lang="${page.lang}"`) ? page.lang : "autre"}, action=${actionable ? "ok" : "absente"}`
+      : `HTTP ${response.status}`,
+  );
+  record(
+    `${page.path} canonical`,
+    response.status === 200 &&
+      text.includes(`rel="canonical" href="`) &&
+      text.includes(page.path),
+    text.includes(page.path) ? "auto-référent" : "absent ou étranger",
+  );
+}
 
 for (const currency of INTL_VERIFY_CURRENCIES) {
   const page = await request(`/pricing?currency=${currency}`, {

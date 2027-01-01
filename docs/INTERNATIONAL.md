@@ -61,6 +61,14 @@ n'écrit pas `dahka_locale`, qui ne pilote que `fr/en/ar/dz`. Les CTA de
 `/es/organizacion-total` et `/pt/organizacao-total` passent par `localizedPath`,
 donc un lecteur hispanophone ou lusophone reste dans sa langue jusqu'au paiement.
 
+Les prestations B2B suivent la même règle : `/es/servicios` et `/pt/servicos`
+vendent les mêmes offres (`SERVICE_OFFERS`) dans la langue du marché, avec le
+formulaire de devis traduit, un `ProfessionalService` JSON-LD qui pointe sa propre
+URL, et le lien vers `/es/precios` / `/pt/precos` en en-tête et en pied de page.
+Ce sont les pages à plus fort panier : un devis accepté vaut des mois
+d'abonnement. `tests/services-localized.test.js` et `tests/e2e/services.spec.js`
+les verrouillent.
+
 Tous les pieds de page du site pointent désormais vers la page d'argent **de leur
 langue** via `app/pricing-footer-link.js` (`lib/i18n/money-page.js` pour les URL et
 les libellés). Avant, 149 pages sur 162 ne pointaient pas du tout vers `/pricing` :

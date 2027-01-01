@@ -76,6 +76,8 @@ test("sitemap lists the revenue pages and skips legal pages until configured", (
     "https://dahka.test/pt/precos",
     "https://dahka.test/ar/tarifs",
     "https://dahka.test/services",
+    "https://dahka.test/es/servicios",
+    "https://dahka.test/pt/servicos",
     "https://dahka.test/commerce-guardian",
     "https://dahka.test/guides",
     "https://dahka.test/checklist-catalogue",

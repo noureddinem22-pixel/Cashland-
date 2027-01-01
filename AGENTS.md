@@ -126,6 +126,13 @@ revenue:model` prints unit economics from the real price book. Both are planning
   online payments. Offers live in `lib/services/offers.js`; `/api/leads` accepts
   `plan=service` with a validated `offer`. Prices are indicative "à partir de"
   and must stay out of `lib/billing/pricing.js`, which drives provider charges.
+- `/es/servicios` and `/pt/servicos` sell the same offers in Spanish and
+  Portuguese from `lib/services/copy-es-pt.js` (same key set as
+  `messages.services`, enforced by `tests/services-localized.test.js`). One
+  shared component `app/services-localized.js` renders both with the pure half in
+  `lib/services/localized-page.js` (metadata, JSON-LD, paths) so a unit test can
+  import it without JSX. The `.plan`/`.rp-services-banner` markup is the French
+  one: never fork the design per language, only the copy.
 - `npm run stripe:setup -- --apply` creates the Stripe product and monthly/yearly
   prices from the price book, then prints the `STRIPE_PRICE_PRO_*` values. See
   `docs/STRIPE-SETUP.md`.

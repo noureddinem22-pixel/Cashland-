@@ -40,6 +40,8 @@ test("the tools registry is unique and complete", () => {
     "prix-de-vente",
     "cod",
     "commission-affiliation",
+    "objectif-ca",
+    "cac-ltv",
   ]);
 
   for (const tool of TOOL_DEFINITIONS) {
@@ -88,7 +90,7 @@ test("tools JSON-LD lists every free application without fake ratings", () => {
     locale: "fr",
   });
   const list = jsonLd["@graph"].find((node) => node["@type"] === "ItemList");
-  assert.equal(list.numberOfItems, 8);
+  assert.equal(list.numberOfItems, 10);
   assert.deepEqual(
     list.itemListElement.map((entry) => entry.url),
     [
@@ -100,6 +102,8 @@ test("tools JSON-LD lists every free application without fake ratings", () => {
       "https://boalem.example.com/prix-de-vente",
       "https://boalem.example.com/cod",
       "https://boalem.example.com/commission-affiliation",
+      "https://boalem.example.com/objectif-ca",
+      "https://boalem.example.com/cac-ltv",
     ],
   );
   for (const entry of list.itemListElement) {

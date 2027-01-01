@@ -356,7 +356,13 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - Un résultat non calculable renvoie `null` et un drapeau
   (`UNIT_ECONOMICS_IMPOSSIBLE`, `FEES_ABOVE_REVENUE`, `PROFIT_NEGATIVE`,
   `BELOW_BREAKEVEN_CONFIRMATION`, `NO_COMMISSION`, ...) : jamais un nombre inventé.
-- Docs : `docs/PRIX-DE-VENTE.md`, `docs/COD.md`, `docs/COMMISSION-AFFILIATION.md`.
+- Docs : `docs/PRIX-DE-VENTE.md`, `docs/COD.md`, `docs/COMMISSION-AFFILIATION.md`,
+  `docs/OBJECTIF-CA.md`, `docs/CAC-LTV.md`.
+- `app/robots.js` dérive sa liste `allow` du sitemap **et** du registre d'outils :
+  ne jamais y recopier un chemin à la main. La liste tenue à la main avait 30
+  pages indexables manquantes (dont `/pricing`) et divergeait en silence.
+  `tests/seo.test.js` vérifie l'invariant « toute URL du sitemap est autorisée »
+  au lieu de figer 143 chaînes.
 
 ## MARGE NETTE (`/marge`)
 

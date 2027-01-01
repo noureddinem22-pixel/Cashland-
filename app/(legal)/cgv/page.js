@@ -104,6 +104,17 @@ export default async function CgvPage() {
         {lawCountry}
         {cgv.s12Suffix}
       </p>
+      {legal.consumerMediationConfigured ? (
+        <p>
+          {cgv.mediatorLabel} {legal.mediatorName}
+          <br />
+          {legal.mediatorAddress}
+          <br />
+          <a href={legal.mediatorUrl} rel="noopener noreferrer">
+            {legal.mediatorUrl}
+          </a>
+        </p>
+      ) : null}
     </article>
   );
 }

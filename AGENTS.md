@@ -1044,6 +1044,11 @@ ACCOUNTS_UNAVAILABLE`. Ne jamais ajouter de repli mémoire côté serveur : un
 
 ## Accessibility
 
+- `tests/e2e/web-vitals.spec.js` gates the Core Web Vitals budgets Google ranks
+  on (`/`, `/pricing`, `/outils`, `/apps`, `/tva`, desktop and mobile): TTFB < 800 ms,
+  LCP < 2500 ms, CLS < 0.1, measured with `PerformanceObserver` in a real browser.
+  Lab numbers are not field data — the gate only stops a regression before it
+  ships, and `app/web-vitals.js` still sends the real values to `/api/events`.
 - `tests/e2e/a11y.spec.js` runs axe-core (WCAG 2.0/2.1/2.2 A+AA) on `/`,
   `/pricing`, `/outils`, `/tva`, `/apps` and `/services`, desktop and mobile, and
   fails only on `critical`/`serious` impacts. It is part of `npm run test:e2e`,

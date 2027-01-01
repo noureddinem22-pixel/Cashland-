@@ -137,3 +137,18 @@ test("localized money pages forward query strings and pin their language", () =>
     );
   }
 });
+
+test("the pricing canonical is the path served, not the language detected", () => {
+  // Live i18n:audit caught /pricing declaring /en/pricing as canonical, because
+  // the detected locale followed the crawler country. A canonical may only
+  // depend on the URL (forcedLocale), never on a cookie or a geo header.
+  const source = readFileSync(new URL("app/pricing/page.js", root), "utf8");
+  const canonical = /const canonical =([\s\S]{0,200}?);\n/.exec(source) || [];
+  assert.match(String(canonical[1]), /forcedLocale/, "canonical must key on forcedLocale");
+  assert.doesNotMatch(
+    String(canonical[1]),
+    /\blocale\b/,
+    "canonical must not key on the detected locale",
+  );
+  assert.match(String(canonical[1]), /"\/pricing"/, "the base path stays self-canonical");
+});

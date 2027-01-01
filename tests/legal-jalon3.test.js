@@ -186,6 +186,10 @@ test("LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Alge
       /ODR platform|Online Dispute Resolution|plateforme européenne de règlement en ligne|RLL|منصة الاتحاد الأوروبي.*النزاعات/i,
       `Obsolete EU ODR platform reference found in ${locale}`,
     );
+    assert.ok(LEGAL_MESSAGES[locale].cgv.s4Disabled);
+    assert.ok(LEGAL_MESSAGES[locale].cgv.s5Disabled);
+    assert.ok(LEGAL_MESSAGES[locale].privacy.noCardNoteDisabled);
+    assert.ok(LEGAL_MESSAGES[locale].contact.billingDisabledBody);
   }
 
   const dzText = leafStrings(LEGAL_MESSAGES.dz).join(" ");

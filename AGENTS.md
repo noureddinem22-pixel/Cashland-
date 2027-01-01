@@ -510,24 +510,33 @@ revenue:model` prints unit economics from the real price book. Both are planning
 - `SITEMAP_LAST_MODIFIED` (ISO date) is set in `vercel.json` for the deploy that
   ships content, so the sitemap publishes a `lastmod` Google can trust. Bump it
   when a deploy changes copy or adds pages; never compute it at request time.
+  `npm run seo:lastmod` compares it with the last content commit and reports the
+  lag in days (`--apply` rewrites `vercel.json`, `--strict` exits 1). It runs inside
+  `npm run verify` as a report, so a stale date is visible instead of silent.
 
 ## International
 
-- Two notions of language are deliberately separate. UI locales are `fr/en/ar/dz`
-  (`lib/i18n/locales.js`, `lib/i18n/messages.js`, cookie `dahka_locale`). Content
-  locales are `fr/en/es/pt/ar` (`lib/i18n/translated-routes.js`) and describe the
-  language a page is actually written in. Do not add `es`/`pt` to
-  `SUPPORTED_LOCALES` before translating the 224 UI keys, or the switcher offers a
-  French interface labelled Spanish. `ar` is a content locale on top of an
-  interface that already ships Arabic, which is why it can be an indexable page.
+- Two notions of language are deliberately separate. UI locales are
+  `fr/en/es/pt/ar/dz` (`lib/i18n/locales.js`, `lib/i18n/messages.js`, cookie
+  `dahka_locale`). Content locales are `fr/en/es/pt/ar`
+  (`lib/i18n/translated-routes.js`) and describe the language a page is actually
+  written in.
+- `es` and `pt` join the UI the same way `ar`/`dz` did: `mergeMessages(fr, ...)` over
+  a translated chrome in `lib/i18n/messages-es.js` / `messages-pt.js` (hero, chat,
+  chat modes, form, errors, footer, catalog, services, not-found). Anything left out
+  falls back to French, so marketing articles stay French inside a Spanish
+  interface. That is why `hero.notice` states that the assistant replies in French
+  and Darija: never let an `es`/`pt` string promise Spanish replies, and never drop
+  that notice. Adding a UI locale means translating the chrome, not the articles.
 - Every locale that owns pricing copy owns an indexable URL: `/pricing`,
-  `/en/pricing`, `/es/precios`, `/pt/precos`, `/ar/tarifs`. `es` and `pt` are
-  content locales only (no UI catalogue), so the switcher navigates to the sibling
-  URL and deliberately does not write `dahka_locale`. Clusters may still be
+  `/en/pricing`, `/es/precios`, `/pt/precos`, `/ar/tarifs`. Clusters may still be
   incomplete elsewhere; `hreflangLanguages` and the tests follow the languages a
   cluster actually declares, and `localizedPath(path, locale)` never returns a
   translation that does not exist. Arabic, Spanish and Portuguese pricing used to
   exist only behind `dahka_locale`, so those waves had no URL to index.
+- Legal pages have copy in `fr/en/ar/dz` only, so `legalHtmlLang` returns `fr` for a
+  locale without legal text (`LEGAL_COPY_LOCALES`): labelling a French legal text
+  `lang="es"` makes a screen reader mispronounce it.
 - `TRANSLATED_ROUTES` is the single table of translated pages. It feeds the sitemap
   hreflang (with `x-default` always French), `proxy.js` and `npm run i18n:audit`.
   Adding a translation is one line there; `tests/i18n-translated-routes.test.js`

@@ -16,8 +16,8 @@ import {
   mergeMessages,
 } from "../lib/i18n/messages.js";
 
-test("supported locales are French, English, Arabic and Algerian Darija, French by default", () => {
-  assert.deepEqual([...SUPPORTED_LOCALES], ["fr", "en", "ar", "dz"]);
+test("supported locales are French, English, Spanish, Portuguese, Arabic and Darija, French by default", () => {
+  assert.deepEqual([...SUPPORTED_LOCALES], ["fr", "en", "es", "pt", "ar", "dz"]);
   assert.equal(normalizeLocale(undefined), "fr");
   assert.equal(normalizeLocale(""), "fr");
 });
@@ -97,12 +97,14 @@ test("Darija copy contains Algerian vocabulary and no Moroccan markers", () => {
   for (const word of ["دابا", "زوين", "مزيان", "كيداير"]) assert.doesNotMatch(text, new RegExp(word));
 });
 
-test("all four locales expose the same keys", () => {
+test("every locale exposes the same keys", () => {
   const frKeys = flattenKeys(MESSAGES.fr).sort();
   const enKeys = flattenKeys(MESSAGES.en).sort();
   assert.deepEqual(enKeys, frKeys);
   assert.deepEqual(flattenKeys(MESSAGES.ar).sort(), frKeys);
   assert.deepEqual(flattenKeys(MESSAGES.dz).sort(), frKeys);
+  assert.deepEqual(flattenKeys(MESSAGES.es).sort(), frKeys);
+  assert.deepEqual(flattenKeys(MESSAGES.pt).sort(), frKeys);
 });
 
 test("no message is an empty string", () => {

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  funnelErrorCode,
   incrementFunnelCounter,
   isFunnelEvent,
   listFunnelCounters,
@@ -98,12 +99,17 @@ export function createFunnelGetHandler({
         },
         { "X-Request-Id": requestId },
       );
-    } catch {
+    } catch (error) {
+      // Un échec muet ne disait pas quoi corriger : le SQLSTATE est journalisé
+      // et renvoyé à l'administration, jamais le message brut du pilote.
+      const sqlState = funnelErrorCode(error);
+      console.error("[funnel] read failed", sqlState, error?.message);
       return jsonError(
         "Lecture des compteurs impossible.",
         503,
         requestId,
         "FUNNEL_READ_FAILED",
+        { sqlState },
       );
     }
   };

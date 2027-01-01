@@ -5,7 +5,7 @@ import {
 } from "../universe-app-page.js";
 import { summarizeControlTower } from "../../lib/control-tower/engine.js";
 import { controlTowerCopy } from "../../lib/control-tower/snapshot.js";
-import { listFunnelCounters } from "../../lib/funnel.js";
+import { funnelErrorCode, listFunnelCounters } from "../../lib/funnel.js";
 import {
   acquisitionInputFromCounters,
   buildAcquisitionView,
@@ -74,8 +74,9 @@ export default async function Page() {
   try {
     counters = await listFunnelCounters({ days: 30 });
     if (!counters.configured) countersReason = "FUNNEL_NOT_CONFIGURED";
-  } catch {
-    countersReason = "FUNNEL_READ_FAILED";
+  } catch (error) {
+    // The SQLSTATE tells an owner what to fix; the driver message never ships.
+    countersReason = `FUNNEL_READ_FAILED:${funnelErrorCode(error)}`;
   }
   const acquisition = buildAcquisitionView({
     funnel: acquisitionInputFromCounters(counters, countersReason),

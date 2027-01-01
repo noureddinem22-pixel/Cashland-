@@ -100,7 +100,10 @@ revenue:model` prints unit economics from the real price book. Both are planning
   the measured ledger through `lib/revenue/acquisition.js`. A rate exists only
   when both of its counts were read; an unreadable side stays `unmeasured` with a
   stable reason, and `revenuePerLandingViewMinor` is published only for a single
-  currency. `/nexus-control-tower` shows the same line. See
+  currency. `/nexus-control-tower` shows the same line. A read failure publishes
+  its SQLSTATE (`FUNNEL_READ_FAILED:42501`), never the driver message, and a
+  refused `CREATE TABLE` no longer hides a readable table; the DDL lives in
+  `db/migrations/0011_funnel_daily_counters.sql`. See
   `docs/ACQUISITION-MESUREE.md`.
 - `npm run revenue:path -- --target 1000000` turns an annual target into units
   to sell per channel from the real price book and the services offers, then

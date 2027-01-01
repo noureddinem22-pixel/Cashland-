@@ -68,6 +68,25 @@ multi-devises n'est jamais additionné.
 - `/nexus-control-tower` affiche la ligne « Acquisition mesurée » avec les
   quatre comptes, ou « aucun chiffre — tunnel non mesuré » et le motif.
 
+## Diagnostic d'une lecture impossible
+
+Un échec de lecture n'est jamais muet : le code SQLSTATE est journalisé
+(`console.error("[funnel] read failed", <code>)`), renvoyé par
+`GET /api/funnel` (`sqlState`) et affiché par la tour
+(`FUNNEL_READ_FAILED:<code>`). Jamais le message brut du pilote, qui peut
+contenir une chaîne de connexion.
+
+| Code | Signification | Correction |
+|---|---|---|
+| `42501` | privilège refusé (création de table) | `npm run db:doctor --apply` joue `db/migrations/0011_funnel_daily_counters.sql` |
+| `42P01` | table absente | même commande |
+| `28P01` / `08006` | connexion impossible | vérifier `POSTGRES_URL`/`DATABASE_URL` |
+
+Un `CREATE TABLE` refusé ne masque plus une table lisible : `ensureSchema`
+(`lib/funnel.js`) ignore le refus et laisse la lecture rapporter sa propre
+erreur. La DDL appartient à `db/migrations/0011_funnel_daily_counters.sql` ; la
+création à l'exécution reste un repli pour une base neuve.
+
 ## Ce qui reste non mesuré (assumé)
 
 - L'attribution par campagne : les compteurs ne portent aucune propriété, donc

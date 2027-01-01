@@ -54,9 +54,13 @@ export async function generateMetadata({ forcedLocale } = {}) {
     .toLowerCase();
   const ogLocale =
     ogBase === "en" ? "en_US" : ogBase === "ar" || ogBase === "dz" ? "ar_SA" : "fr_FR";
-  // The canonical follows the language the page is actually written in, so the
-  // Arabic and English money pages do not compete with the French one.
-  const canonical = localizedPath("/pricing", pricingContentLocale(locale));
+  // The canonical is the URL of the cluster member being served, never the
+  // detected language: Googlebot sends no cookie and crawls from a US IP, so
+  // keying it on the locale made /pricing canonicalise to /en/pricing while
+  // hreflang still declared /pricing as the French member.
+  const canonical = forcedLocale
+    ? localizedPath("/pricing", pricingContentLocale(forcedLocale))
+    : "/pricing";
   return {
     title: messages.pageTitle,
     description: messages.subtitle,

@@ -6,6 +6,7 @@ import {
   normalizeLocale,
 } from "../../lib/i18n/locales.js";
 import { aiCopy, normalizeAiLocale } from "../../lib/ai/copy.js";
+import { isAiControlEnabled } from "../../lib/ai/auth.js";
 import AiConsole from "./ai-console.js";
 import styles from "./ai-control-center.module.css";
 
@@ -62,7 +63,7 @@ export default async function Page() {
             </div>
           </header>
 
-          <AiConsole copy={copy} />
+          <AiConsole copy={copy} enabled={isAiControlEnabled(process.env)} />
         </main>
       </div>
     </div>

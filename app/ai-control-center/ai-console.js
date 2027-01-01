@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import styles from "./ai-control-center.module.css";
 
 // One badge per honest lifecycle state. A provider left without a passing test
@@ -15,47 +15,62 @@ const STATUS_BADGE = {
   unconfigured: styles.badgeMuted,
 };
 
-export default function AiConsole({ copy }) {
+export default function AiConsole({ copy, enabled = false }) {
   const [inventory, setInventory] = useState(null);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(enabled ? null : "AI_CONTROL_NOT_CONFIGURED");
   const [testing, setTesting] = useState(null);
-  const [probes, setProbes] = useState({});
   const [prompt, setPrompt] = useState("");
   const [plan, setPlan] = useState(null);
   const [planning, setPlanning] = useState(false);
+  // The operator token lives in component memory only: never localStorage, never
+  // a cookie, so closing the tab removes it.
+  const [token, setToken] = useState("");
+  const [unlocked, setUnlocked] = useState(false);
 
-  const load = useCallback(async (signal) => {
-    try {
-      const response = await fetch("/api/ai/providers", { signal, cache: "no-store" });
-      const payload = await response.json();
-      if (!response.ok) {
-        setError(payload?.code || "AI_UNAVAILABLE");
-        return;
+  const authHeaders = useCallback(
+    (extra = {}) => ({ ...extra, Authorization: `Bearer ${token}` }),
+    [token],
+  );
+
+  const load = useCallback(
+    async (value = token) => {
+      try {
+        const response = await fetch("/api/ai/providers", {
+          headers: { Authorization: `Bearer ${value}` },
+          cache: "no-store",
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          setUnlocked(false);
+          setError(payload?.code || "AI_UNAVAILABLE");
+          return;
+        }
+        setInventory(payload);
+        setError(null);
+        setUnlocked(true);
+      } catch {
+        setError("NETWORK_ERROR");
       }
-      setInventory(payload);
-      setError(null);
-    } catch (cause) {
-      if (cause?.name !== "AbortError") setError("NETWORK_ERROR");
-    }
-  }, []);
+    },
+    [token],
+  );
 
-  useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
+  async function unlock(event) {
+    event.preventDefault();
+    if (!token.trim()) return;
+    await load(token);
+  }
 
   async function probe(providerId) {
     setTesting(providerId);
     try {
       const response = await fetch("/api/ai/probe", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ provider: providerId }),
       });
       const payload = await response.json();
       if (response.ok && payload?.state) {
-        setProbes((current) => ({ ...current, [providerId]: payload.state }));
         setInventory((current) => replaceProvider(current, payload.state));
       } else {
         setError(payload?.code || "AI_UNAVAILABLE");
@@ -74,8 +89,8 @@ export default function AiConsole({ copy }) {
     try {
       const response = await fetch("/api/ai/plan", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt, probes: probeSummaries(probes) }),
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ prompt }),
       });
       const payload = await response.json();
       if (response.ok) setPlan(payload.plan);
@@ -90,6 +105,51 @@ export default function AiConsole({ copy }) {
   const providers = inventory?.providers || [];
   const agents = inventory?.agents || [];
   const usage = inventory?.usage;
+
+  // Nothing is rendered before an operator unlocks the console: no inventory, no
+  // provider names, no connection state.
+  if (!enabled) {
+    return (
+      <section className={styles.section} aria-labelledby="ai-locked">
+        <h2 className={styles.sectionTitle} id="ai-locked">
+          {copy.lockDisabledTitle}
+        </h2>
+        <p className={styles.alert} role="status">
+          {copy.lockDisabledBody}
+        </p>
+      </section>
+    );
+  }
+
+  if (!unlocked) {
+    return (
+      <section className={styles.section} aria-labelledby="ai-locked">
+        <h2 className={styles.sectionTitle} id="ai-locked">
+          {copy.lockTitle}
+        </h2>
+        <p className={styles.meta}>{copy.lockBody}</p>
+        {error ? (
+          <p className={styles.alert} role="alert">
+            {copy.errors[error] || copy.errors.AI_UNAVAILABLE}
+          </p>
+        ) : null}
+        <form onSubmit={unlock}>
+          <label htmlFor="ai-token">{copy.lockLabel}</label>
+          <input
+            autoComplete="off"
+            id="ai-token"
+            onChange={(event) => setToken(event.target.value)}
+            placeholder={copy.lockPlaceholder}
+            type="password"
+            value={token}
+          />
+          <button className={styles.button} disabled={!token.trim()} type="submit">
+            {copy.lockButton}
+          </button>
+        </form>
+      </section>
+    );
+  }
 
   return (
     <div>
@@ -400,21 +460,6 @@ function replaceProvider(inventory, state) {
     connectedCount: counts.connected,
     inferableCount: providers.filter((entry) => entry.canInfer).length,
   };
-}
-
-// Only the documented probe shape is sent back: a plan must not be trusted to
-// a client that could invent a connected provider.
-function probeSummaries(probes) {
-  const summaries = {};
-  for (const [id, state] of Object.entries(probes)) {
-    summaries[id] = {
-      code: state.probe?.code || "UNKNOWN",
-      ok: state.probe?.ok === true,
-      models: state.probe?.models || [],
-      checkedAt: state.probe?.checkedAt || null,
-    };
-  }
-  return summaries;
 }
 
 function spendLabel(usage, copy) {

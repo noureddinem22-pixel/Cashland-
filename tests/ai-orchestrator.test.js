@@ -180,17 +180,32 @@ test("a connected provider that cannot cover the need raises a capability gap", 
 });
 
 test("a connected provider without a written caller is not routable", () => {
-  // Cohere uses its own request shape: until an adapter exists, a passing probe
-  // must not put it in the routing table.
+  // Bedrock needs SigV4 signing and has no adapter, so a passing probe must not
+  // put it in the routing table.
   const plan = planOrchestration({
     prompt: "hello",
-    env: { COHERE_API_KEY: "k" },
-    probes: { cohere: { code: "PROVIDER_OK", ok: true, models: [] } },
+    env: { AWS_ACCESS_KEY_ID: "k" },
+    probes: { bedrock: { code: "PROVIDER_OK", ok: true, models: [] } },
   });
   assert.equal(plan.executable, false);
   assert.deepEqual(plan.routing.primary, []);
   assert.ok(
     plan.blockers.some((blocker) => blocker.code === "CONNECTOR_NOT_IMPLEMENTED"),
+  );
+});
+
+test("a provider whose adapter was written becomes routable once probed", () => {
+  // Cohere has its own chat shape and now has an adapter, unlike Bedrock which
+  // only gained a declared shape.
+  const plan = planOrchestration({
+    prompt: "hello",
+    env: { COHERE_API_KEY: "k" },
+    probes: { cohere: { code: "PROVIDER_OK", ok: true, models: ["command-r"] } },
+  });
+  assert.equal(plan.executable, true);
+  assert.deepEqual(
+    plan.routing.primary.map((route) => route.providerId),
+    ["cohere"],
   );
 });
 

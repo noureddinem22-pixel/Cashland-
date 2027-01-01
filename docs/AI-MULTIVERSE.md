@@ -3,7 +3,8 @@
 Centre de contrôle multi-fournisseurs : catalogue, état réel des connexions, rôles
 d'agents, planification d'orchestration et garde anti-injection.
 
-Console privée : `/ai-control-center` (`robots: index:false`, absente du sitemap).
+Console privée : `/ai-control-center` (`robots: index:false`, absente du sitemap)
+et **protégée par jeton** (voir « Accès » ci-dessous).
 
 ## Règle cardinale
 
@@ -63,6 +64,27 @@ pour laquelle un appelant existe réellement dans le dépôt
 Cloudflare restent donc `callerShape` renseigné mais `canInfer: false` : un
 connecteur non écrit ne doit pas apparaître dans une table de routage.
 
+## Accès (obligatoire)
+
+La console révèle quels fournisseurs détiennent une clé, et `/api/ai/probe` envoie
+une vraie requête avec la clé du serveur (donc consomme le quota du fournisseur).
+Ce ne sont pas des données publiques.
+
+- `AI_CONTROL_TOKEN` (16 caractères minimum), ou `ADMIN_API_TOKEN` en repli. Si les
+  deux sont posés, **seul** `AI_CONTROL_TOKEN` est accepté : une seule autorité.
+- Sans jeton configuré : **503** `AI_CONTROL_NOT_CONFIGURED` sur les trois routes, et
+  la page affiche « Console désactivée » — aucun nom de fournisseur ne fuit.
+- Mauvais jeton : **401** + `WWW-Authenticate: Bearer realm="dahka-ai"`.
+- Comparaison en temps constant (`timingSafeEqual`), longueurs différentes refusées
+  sans exception.
+- Le jeton saisi reste **en mémoire du composant** : ni `localStorage`, ni
+  `sessionStorage`, ni cookie. Fermer l'onglet l'efface. Un test lit le fichier
+  client et échoue si un stockage navigateur réapparaît.
+
+Preuve en direct : sans jeton `503` ; jeton faux `401` ; jeton valide `200` avec
+20 fournisseurs / 0 connecté, plan `executable:false`, sonde
+`MISSING_CREDENTIALS`.
+
 ## Sonde
 
 `POST /api/ai/probe { provider }` — `GET <baseUrl>/models`, lecture seule, aucun
@@ -110,6 +132,57 @@ La lecture n'est jamais bloquée. Un rôle inconnu échoue fermé (`true`).
 Le rôle RESEARCH est restreint aux fournisseurs qui consultent réellement le web ;
 les autres sont refusés avec `ROLE_RESTRICTS_PROVIDER`.
 
+## Exécution (`lib/ai/orchestrator/execute.js`)
+
+Le planificateur décide _ce qui_ tournerait ; l'exécuteur le lance, et **s'arrête
+exactement là où il doit**. Aucune requête réseau ici : l'appelant est injecté, ce
+qui rend chaque branche testable sans clé ni jeton dépensé.
+
+Trois conditions, dans cet ordre, et chacune produit un code stable :
+
+1. `NOT_EXECUTABLE` — le plan n'a aucun fournisseur capable d'inférer.
+2. `NO_CALLER` — aucun appelant injecté (défaut de configuration).
+3. `APPROVAL_REQUIRED` — le plan contient une étape sensible et l'approbation est
+   absente, malformée ou liée à un **autre** `planId`.
+4. `BUDGET_EXCEEDED` — la dépense mesurée dépasse la limite de la devise.
+
+Une approbation n'est valable que sous la forme
+`{ approved: true, by: "<opérateur>", planId: "<planId>" }`. Un simple `true` est
+refusé : une autorisation doit être auditable et nominative. Le `planId` est
+déterministe (`sha256` de la nature, du prompt et du routage), donc reproductible.
+
+Détails d'exécution : parallélisme borné à 3, `AbortSignal` + délai par appel,
+un fournisseur en échec n'entraîne pas les autres, une réponse vide compte comme
+un échec, le vérificateur ne peut jamais être un producteur, et chaque appel —
+réussi ou non — alimente le compteur (un échec reste un appel, donc le taux
+d'erreur ne peut pas être flatté).
+
+Limites de dépense : comparaison **par devise**, jamais de conversion. Un budget en
+EUR ne peut pas être consommé par une dépense en USD.
+
+## Adaptateurs (`lib/ai/providers/adapters.js`)
+
+Le routage exige un adaptateur écrit pour la forme d'API du fournisseur. Chaque
+adaptateur est une paire de fonctions pures (construire la requête, lire la
+réponse), testée contre la forme documentée sans clé ni réseau.
+
+| Forme                | Fournisseurs                                                                                                                            | État                         |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `openai_compatible`  | OpenAI, DeepSeek, Mistral, xAI, Groq, Together, Fireworks, OpenRouter, Alibaba, NVIDIA, Hugging Face, Perplexity, Azure, Meta (hébergé) | écrit                        |
+| `google_gemini`      | Google                                                                                                                                  | écrit                        |
+| `anthropic_messages` | Anthropic (`/v1/messages`, prompt système en champ racine)                                                                              | écrit                        |
+| `cohere_chat`        | Cohere (`/v1/chat`, `chat_history`)                                                                                                     | écrit                        |
+| `aws_sigv4`          | Bedrock                                                                                                                                 | **non écrit** → non routable |
+| `cloudflare_ai`      | Cloudflare Workers AI                                                                                                                   | **non écrit** → non routable |
+
+La clé n'est jamais intégrée à la requête produite par un adaptateur : la valeur
+est `<injected>` et le transport l'ajoute. Un test l'impose.
+
+Un fournisseur configuré dont la forme n'a pas d'adaptateur produit désormais un
+blocage `CONNECTOR_NOT_IMPLEMENTED` dans le plan, même avant toute sonde : sans
+cela l'opérateur ne voyait que « aucun fournisseur connecté » et n'apprenait jamais
+qu'un adaptateur restait à écrire.
+
 ## Sécurité
 
 `lib/ai/security/prompt-guard.js` :
@@ -150,17 +223,22 @@ ne mentionne ni `API_KEY` ni `process.env`.
 `tests/ai-providers.test.js`, `tests/ai-probe.test.js`,
 `tests/ai-orchestrator.test.js`, `tests/ai-roster.test.js`,
 `tests/ai-prompt-guard.test.js`, `tests/ai-metering.test.js`,
-`tests/ai-control-center.test.js` (parité FR/EN/AR incluse).
+`tests/ai-control-center.test.js` (parité FR/EN/AR incluse),
+`tests/ai-adapters.test.js`, `tests/ai-execute.test.js`, `tests/ai-auth.test.js`.
 
 La console est dans le gate accessibilité `tests/e2e/a11y.spec.js` (bureau +
 mobile).
 
 ## Ce qui reste hors périmètre
 
-- **Aucune inférence** n'est exécutée par ce module : il lit, sonde et planifie.
-  Le chat produit reste `app/api/chat` → Worker.
+- **Aucune inférence** n'est déclenchée par cette console : elle lit, sonde et
+  planifie. L'exécuteur existe et est testé, mais aucun appelant n'est câblé sur un
+  vrai fournisseur — c'est ce qui empêche aujourd'hui toute dépense. Le chat
+  produit reste `app/api/chat` → Worker.
 - **Aucun historique** n'est persisté (`historyPersisted: false`) : il exige une
   base de données, non garantie sur ce déploiement.
 - **Astra 6.3** : identité technique à confirmer par le propriétaire.
-- **Connecteurs natifs** Anthropic / Cohere / Bedrock / Cloudflare : non écrits,
-  donc non routables, et affichés comme tels.
+- **Connecteurs Bedrock et Cloudflare** : non écrits (SigV4, endpoint de compte),
+  donc non routables et affichés comme tels. Anthropic et Cohere sont écrits mais
+  **non vérifiés en direct** (aucune clé) : ils passent `connected` uniquement
+  après une sonde réussie.

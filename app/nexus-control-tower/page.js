@@ -27,6 +27,16 @@ export default async function Page() {
   const marketPlan = planMarketLaunch({ env: process.env, provider: flow.provider });
   return (
     <UniverseAppPage id="nexus-control-tower">
+      <section className="mn-panel" aria-labelledby="ct-devops">
+        <h2 id="ct-devops">DEVOPS CENTER</h2>
+        <p>
+          CI, dépôts et blocages de livraison, lus à la demande depuis l&apos;API GitHub. Aucun
+          statut n&apos;est déduit : un dépôt sans observation fraîche reste « non vérifié ».
+        </p>
+        <p>
+          <a href="/devops-center">Ouvrir le DEVOPS CENTER</a>
+        </p>
+      </section>
       <section className="mn-panel" aria-labelledby="ct-registry">
         <h2 id="ct-registry">{copy.title}</h2>
         <p>{copy.lead}</p>

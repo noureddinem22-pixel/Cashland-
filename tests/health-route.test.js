@@ -83,7 +83,7 @@ test("the new subsystems are reported, not assumed", async () => {
     const data = await (await GET()).json();
     assert.deepEqual(data.subsystems, {
       identity: { storeConfigured: true, apiKeys: true, source: "DATABASE_URL" },
-      apiProducts: { enabled: true, metering: "configured" },
+      apiProducts: { enabled: true, metering: "configured", meteringBackend: "redis" },
     });
   } finally {
     for (const key of Object.keys(process.env)) {
@@ -107,9 +107,37 @@ test("without a store the API reports itself disabled and the meter degraded", a
     assert.equal(data.status, "unavailable");
     assert.deepEqual(data.subsystems, {
       identity: { storeConfigured: false, apiKeys: false, source: null },
-      apiProducts: { enabled: false, metering: "degraded" },
+      apiProducts: { enabled: false, metering: "degraded", meteringBackend: "none" },
     });
   } finally {
+    Object.assign(process.env, saved);
+  }
+});
+
+test("a deployment with only a database still enforces its metering", async () => {
+  const saved = { ...process.env };
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  process.env.POSTGRES_URL = "postgres://placeholder/db";
+  delete process.env.DATABASE_URL;
+  globalThis.fetch = async () =>
+    Response.json({
+      status: "ok",
+      aiBinding: "configured",
+      chatLimiter: "configured",
+      inference: "ok",
+    });
+  try {
+    const data = await (await GET()).json();
+    assert.deepEqual(data.subsystems.apiProducts, {
+      enabled: true,
+      metering: "configured",
+      meteringBackend: "postgres",
+    });
+  } finally {
+    for (const key of Object.keys(process.env)) {
+      if (!(key in saved)) delete process.env[key];
+    }
     Object.assign(process.env, saved);
   }
 });

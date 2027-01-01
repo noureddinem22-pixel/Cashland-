@@ -22,7 +22,12 @@ test("an unconfigured database is reported, not probed", async () => {
 test("a configured and answering database is reachable", async () => {
   const result = await probeDatabase({
     env: ENV,
-    pool: { async query(sql) { assert.match(sql, /select 1/i); return { rows: [{ ok: 1 }] }; } },
+    pool: {
+      async query(sql) {
+        assert.match(sql, /select 1/i);
+        return { rows: [{ ok: 1 }] };
+      },
+    },
     now: () => 0,
   });
   assert.equal(result.configured, true);
@@ -59,4 +64,23 @@ test("a hanging connection times out instead of blocking health", async () => {
   assert.equal(result.timeout, true);
   assert.equal(result.sqlState, null);
   assert.equal(result.code, "DATABASE_TIMEOUT");
+});
+
+test("the probe reports whether the counters migration is applied", async () => {
+  const ready = {
+    query: async (sql) =>
+      String(sql).includes("dahka_ops.counters")
+        ? { rows: [{ found: "dahka_ops.counters" }] }
+        : { rows: [{ ok: 1 }] },
+  };
+  const missing = {
+    query: async (sql) =>
+      String(sql).includes("dahka_ops.counters")
+        ? { rows: [{ found: null }] }
+        : { rows: [{ ok: 1 }] },
+  };
+  const env = { DATABASE_URL: "postgres://user:placeholder@db.test:5432/app" };
+
+  assert.equal((await probeDatabase({ env, pool: ready })).countersReady, true);
+  assert.equal((await probeDatabase({ env, pool: missing })).countersReady, false);
 });

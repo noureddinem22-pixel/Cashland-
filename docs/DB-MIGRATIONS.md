@@ -61,3 +61,12 @@ fichiers sont additifs et idempotents (ils créent leurs schémas, utilisent
    `subsystems.identity.storeConfigured: true`, `apiProducts.enabled: true` et
    `metering: "configured"`.
 4. Vérifier une inscription réelle sur `/compte`, puis `npm run backup:verify`.
+
+## 0012 — compteurs (`dahka_ops.counters`)
+
+Crée le schéma `dahka_ops` et une table de compteurs à fenêtre fixe
+(`key`, `value`, `expires_at`), RLS activée sans policy : seul le rôle serveur
+lit et écrit. Elle sert de repli quand Upstash n'est pas configuré, pour que le
+quota Pro et le métrage de l'API payante soient réellement appliqués. Sans cette
+migration, les deux gardes dégradent ouvert et `/api/health` le montre
+(`meteringBackend` retombe sur ce que la base répond).

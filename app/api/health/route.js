@@ -2,7 +2,7 @@ import { getBillingConfig } from "../../../lib/billing/config.js";
 import { getWorkerConfig } from "../../../lib/config.js";
 import { getLeadsConfig } from "../../../lib/leads.js";
 import { getLegalConfig } from "../../../lib/legal/config.js";
-import { getMeteringConfig } from "../../../lib/api-products/metering.js";
+import { getCounterBackends } from "../../../lib/kv/counters.js";
 import { isDatabaseConfigured, resolveDatabaseUrl } from "../../../lib/db/connection.js";
 import { probeDatabase } from "../../../lib/health/database.js";
 import { getLeadsPool } from "../../../lib/leads-store.js";
@@ -23,7 +23,16 @@ export async function GET(request) {
   };
   // New subsystems answer the same question as the rest of this route: what can
   // actually run here, right now. They are reported, never assumed.
-  const metering = getMeteringConfig();
+  // The meter counts in Redis when provisioned, in PostgreSQL otherwise. Both are
+  // real: reporting "degraded" on a deployment that has a database would hide a
+  // working cap, and reporting "configured" without naming the backend would hide
+  // which one is in the request path.
+  const counters = getCounterBackends();
+  const meteringBackend = counters.redis.configured
+    ? "redis"
+    : counters.postgres.configured
+      ? "postgres"
+      : "none";
   const accountStore = isDatabaseConfigured();
   const databaseSource = resolveDatabaseUrl().source;
   const subsystems = {
@@ -34,12 +43,15 @@ export async function GET(request) {
     },
     apiProducts: {
       enabled: accountStore,
-      metering: metering.configured ? "configured" : "degraded",
+      metering: meteringBackend === "none" ? "degraded" : "configured",
+      meteringBackend,
     },
   };
   // Opt-in only: `?db=1` proves the database answers a real query. The default
   // stays cheap so a health probe never becomes a database load generator.
-  const wantsDatabaseProbe = new URL(request?.url ?? "https://localhost/api/health").searchParams.get("db") === "1";
+  const wantsDatabaseProbe =
+    new URL(request?.url ?? "https://localhost/api/health").searchParams.get("db") ===
+    "1";
   if (wantsDatabaseProbe) {
     subsystems.database = await probeDatabase({ getPool: getLeadsPool });
   }

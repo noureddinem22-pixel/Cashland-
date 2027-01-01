@@ -841,6 +841,16 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `.github/workflows/engine-watch.yml` sonde la production toutes les 30 min et
   ouvre ou ferme un ticket « Moteur IA indisponible en production » ; il ne
   remplace pas `verify:prod`, il rend la panne visible entre deux déploiements.
+- Les compteurs à fenêtre fixe (quota Pro, métrage mensuel de l'API payante)
+  vivent dans `lib/kv/counters.js` : Upstash Redis quand il est configuré, la base
+  PostgreSQL sinon (`dahka_ops.counters`, migration `0012`). Sans Redis, les
+  quotas vendus sur `/pricing` restaient donc décoratifs ; la base les rend réels
+  sans nouveau fournisseur. Une panne des deux dégrade ouvert et le dit
+  (`degraded: true`, `X-RateLimit-Degraded`), jamais un refus global.
+  `GET /api/health` publie `apiProducts.meteringBackend` (`redis` / `postgres` /
+  `none`) : un déploiement sans Redis n'annonce plus un compteur dégradé s'il a
+  une base. Appliquer la migration avec `npm run db:doctor -- --apply` ; sans
+  elle, le repli échoue proprement et reste dégradé.
 - `GET /api/account/usage` est la seule vue client de la consommation- Upstash Redis REST (`UPSTASH_REDIS_REST_URL`/`_TOKEN`) porte cinq compteurs :
   quota Pro (`lib/billing/usage-store.js`), idempotence des webhooks
   (`event-store.js`, `SET NX EX`), anti-bruteforce identité

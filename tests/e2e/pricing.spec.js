@@ -218,3 +218,57 @@ test.describe("localized Commerce Guardian pricing pages", () => {
     });
   }
 });
+
+test.describe("localized money pages", () => {
+  test("the Arabic URL serves Arabic copy and outranks the French cookie", async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      { name: "dahka_locale", value: "fr", domain: "127.0.0.1", path: "/" },
+    ]);
+    await page.goto("/ar/tarifs?currency=aed");
+
+    await expect(page.getByRole("heading", { name: "اختر خطتك" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("main.pricing")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("main.pricing")).toHaveAttribute("dir", "rtl");
+    // The Arabic copy renders the localized currency symbol, so assert the
+    // requested code on the selector and the AED annual amount, not "AED".
+    await expect(page.locator("select").first()).toHaveValue("aed");
+    await expect(page.locator("#pro")).toContainText("399");
+  });
+
+  test("the English URL serves English copy and outranks the French cookie", async ({
+    page,
+    context,
+  }) => {
+    await context.addCookies([
+      { name: "dahka_locale", value: "fr", domain: "127.0.0.1", path: "/" },
+    ]);
+    await page.goto("/en/pricing?currency=usd");
+
+    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
+    await expect(page.locator("main.pricing")).toHaveAttribute("lang", "en");
+    await expect(page.locator("select").first()).toHaveValue("usd");
+    await expect(page.locator("#pro")).toContainText("109");
+  });
+
+  test("a market visitor gets an actionable order channel", async ({ page }) => {
+    await page.goto("/ar/tarifs?currency=aed");
+
+    // A price without a way to pay is not a funnel: the Pro card must offer a
+    // contact channel in the visitor's language.
+    await expect(
+      page.locator('#pro a[href^="mailto:sales@dahka.test"]'),
+    ).toBeVisible();
+  });
+
+  test("the switcher leads to the sibling URL, not a dead label", async ({ page }) => {
+    await page.goto("/ar/tarifs");
+    await page.getByRole("button", { name: /FR/ }).click();
+
+    await expect(page).toHaveURL(/\/pricing$/);
+    await expect(page.getByRole("heading", { name: "Choisissez votre formule" })).toBeVisible();
+  });
+});

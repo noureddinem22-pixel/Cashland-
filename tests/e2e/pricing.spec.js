@@ -259,9 +259,7 @@ test.describe("localized money pages", () => {
 
     // A price without a way to pay is not a funnel: the Pro card must offer a
     // contact channel in the visitor's language.
-    await expect(
-      page.locator('#pro a[href^="mailto:sales@dahka.test"]'),
-    ).toBeVisible();
+    await expect(page.locator('#pro a[href^="mailto:sales@dahka.test"]')).toBeVisible();
   });
 
   test("the switcher leads to the sibling URL, not a dead label", async ({ page }) => {
@@ -269,6 +267,8 @@ test.describe("localized money pages", () => {
     await page.getByRole("button", { name: /FR/ }).click();
 
     await expect(page).toHaveURL(/\/pricing$/);
-    await expect(page.getByRole("heading", { name: "Choisissez votre formule" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Choisissez votre formule" }),
+    ).toBeVisible();
   });
 });

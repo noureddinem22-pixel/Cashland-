@@ -362,8 +362,11 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `referencePrices` from `lib/services/offers.js`, a usage channel borrows the
   quotas from `lib/api-products/registry.js`. `appValueUnits()` reads the billable
   volume from the engine's own output and returns `null` when the result cannot
-  prove it. `npm run apps:revenue [-- --json --strict --app <slug>]` prints the
-  table; `GET /api/revenue/flow` serves the same block as `appRevenue`. Per-app
+  prove it. A configured database is not a reachable one: `--probe` runs a real
+  `select 1` (`lib/health/database.js`) and turns the `usage` channel
+  `degraded` (`ACCOUNTS_UNREACHABLE`) when it fails, and `GET /api/revenue/flow`
+  probes the same way. `npm run apps:revenue [-- --json --strict --probe
+  --app <slug>]` prints the table; the same block is served as `appRevenue`. Per-app
   revenue stays `unmeasured` (the ledger has no application column): never report
   it as zero, never attribute a payment by hand. `npm run apps:audit` fails when
   an application has no model, no known channel or no FR/EN label for its unit.

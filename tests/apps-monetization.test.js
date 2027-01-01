@@ -216,6 +216,38 @@ test("a quote channel without legal identity reports the legal blocker", () => {
   assert.equal(quote.blockedBy, "LEGAL_NOT_CONFIGURED");
 });
 
+test("a configured but unreachable database degrades the API channel", () => {
+  const env = { DATABASE_URL: "postgres://example.test/dahka" };
+  const report = buildAppRevenue({ env, storeReachable: false });
+  assert.equal(report.summary.storeReachable, false);
+  assert.equal(report.summary.live, 0);
+  assert.equal(report.summary.degraded, APP_SLUGS.length);
+  const usage = bySlug(report, "dreaming").channels.find((entry) => entry.id === "usage");
+  assert.equal(usage.status, "degraded");
+  assert.equal(usage.blockedBy, "ACCOUNTS_UNREACHABLE");
+  assert.equal(usage.reachable, false);
+  assert.equal(bySlug(report, "dreaming").status, "degraded");
+  assert.equal(bySlug(report, "dreaming").blockedBy, "ACCOUNTS_UNREACHABLE");
+});
+
+test("a reachable database keeps the API channel open and says it was probed", () => {
+  const env = { DATABASE_URL: "postgres://example.test/dahka" };
+  const report = buildAppRevenue({ env, storeReachable: true });
+  assert.equal(report.summary.storeReachable, true);
+  assert.equal(report.summary.live, APP_SLUGS.length);
+  const usage = bySlug(report, "dreaming").channels.find((entry) => entry.id === "usage");
+  assert.equal(usage.status, "live");
+  assert.equal(usage.reachable, true);
+});
+
+test("an unprobed run never claims the database was verified", () => {
+  const report = buildAppRevenue({ env: { DATABASE_URL: "postgres://example.test/dahka" } });
+  assert.equal(report.summary.storeReachable, null);
+  const usage = bySlug(report, "dreaming").channels.find((entry) => entry.id === "usage");
+  assert.equal(usage.status, "live");
+  assert.equal(usage.reachable, null);
+});
+
 test("the report inherits the shared payment path instead of recomputing it", () => {
   const flow = {
     summary: { sellableCurrencies: 3, totalCurrencies: 34, revenuePath: "manual" },

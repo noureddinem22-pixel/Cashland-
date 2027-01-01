@@ -24,6 +24,7 @@ npm run apps:revenue              # tableau des douze applications
 npm run apps:revenue -- --json    # même contenu, exploitable par un script
 npm run apps:revenue -- --strict  # sort en 1 tant qu'aucun canal n'est ouvert
 npm run apps:revenue -- --app nexus-repair-ai
+npm run apps:revenue -- --probe # exécute un vrai select 1 avant de conclure
 ```
 
 La même donnée est servie par `GET /api/revenue/flow` (jeton d'administration),
@@ -40,6 +41,12 @@ sous la clé `appRevenue`.
 Un canal qui ne peut pas encaisser est `prepared` et porte **un** code de blocage
 plus **une** action propriétaire. Un blocage sans prochaine étape ne serait pas
 une information.
+
+Une base **configurée** n'est pas une base **joignable** : avec `--probe`,
+`npm run apps:revenue` exécute un vrai `select 1` (`lib/health/database.js`) et
+passe le canal `usage` en `degraded` (`ACCOUNTS_UNREACHABLE`) quand la sonde
+échoue. `GET /api/revenue/flow` sonde de la même façon. Sans sonde, le rapport
+écrit `reachable: null` : il ne prétend jamais avoir vérifié la base.
 
 ## Les prix ne sont jamais écrits dans ce module
 

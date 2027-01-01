@@ -8,6 +8,7 @@ import { readManualKeyState } from "../lib/billing/manual-key-state.js";
 import { getBillingConfig } from "../lib/billing/config.js";
 import { applyVercelEnv } from "../lib/deploy-env.js";
 import { buildAppRevenue } from "../lib/apps/monetization.js";
+import { probeDatabase } from "../lib/health/database.js";
 import { getAppMessages } from "../lib/apps/messages.js";
 
 const { values } = parseArgs({
@@ -16,6 +17,7 @@ const { values } = parseArgs({
     app: { type: "string" },
     "private-key": { type: "string" },
     strict: { type: "boolean", default: false },
+    probe: { type: "boolean", default: false },
   },
 });
 
@@ -24,7 +26,14 @@ const keyState = readManualKeyState({
   config: getBillingConfig(process.env),
   privateKeyPath: values["private-key"],
 });
-const report = buildAppRevenue({ env: process.env, keyState });
+// Sans `--probe`, la joignabilité de la base est inconnue (`null`) : le rapport
+// dit « configurée », jamais « vérifiée ».
+const probe = values.probe ? await probeDatabase({ env: process.env }) : null;
+const report = buildAppRevenue({
+  env: process.env,
+  keyState,
+  storeReachable: probe ? probe.reachable : null,
+});
 const apps = values.app
   ? report.apps.filter((app) => app.slug === String(values.app).trim())
   : report.apps;
@@ -63,6 +72,15 @@ if (values.json) {
   console.log(
     `Chemin de paiement : ${summary.payment.sellableCurrencies}/${summary.payment.totalCurrencies} devises encaissables (${summary.payment.revenuePath}) · compteur : ${summary.metering}`,
   );
+  if (probe) {
+    console.log(
+      probe.configured
+        ? `Base de données : ${probe.reachable ? "joignable" : `injoignable (${probe.code ?? "ERREUR"}${probe.sqlState ? `:${probe.sqlState}` : ""})`} · source ${probe.source ?? "env"}`
+        : "Base de données : non configurée",
+    );
+  } else {
+    console.log("Base de données : non sondée (--probe pour exécuter un vrai select 1)");
+  }
   console.log("");
   const header = [
     "Application".padEnd(22),
@@ -90,7 +108,7 @@ if (values.json) {
   }
   console.log("");
   console.log(
-    `Résumé : ${summary.apps} applications · ${summary.live} avec un canal ouvert · devis en ${summary.quotedCurrencies.join(", ") || "aucune devise"}`,
+    `Résumé : ${summary.apps} applications · ${summary.live} avec un canal ouvert${summary.degraded ? ` · ${summary.degraded} dégradée(s)` : ""} · devis en ${summary.quotedCurrencies.join(", ") || "aucune devise"}`,
   );
   const blockers = {};
   for (const app of apps) {

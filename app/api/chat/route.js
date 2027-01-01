@@ -102,6 +102,7 @@ export async function POST(request) {
   const billing = getBillingConfig();
   let quota = null;
   let proUsage = null;
+  let softQuota = false;
   if (billing.enforcement) {
     const entitlement = resolveEntitlement(request, billing);
     if (!entitlement || entitlement.plan === "free") {
@@ -141,14 +142,27 @@ export async function POST(request) {
           limit,
         });
         if (usage.code === "USAGE_STORE_UNAVAILABLE") {
-          return jsonError(
-            "Le service de quota Pro est indisponible.",
-            503,
-            requestId,
-            "USAGE_STORE_UNAVAILABLE",
-          );
-        }
-        if (!usage.allowed) {
+          // A customer who paid must never meet a wall because our counter store
+          // is down. The signed per-browser cookie enforces the same plan limit
+          // without any backend, and the Worker limiter stays the hard cap. The
+          // response says QUOTA_SOFT so the operator knows the cap is per-browser.
+          if (limit === null) {
+            softQuota = true;
+          } else {
+            const soft = consumeQuota(readQuota(request, billing.quotaSecret), limit);
+            if (!soft.allowed) {
+              return jsonError(
+                "Plafond quotidien atteint. Réessayez après minuit UTC.",
+                429,
+                requestId,
+                "PRO_QUOTA_EXCEEDED",
+                { limit, resetAt: new Date(nextUtcMidnight()).toISOString() },
+              );
+            }
+            quota = { day: soft.day, count: soft.count };
+            softQuota = true;
+          }
+        } else if (!usage.allowed) {
           return jsonError(
             "Plafond quotidien atteint. Réessayez après minuit UTC.",
             429,
@@ -198,6 +212,7 @@ export async function POST(request) {
 
   const successResponse = (reply, extraHeaders = {}, payload = {}, options = {}) => {
     const headers = new Headers({ "Cache-Control": "no-store", ...extraHeaders });
+    if (softQuota) headers.set("X-Quota-Soft", "1");
     // A reduced-mode answer is not an answer from the model: it must not cost the
     // visitor a paid message, so the quota cookie is left untouched.
     if (quota && options.chargeQuota !== false) {

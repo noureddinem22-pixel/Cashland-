@@ -2,6 +2,7 @@ import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { POST } from "../app/api/chat/route.js";
 import { signEntitlement } from "../lib/billing/entitlement.js";
+import { quotaCookie, utcDay } from "../lib/billing/quota.js";
 
 const ENV_KEYS = [
   "BILLING_ENABLED",
@@ -14,6 +15,7 @@ const ENV_KEYS = [
   "PRO_DAILY_MESSAGES",
   "UPSTASH_REDIS_REST_URL",
   "UPSTASH_REDIS_REST_TOKEN",
+  "PRO_QUOTA_FAIL_CLOSED",
 ];
 
 const SECRET = "s".repeat(40);
@@ -146,4 +148,85 @@ test("refunds Pro usage when the upstream AI fails", async (t) => {
   assert.equal((await response.json()).degraded, true);
   assert.equal(commands.length, 2);
   assert.equal(commands[1][0][0], "DECR");
+});
+
+test("a paid visitor still chats when the store is down and fail-closed is on", async (t) => {
+  configure();
+  process.env.PRO_QUOTA_FAIL_CLOSED = "true";
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/pipeline")) throw new Error("redis down");
+    return Response.json({ reply: "Salut" });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const response = await POST(request());
+  // Never a wall for someone who paid: the signed cookie enforces the same cap
+  // and the response admits the cap is now per-browser.
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-quota-soft"), "1");
+  assert.ok(response.headers.get("set-cookie")?.includes("dahka_quota"));
+});
+
+test("the soft cap still refuses once the plan limit is reached", async (t) => {
+  configure();
+  process.env.PRO_QUOTA_FAIL_CLOSED = "true";
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/pipeline")) throw new Error("redis down");
+    return Response.json({ reply: "Salut" });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const full = quotaCookie(utcDay(), 1, SECRET);
+  const response = await POST(
+    new Request("https://example.test/api/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: `${entitlementCookie()}; ${full.split(";")[0]}`,
+      },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] }),
+    }),
+  );
+  assert.equal(response.status, 429);
+  assert.equal((await response.json()).code, "PRO_QUOTA_EXCEEDED");
+});
+
+test("a plan without an application cap never touches the store", async (t) => {
+  configure();
+  process.env.PRO_QUOTA_FAIL_CLOSED = "true";
+  globalThis.fetch = async (url) => {
+    if (String(url).includes("/pipeline")) throw new Error("redis down");
+    return Response.json({ reply: "Salut" });
+  };
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+
+  const token = signEntitlement(
+    {
+      customerId: "cus_2",
+      subscriptionId: "sub_2",
+      plan: "enterprise",
+      status: "active",
+      currentPeriodEnd: Date.now() + 86400000,
+    },
+    SECRET,
+  );
+  const response = await POST(
+    new Request("https://example.test/api/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: `dahka_entitlement=${token}`,
+      },
+      body: JSON.stringify({ messages: [{ role: "user", content: "Bonjour" }] }),
+    }),
+  );
+  // No cap to enforce, so no store call and nothing to degrade.
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("x-quota-soft"), null);
 });

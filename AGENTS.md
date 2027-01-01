@@ -964,6 +964,14 @@ ACCOUNTS_UNAVAILABLE`. Ne jamais ajouter de repli mémoire côté serveur : un
   `payments` tables and a checkout flow exist.
 - `/api/billing/invoices` is Stripe-only. For Polar, the UI sends users to the
   provider portal instead.
+- A paid visitor must never meet a wall because the counter store is down. When
+  `consumeUsage` returns `USAGE_STORE_UNAVAILABLE` (no Upstash, no database, or
+  `PRO_QUOTA_FAIL_CLOSED=true`), the chat route enforces the **same plan limit**
+  through the signed per-browser cookie and answers `200` with `X-Quota-Soft: 1`
+  instead of `503`. The cap is then per-browser (clearing cookies resets it) and
+  the Worker limiter stays the hard limit; a plan with no application cap
+  (`Enterprise`) never touches the store at all. Never reintroduce the 503:
+  it turned every paying customer into a refund request during a database outage.
 - `BILLING_ENFORCEMENT=true` applies a soft per-browser free quota
   (`FREE_DAILY_MESSAGES`, default 5) and a server-side Pro cap
   (`PRO_DAILY_MESSAGES`, default 100) when Upstash is configured. It no longer

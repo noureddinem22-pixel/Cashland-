@@ -80,12 +80,19 @@ async function applyMigration(client, migration) {
   }
 }
 
+// AI Core runs on an isolated preview database; the repository forbids applying
+// 0001/0004 to production. Reporting them as "missing" on a correctly configured
+// production database made the doctor look broken forever, so they are skipped by
+// default and named in the report instead of being hidden. `--all` includes them.
+const AI_CORE = ["0001", "0004"];
+
 const { values } = parseArgs({
   options: {
     apply: { type: "boolean", default: false },
     url: { type: "string" },
     only: { type: "string" },
     skip: { type: "string" },
+    all: { type: "boolean", default: false },
   },
 });
 
@@ -108,13 +115,16 @@ function matches(value, list) {
   return wanted.length === 0 ? null : wanted.some((item) => value.startsWith(item));
 }
 
+const defaultSkip =
+  values.all || values.only || values.skip !== undefined ? "" : AI_CORE.join(",");
+
 const loaded = await loadMigrations();
 // 0001 creates the AI Core tenant runtime, which the repository forbids applying
 // to production, and 0004 lives in the schema 0001 creates; on production use
 // `--skip 0001,0004` so a run stays on the billing/identity schemas.
 const migrations = loaded.migrations.filter((migration) => {
   const only = matches(migration.name, values.only);
-  const skip = matches(migration.name, values.skip);
+  const skip = matches(migration.name, values.skip ?? defaultSkip);
   return (only === null || only) && !skip;
 });
 const files = loaded.files.filter((file) =>
@@ -142,6 +152,11 @@ try {
     .filter((migration) => !recorded.includes(migration.name))
     .map((migration) => ({ name: migration.name, missing: ["aucune relation (ALTER)"] }));
 
+  if (defaultSkip) {
+    console.log(
+      `AI Core (${AI_CORE.join(", ")}) : hors production, schéma isolé — ignorées (--all pour les inclure).`,
+    );
+  }
   console.log(
     renderReport({
       source,

@@ -55,7 +55,8 @@
     "eval:replies": "node scripts/eval-replies.mjs",
     "i18n:audit": "node scripts/seo-i18n-audit.mjs",
     "qstash:doctor": "node scripts/qstash-doctor.mjs",
-    "seo:lastmod": "node scripts/seo-lastmod.mjs"
+    "seo:lastmod": "node scripts/seo-lastmod.mjs",
+    "db:bundle": "node scripts/db-bundle.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

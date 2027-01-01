@@ -885,6 +885,17 @@ revenue:model` prints unit economics from the real price book. Both are planning
   politiques faisaient échouer l'identité et l'API sur une chaîne TLS que le
   stockage des leads acceptait. `tests/db-connection-policy.test.js` garde
   l'accord entre les deux couches.
+- `npm run db:bundle [-- --out fichier.sql]` produit **un seul** fichier SQL à
+  coller dans l'éditeur Supabase : les 9 migrations de production, dans l'ordre,
+  suivies de l'enregistrement dans `public.dahka_migration_state`. C'est le
+  chemin sans chaîne de connexion ni outillage local, et il est prouvé
+  idempotent (deux passes consécutives sur PostgreSQL 17 sans erreur). Après le
+  collage, `db:doctor` dit « à jour ».
+- `npm run db:doctor` ignore par défaut les deux migrations AI Core (0001, 0004)
+  et l'écrit dans son rapport : elles vivent dans un schéma isolé et ne doivent
+  jamais aller en production. Sans cela, une base de production correctement
+  migrée affichait « 2 migrations non appliquées » pour toujours. `--all` les
+  inclut, `--only`/`--skip` gardent la main.
 - `npm run db:doctor` dit quelles migrations sont réellement appliquées sur la
   base du serveur (`to_regclass`), et `--apply` applique celles qui manquent.
   Aucune migration n'est jouée automatiquement au déploiement : une base présente

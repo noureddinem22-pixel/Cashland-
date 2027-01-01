@@ -703,6 +703,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
   Preview or CI database only. Do not apply it to the production database.
 - `dahka.tasks` needs `UNIQUE (tenant_id,id)` for the composite foreign keys in
   `approvals` and `agent_runs`; without it the migration fails on PostgreSQL.
+- The public chat keeps the Cloudflare Worker as its engine, but
+  `lib/ai/chat-fallback.js` relays to the gateway's non-worker providers when the
+  Worker answers an error, so an exhausted Workers AI quota is not a full outage.
+  The reply carries `degraded: true` and `X-Engine-Fallback`. Without
+  `AI_GATEWAY_GOOGLE_API_KEY` (or an OpenAI-compatible trio) the route keeps
+  failing closed with `UPSTREAM_UNAVAILABLE`.
 - `lib/ai/gateway.js` is the provider-neutral chat gateway. `AI_GATEWAY_ORDER`
   defaults to `google,cloudflare-worker,openai-compatible`. The Google provider
   uses Gemini's OpenAI-compatible endpoint and activates when

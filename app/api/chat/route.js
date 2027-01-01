@@ -1,10 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { getWorkerConfig, isChatMultilingual, LIMITS } from "../../../lib/config.js";
-import {
-  formatForwardedChatMessage,
-  parseChatMode,
-} from "../../../lib/chat-modes.js";
+import { formatForwardedChatMessage, parseChatMode } from "../../../lib/chat-modes.js";
 import { resolveReplyLocale } from "../../../lib/i18n/reply-locales.js";
+import { chatFallback } from "../../../lib/ai/chat-fallback.js";
 import { jsonError, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 import { getBillingConfig } from "../../../lib/billing/config.js";
@@ -96,12 +94,7 @@ export async function POST(request) {
 
   const parsedMode = parseChatMode(body?.mode);
   if (!parsedMode.ok) {
-    return jsonError(
-      "Mode métier non reconnu.",
-      400,
-      requestId,
-      "INVALID_CHAT_MODE",
-    );
+    return jsonError("Mode métier non reconnu.", 400, requestId, "INVALID_CHAT_MODE");
   }
   const mode = parsedMode.mode;
 
@@ -147,7 +140,12 @@ export async function POST(request) {
           limit,
         });
         if (usage.code === "USAGE_STORE_UNAVAILABLE") {
-          return jsonError("Le service de quota Pro est indisponible.", 503, requestId, "USAGE_STORE_UNAVAILABLE");
+          return jsonError(
+            "Le service de quota Pro est indisponible.",
+            503,
+            requestId,
+            "USAGE_STORE_UNAVAILABLE",
+          );
         }
         if (!usage.allowed) {
           return jsonError(
@@ -161,7 +159,11 @@ export async function POST(request) {
             },
           );
         }
-        proUsage = { plan: entitlement.plan, subscriptionId: entitlement.subscriptionId, day: usage.day };
+        proUsage = {
+          plan: entitlement.plan,
+          subscriptionId: entitlement.subscriptionId,
+          day: usage.day,
+        };
       }
     }
   }
@@ -193,13 +195,22 @@ export async function POST(request) {
   };
   if (clientIp) upstreamHeaders["x-forwarded-for"] = clientIp;
 
+  const successResponse = (reply, extraHeaders = {}, payload = {}) => {
+    const headers = new Headers({ "Cache-Control": "no-store", ...extraHeaders });
+    if (quota) {
+      headers.append(
+        "Set-Cookie",
+        quotaCookie(quota.day, quota.count, billing.quotaSecret),
+      );
+    }
+    return Response.json({ reply, requestId, mode, ...payload }, { headers });
+  };
+
   try {
     const upstream = await fetch(worker.url + "/api/chat", {
       method: "POST",
       headers: upstreamHeaders,
-      body: JSON.stringify(
-        mode === "general" ? { message } : { message, mode },
-      ),
+      body: JSON.stringify(mode === "general" ? { message } : { message, mode }),
       cache: "no-store",
       signal: AbortSignal.timeout(25000),
     });
@@ -207,8 +218,11 @@ export async function POST(request) {
     const data = await upstream.json().catch(() => ({}));
 
     if (!upstream.ok) {
-      if (proUsage) await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, { plan: proUsage.plan });
       if (upstream.status === 429) {
+        if (proUsage)
+          await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, {
+            plan: proUsage.plan,
+          });
         return jsonError(
           "Limite temporaire atteinte. Réessayez dans quelques instants.",
           429,
@@ -217,6 +231,23 @@ export async function POST(request) {
         );
       }
 
+      const fallback = await chatFallback({
+        messages: [...messages.slice(0, -1), { role: "user", content: message }].map(
+          (entry) => ({ role: entry.role, content: entry.content }),
+        ),
+      });
+      if (fallback) {
+        return successResponse(
+          fallback.reply,
+          { "X-Engine-Fallback": fallback.provider },
+          { degraded: true },
+        );
+      }
+
+      if (proUsage)
+        await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, {
+          plan: proUsage.plan,
+        });
       return jsonError(
         "Le moteur IA est temporairement indisponible.",
         503,
@@ -226,7 +257,10 @@ export async function POST(request) {
     }
 
     if (typeof data.reply !== "string" || !data.reply.trim()) {
-      if (proUsage) await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, { plan: proUsage.plan });
+      if (proUsage)
+        await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, {
+          plan: proUsage.plan,
+        });
       return jsonError(
         "Le moteur IA a renvoyé une réponse invalide.",
         502,
@@ -235,16 +269,12 @@ export async function POST(request) {
       );
     }
 
-    const headers = new Headers({ "Cache-Control": "no-store" });
-    if (quota) {
-      headers.append(
-        "Set-Cookie",
-        quotaCookie(quota.day, quota.count, billing.quotaSecret),
-      );
-    }
-    return Response.json({ reply: data.reply, requestId, mode }, { headers });
+    return successResponse(data.reply);
   } catch (error) {
-    if (proUsage) await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, { plan: proUsage.plan });
+    if (proUsage)
+      await refundProDailyUsage(proUsage.subscriptionId, proUsage.day, {
+        plan: proUsage.plan,
+      });
     const timedOut = error?.name === "TimeoutError" || error?.name === "AbortError";
 
     return jsonError(

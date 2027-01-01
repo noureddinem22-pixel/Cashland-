@@ -50,3 +50,36 @@ Trois garde-fous empêchent désormais la panne de redevenir invisible :
 
 Un run vert ne peut donc plus signifier « les prix sont bons et le produit est
 mort ».
+
+## Récidive du 1er janvier 2027 — même signature
+
+La panne est réapparue moins de 24 h plus tard, avec exactement la même
+signature :
+
+| Sonde                                      | Résultat                                                  |
+| ------------------------------------------ | --------------------------------------------------------- |
+| `POST worker/api/chat` (origine autorisée) | 503 « Service IA temporairement indisponible » en ~0,16 s |
+| `POST worker/api/chat` (origine Vercel)    | 403 « Origine non autorisée » — l'allowlist fonctionne    |
+| `GET /api/control-tower/supervision`       | `inference_engine: fail`, verdict `broken`                |
+
+Une panne qui revient chaque jour à la même heure n'est pas un incident isolé :
+c'est un quota qui s'épuise. Le diagnostic « transitoire » de la veille était
+donc faux, et le correctif durable n'est pas d'attendre la réinitialisation UTC.
+
+## Correctif durable livré : moteur de secours sur le chat public
+
+`lib/ai/chat-fallback.js` branche le chat public sur la passerelle
+multi-fournisseurs qui servait déjà l'AI Core. Quand le Worker répond une erreur
+(et seulement dans ce cas), le relais répond avec le premier fournisseur
+configuré autre que le Worker :
+
+- réponse normale, `degraded: true` dans le JSON et `X-Engine-Fallback: <fournisseur>`
+  dans les en-têtes, pour que la dégradation soit mesurable ;
+- quota et remboursement Pro inchangés : un message n'est décompté que s'il
+  obtient une réponse, et un échec total rembourse comme avant ;
+- sans clé de secours configurée, le comportement reste identique (503
+  `UPSTREAM_UNAVAILABLE`) : rien ne change silencieusement.
+
+Action propriétaire, une seule variable : `AI_GATEWAY_GOOGLE_API_KEY` (modèle
+`AI_GATEWAY_GOOGLE_MODEL`, par défaut `gemini-2.5-pro`) dans Vercel. Tant qu'elle
+manque, le chat reste dépendant du quota Workers AI du jour.

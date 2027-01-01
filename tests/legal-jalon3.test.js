@@ -255,167 +255,167 @@ test(
 test(
   "POST /api/billing/checkout fails closed with 503 LEGAL_NOT_CONFIGURED when LEGAL_* is absent",
   async () => {
-  const snapshot = saveEnv();
-  try {
-    restoreEnv({});
-    setStripeEnv();
-    const response = await checkout(
-      sameOriginRequest({
-        interval: "monthly",
-        withdrawalWaiverAccepted: true,
-        termsAccepted: true,
-      }),
-    );
-    assert.equal(response.status, 503);
-    const data = await response.json();
-    assert.equal(data.code, "LEGAL_NOT_CONFIGURED");
-  } finally {
-    restoreEnv(snapshot);
-  }
+    const snapshot = saveEnv();
+    try {
+      restoreEnv({});
+      setStripeEnv();
+      const response = await checkout(
+        sameOriginRequest({
+          interval: "monthly",
+          withdrawalWaiverAccepted: true,
+          termsAccepted: true,
+        }),
+      );
+      assert.equal(response.status, 503);
+      const data = await response.json();
+      assert.equal(data.code, "LEGAL_NOT_CONFIGURED");
+    } finally {
+      restoreEnv(snapshot);
+    }
   },
 );
 
 test(
   "POST /api/billing/checkout fails closed when French consumer mediator details are missing",
   async () => {
-  const snapshot = saveEnv();
-  try {
-    restoreEnv({});
-    setStripeEnv();
-    setLegalEnv();
-    delete process.env.LEGAL_MEDIATOR_NAME;
-    const response = await checkout(
-      sameOriginRequest({
-        interval: "monthly",
-        withdrawalWaiverAccepted: true,
-        termsAccepted: true,
-      }),
-    );
-    assert.equal(response.status, 503);
-    const data = await response.json();
-    assert.equal(data.code, "CONSUMER_MEDIATOR_NOT_CONFIGURED");
-  } finally {
-    restoreEnv(snapshot);
-  }
+    const snapshot = saveEnv();
+    try {
+      restoreEnv({});
+      setStripeEnv();
+      setLegalEnv();
+      delete process.env.LEGAL_MEDIATOR_NAME;
+      const response = await checkout(
+        sameOriginRequest({
+          interval: "monthly",
+          withdrawalWaiverAccepted: true,
+          termsAccepted: true,
+        }),
+      );
+      assert.equal(response.status, 503);
+      const data = await response.json();
+      assert.equal(data.code, "CONSUMER_MEDIATOR_NOT_CONFIGURED");
+    } finally {
+      restoreEnv(snapshot);
+    }
   },
 );
 
 test(
   "POST /api/billing/checkout rejects missing L221-28 waiver with 400 WITHDRAWAL_WAIVER_REQUIRED",
   async () => {
-  const snapshot = saveEnv();
-  try {
-    restoreEnv({});
-    setStripeEnv();
-    setLegalEnv();
-    const response = await checkout(sameOriginRequest({ interval: "monthly" }));
-    assert.equal(response.status, 400);
-    const data = await response.json();
-    assert.equal(data.code, "WITHDRAWAL_WAIVER_REQUIRED");
-  } finally {
-    restoreEnv(snapshot);
-  }
+    const snapshot = saveEnv();
+    try {
+      restoreEnv({});
+      setStripeEnv();
+      setLegalEnv();
+      const response = await checkout(sameOriginRequest({ interval: "monthly" }));
+      assert.equal(response.status, 400);
+      const data = await response.json();
+      assert.equal(data.code, "WITHDRAWAL_WAIVER_REQUIRED");
+    } finally {
+      restoreEnv(snapshot);
+    }
   },
 );
 
 test(
   "POST /api/billing/checkout propagates L221-28 consent metadata to Stripe",
   async () => {
-  const snapshot = saveEnv();
-  const originalFetch = globalThis.fetch;
-  let capturedBody = "";
-  try {
-    restoreEnv({});
-    setStripeEnv();
-    setLegalEnv();
-    globalThis.fetch = async (url, init) => {
-      assert.equal(url, "https://api.stripe.com/v1/checkout/sessions");
-      capturedBody = String(init?.body || "");
-      return new Response(
-        JSON.stringify({
-          id: "cs_test_1",
-          url: "https://checkout.stripe.com/c/pay/cs_test_1",
-        }),
-        { status: 200, headers: { "content-type": "application/json" } },
-      );
-    };
+    const snapshot = saveEnv();
+    const originalFetch = globalThis.fetch;
+    let capturedBody = "";
+    try {
+      restoreEnv({});
+      setStripeEnv();
+      setLegalEnv();
+      globalThis.fetch = async (url, init) => {
+        assert.equal(url, "https://api.stripe.com/v1/checkout/sessions");
+        capturedBody = String(init?.body || "");
+        return new Response(
+          JSON.stringify({
+            id: "cs_test_1",
+            url: "https://checkout.stripe.com/c/pay/cs_test_1",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      };
 
-    const response = await checkout(
-      sameOriginRequest({
-        interval: "monthly",
-        withdrawalWaiverAccepted: true,
-        termsAccepted: true,
-      }),
-    );
-    assert.equal(response.status, 200);
-    const params = new URLSearchParams(capturedBody);
-    assert.equal(params.get("metadata[l221_28_waiver_accepted]"), "true");
-    assert.equal(params.get("metadata[terms_accepted]"), "true");
-    assert.equal(
-      params.get("metadata[legal_consent_version]"),
-      LEGAL_CONSENT_VERSION,
-    );
-    assert.ok(params.get("metadata[l221_28_waiver_timestamp]"));
-    assert.equal(
-      params.get("subscription_data[metadata][l221_28_waiver_accepted]"),
-      "true",
-    );
-  } finally {
-    globalThis.fetch = originalFetch;
-    restoreEnv(snapshot);
-  }
+      const response = await checkout(
+        sameOriginRequest({
+          interval: "monthly",
+          withdrawalWaiverAccepted: true,
+          termsAccepted: true,
+        }),
+      );
+      assert.equal(response.status, 200);
+      const params = new URLSearchParams(capturedBody);
+      assert.equal(params.get("metadata[l221_28_waiver_accepted]"), "true");
+      assert.equal(params.get("metadata[terms_accepted]"), "true");
+      assert.equal(
+        params.get("metadata[legal_consent_version]"),
+        LEGAL_CONSENT_VERSION,
+      );
+      assert.ok(params.get("metadata[l221_28_waiver_timestamp]"));
+      assert.equal(
+        params.get("subscription_data[metadata][l221_28_waiver_accepted]"),
+        "true",
+      );
+    } finally {
+      globalThis.fetch = originalFetch;
+      restoreEnv(snapshot);
+    }
   },
 );
 
 test(
   "POST /api/billing/checkout propagates L221-28 consent metadata to Polar",
   async () => {
-  const snapshot = saveEnv();
-  const originalFetch = globalThis.fetch;
-  let capturedPayload = null;
-  try {
-    restoreEnv({});
-    setLegalEnv();
-    process.env.BILLING_ENABLED = "true";
-    process.env.BILLING_PROVIDER = "polar";
-    process.env.BILLING_COOKIE_SECRET = "p".repeat(40);
-    process.env.BILLING_SITE_URL = "https://dahka.example.test";
-    process.env.POLAR_ACCESS_TOKEN = "polar_oat_test_marker";
-    process.env.POLAR_WEBHOOK_SECRET = "polar_whs_test_marker";
-    process.env.POLAR_PRODUCT_PRO_MONTHLY = "prod_polar_m";
-    process.env.POLAR_API_BASE = "https://sandbox-api.polar.sh";
+    const snapshot = saveEnv();
+    const originalFetch = globalThis.fetch;
+    let capturedPayload = null;
+    try {
+      restoreEnv({});
+      setLegalEnv();
+      process.env.BILLING_ENABLED = "true";
+      process.env.BILLING_PROVIDER = "polar";
+      process.env.BILLING_COOKIE_SECRET = "p".repeat(40);
+      process.env.BILLING_SITE_URL = "https://dahka.example.test";
+      process.env.POLAR_ACCESS_TOKEN = "polar_oat_test_marker";
+      process.env.POLAR_WEBHOOK_SECRET = "polar_whs_test_marker";
+      process.env.POLAR_PRODUCT_PRO_MONTHLY = "prod_polar_m";
+      process.env.POLAR_API_BASE = "https://sandbox-api.polar.sh";
 
-    globalThis.fetch = async (url, init) => {
-      assert.equal(url, "https://sandbox-api.polar.sh/v1/checkouts/");
-      capturedPayload = JSON.parse(String(init?.body || "{}"));
-      return new Response(
-        JSON.stringify({
-          id: "chk_1",
-          url: "https://sandbox.polar.sh/checkout/chk_1",
+      globalThis.fetch = async (url, init) => {
+        assert.equal(url, "https://sandbox-api.polar.sh/v1/checkouts/");
+        capturedPayload = JSON.parse(String(init?.body || "{}"));
+        return new Response(
+          JSON.stringify({
+            id: "chk_1",
+            url: "https://sandbox.polar.sh/checkout/chk_1",
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      };
+
+      const response = await checkout(
+        sameOriginRequest({
+          interval: "monthly",
+          withdrawalWaiverAccepted: true,
+          termsAccepted: true,
         }),
-        { status: 200, headers: { "content-type": "application/json" } },
       );
-    };
-
-    const response = await checkout(
-      sameOriginRequest({
-        interval: "monthly",
-        withdrawalWaiverAccepted: true,
-        termsAccepted: true,
-      }),
-    );
-    assert.equal(response.status, 200);
-    assert.equal(capturedPayload?.metadata?.l221_28_waiver_accepted, "true");
-    assert.equal(capturedPayload?.metadata?.terms_accepted, "true");
-    assert.equal(
-      capturedPayload?.metadata?.legal_consent_version,
-      LEGAL_CONSENT_VERSION,
-    );
-    assert.ok(capturedPayload?.metadata?.l221_28_waiver_timestamp);
-  } finally {
-    globalThis.fetch = originalFetch;
-    restoreEnv(snapshot);
-  }
+      assert.equal(response.status, 200);
+      assert.equal(capturedPayload?.metadata?.l221_28_waiver_accepted, "true");
+      assert.equal(capturedPayload?.metadata?.terms_accepted, "true");
+      assert.equal(
+        capturedPayload?.metadata?.legal_consent_version,
+        LEGAL_CONSENT_VERSION,
+      );
+      assert.ok(capturedPayload?.metadata?.l221_28_waiver_timestamp);
+    } finally {
+      globalThis.fetch = originalFetch;
+      restoreEnv(snapshot);
+    }
   },
 );
 

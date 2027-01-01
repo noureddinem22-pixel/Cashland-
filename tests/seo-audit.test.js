@@ -366,5 +366,7 @@ test("the real repository passes the offline SEO audit", () => {
   assert.deepEqual(report.problems, []);
   assert.equal(report.ok, true);
   assert.equal(report.checks.length, 7);
-  assert.ok(report.entries > 100, "the sitemap is not empty");
+  // The 2027-01-01 consolidation removed 78 duplicated journal pages, so the
+  // floor only guards against an accidentally empty sitemap.
+  assert.ok(report.entries > 80, "the sitemap is not empty");
 });

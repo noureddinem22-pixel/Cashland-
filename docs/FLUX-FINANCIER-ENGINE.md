@@ -80,9 +80,43 @@ caractères) : elle révèle quelles voies de paiement et devises sont configur�
   `fastestPath`. Le serveur passe `keyState = null` : aucune clé, aucun chemin de
   clé n'est exposé.
 
+## Revenus mesurés
+
+Le bloc `summary.provenRevenue` porte une **mesure**, pas une intention :
+
+- `state: "measured"` — le registre de facturation a été lu et contient au moins
+  un encaissement (ou un remboursement) ;
+- `state: "empty"` — le registre a été lu, aucun encaissement enregistré ;
+- `state: "unmeasured"` — le registre n'a pas pu être lu (`reason:
+  REVENUE_STORE_NOT_CONFIGURED` ou `REVENUE_STORE_UNAVAILABLE`). On n'affiche
+  alors **aucun** chiffre : un zéro ne doit pas passer pour un résultat mesuré.
+
+`provenRevenueCents` ne porte une valeur que pour une devise unique mesurée ; un
+registre multi-devises renvoie `null` et les montants restent séparés dans
+`provenRevenue.currencies` (`paidMinor`, `refundedMinor`, `netMinor`, `netLabel`).
+Aucune somme inter-devises, aucune conversion : `lib/revenue/measured.js` (pur) et
+`lib/revenue/ledger.js` (lecture serveur fail-soft).
+
+Un objectif (`npm run revenue:path -- --target …`) reste une **planification** :
+il n'alimente jamais ce bloc.
+
+### Revenu par marché
+
+`flow.revenueByMarket` croise deux faits, et rien d'autre : ce qu'un marché peut
+encaisser (statut `checkout`/`manual` de sa devise) et ce qu'il a encaissé (la
+mesure du registre). Une vague du plan de lancement affiche donc
+« 2/7 encaissables · 0 encaissent » ou « encaissement non mesuré », jamais
+« 0 € » quand le registre n'a pas été lu.
+
+- Une vague à plusieurs devises n'a **jamais** de total : `singleCurrencyNet`
+  n'existe que si une seule devise encaisse (`netMinor` + `netLabel`).
+- Une devise mesurée absente de toute vague finit dans `unmapped`, jamais
+  silencieusement perdue.
+- Moteur pur : `lib/revenue/by-market.js` ; consommé par `buildFinancialFlow`,
+  `/api/revenue/flow`, `npm run revenue:flow` et `/nexus-control-tower`.
+
 ## Limites
 
-- Ce n'est pas une mesure de revenu : `provenRevenueCents` reste `0`.
 - Ce n'est pas une prévision : aucun montant, aucun délai promis.
 - Les montants viennent du price book et sont formatés dans l'unité mineure
   exacte de la devise (`formatAmount`), jamais divisés par 100 en dur.

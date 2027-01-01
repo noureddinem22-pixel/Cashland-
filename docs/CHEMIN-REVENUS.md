@@ -14,7 +14,9 @@ npm run revenue:path -- --strict --target 1000000   # sort 1 si aucune voie d'en
 
 Moteur pur : `lib/revenue/path.js`. CLI : `scripts/revenue-path.mjs`. Tests :
 `tests/revenue-path.test.js`. Aucun appel réseau, aucune écriture, aucune
-conversion de devise inventée, `provenRevenueMinor: 0` par construction.
+conversion de devise inventée, `provenRevenueMinor: null` par construction : un
+objectif n'est pas une mesure, et `npm run revenue:flow` est la seule vue qui
+lise le registre de facturation.
 
 ## 1. Ce que « un million » veut dire en volume
 

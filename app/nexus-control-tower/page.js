@@ -6,6 +6,8 @@ import {
 import { summarizeControlTower } from "../../lib/control-tower/engine.js";
 import { controlTowerCopy } from "../../lib/control-tower/snapshot.js";
 import { buildFinancialFlow } from "../../lib/revenue/flow.js";
+import { readMeasuredRevenue } from "../../lib/revenue/ledger.js";
+import { publicRevenueView } from "../../lib/revenue/measured.js";
 import { buildGoogleEntity } from "../../lib/control-tower/google-entity.js";
 import { planMarketLaunch } from "../../lib/billing/markets.js";
 import ControlTowerSupervision from "../control-tower-supervision.js";
@@ -16,13 +18,35 @@ export function generateMetadata() {
   return universeMetadata("nexus-control-tower");
 }
 
+// The revenue line never invents a figure: it names the measurement state, and
+// publishes amounts only when the ledger was read and the owner opted in.
+function revenueText(copy, revenue) {
+  const labels = copy.monetization.revenue;
+  const invoices = copy.monetization.paidInvoices.replace(
+    "{count}",
+    String(revenue.paidInvoiceCount),
+  );
+  if (revenue.state === "unmeasured") {
+    return `${labels.unmeasured} (${revenue.reason || labels.unknownReason})`;
+  }
+  if (revenue.state === "empty") return labels.empty;
+  if (!revenue.amountsPublished) return `${labels.hidden} ${invoices}`;
+  const amounts = revenue.currencies.map((row) => row.netLabel).join(", ");
+  return `${amounts} ${labels.net} ${invoices}`;
+}
+
 export default async function Page() {
   const locale = await currentLocale();
   const copy = controlTowerCopy(locale);
   const snapshot = summarizeControlTower();
-  // Read from the deployment's own configuration: the tower may show a blocked
-  // path as blocked, never a revenue it cannot prove.
-  const flow = buildFinancialFlow({ env: process.env });
+  // Read from the deployment's own configuration and its billing ledger: the
+  // tower may show a blocked path as blocked and an unread ledger as unmeasured,
+  // never a revenue it cannot prove.
+  const measured = await readMeasuredRevenue({ env: process.env });
+  const revenue = publicRevenueView(measured, {
+    exposeAmounts: process.env.REVENUE_PUBLIC === "true",
+  });
+  const flow = buildFinancialFlow({ env: process.env, measured });
   const google = buildGoogleEntity({ env: process.env });
   const marketPlan = planMarketLaunch({ env: process.env, provider: flow.provider });
   return (
@@ -98,12 +122,7 @@ export default async function Page() {
             {flow.applications.length}
           </li>
           <li>
-            {copy.monetization.proven} :{" "}
-            {(flow.summary.provenRevenueCents / 100).toLocaleString(
-              locale === "dz" ? "ar-DZ" : locale,
-              { minimumFractionDigits: 2, maximumFractionDigits: 2 },
-            )}{" "}
-            €
+            {copy.monetization.proven} : {revenueText(copy, revenue)}
           </li>
         </ul>
         <h3>{copy.monetization.channels}</h3>
@@ -151,12 +170,21 @@ export default async function Page() {
         <h2 id="ct-waves">{copy.waves.title}</h2>
         <p>{copy.waves.lead}</p>
         <ul>
-          {marketPlan.byWave.map((wave) => (
-            <li key={wave.id}>
-              <strong>{copy.waves.wave[wave.id] || wave.label}</strong> · {wave.chargeable}/
-              {wave.total} {copy.waves.sellable}
-            </li>
-          ))}
+          {marketPlan.byWave.map((wave) => {
+            const earned = flow.revenueByMarket.waves.find(
+              (candidate) => candidate.id === wave.id,
+            );
+            return (
+              <li key={wave.id}>
+                <strong>{copy.waves.wave[wave.id] || wave.label}</strong> · {wave.chargeable}/
+                {wave.total} {copy.waves.sellable} ·{" "}
+                {flow.revenueByMarket.unmeasured
+                  ? copy.monetization.revenue.unmeasuredShort
+                  : `${earned?.earning ?? 0} ${copy.monetization.marketEarning}`}
+                {earned?.singleCurrencyNet ? ` · ${earned.singleCurrencyNet.netLabel}` : ""}
+              </li>
+            );
+          })}
         </ul>
         <p>
           {copy.waves.ready} : {marketPlan.summary.strictReady}/{marketPlan.summary.total}

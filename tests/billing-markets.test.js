@@ -101,7 +101,7 @@ test("plan is deterministic, covers 34 markets and never reports revenue", () =>
   assert.equal(first.summary.chargeable, 0);
   assert.equal(first.summary.strictReady, 0);
   assert.equal(first.firstMarket, null);
-  assert.equal(first.provenRevenueCents, 0);
+  assert.equal(first.provenRevenueCents, null);
   assert.equal(first.summary.legalConfigured, false);
   assert.equal(first.byWave.length, MARKET_WAVES.length);
 });

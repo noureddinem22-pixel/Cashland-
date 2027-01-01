@@ -216,7 +216,7 @@ test("a manual key without legal identity stays prepared, not ready", () => {
 
 test("the report never claims measured revenue", () => {
   const report = buildRevenuePath({ target: 1000000, env: {} });
-  assert.equal(report.provenRevenueMinor, 0);
+  assert.equal(report.provenRevenueMinor, null);
   assert.ok(report.assumptions.length >= 6);
   assert.ok(report.assumptions.some((line) => line.includes("planification")));
 });

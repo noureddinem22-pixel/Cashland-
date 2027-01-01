@@ -55,7 +55,8 @@ test("flow endpoint returns the 34-currency snapshot and never leaks a key path"
 
   const body = await response.json();
   assert.equal(body.summary.totalCurrencies, 34);
-  assert.equal(body.summary.provenRevenueCents, 0);
+  assert.equal(body.summary.provenRevenue.state, "unmeasured");
+  assert.equal(body.summary.provenRevenueCents, null);
   assert.equal(body.currencies.length, 34);
   assert.equal(body.manualIssueBlocked, false);
   assert.ok(!JSON.stringify(body).includes(".secrets"));

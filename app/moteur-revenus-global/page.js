@@ -206,7 +206,7 @@ export default async function RevenueEnginePage({ forcedLocale } = {}) {
           AURA CAPITAL
         </Link>
         {" · "}
-        <Link className="foot-link" href="/plateforme-one-universe">
+        <Link className="foot-link" href="/flux-financier">
           Plateforme ONE UNIVERSE
         </Link>
         {" · "}

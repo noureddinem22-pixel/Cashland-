@@ -1,3 +1,5 @@
+import { retiredRedirects } from "./lib/seo/retired-pages.js";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
@@ -33,6 +35,11 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ["pg"],
+  // Retired pages answer 301 instead of 404: the internal engineering journals
+  // were consolidated into the measured financial flow (lib/seo/retired-pages.js).
+  async redirects() {
+    return retiredRedirects();
+  },
   async headers() {
     return [
       { source: "/(.*)", headers: securityHeaders },

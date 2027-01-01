@@ -284,6 +284,28 @@ if (health.data?.billing && health.data.billing.enforcement === false) {
   );
 }
 
+// Une base configurée n'est pas une base joignable. La sonde répond à la seule
+// question utile ; un échec est un avertissement (configuration propriétaire),
+// jamais un échec de déploiement.
+const database = await request("/api/health?db=1");
+const databaseState = database.data?.subsystems?.database ?? null;
+if (!databaseState) {
+  warn("base de données", "sonde absente du déploiement (mise à jour non déployée)");
+} else if (databaseState.reachable === true) {
+  record(
+    "base de données",
+    true,
+    `joignable via ${databaseState.source} en ${databaseState.durationMs} ms`,
+  );
+} else {
+  warn(
+    "base de données",
+    databaseState.configured
+      ? `configurée mais injoignable (${databaseState.code}${databaseState.sqlState ? ` ${databaseState.sqlState}` : ""}) : comptes, registre et mesure d'acquisition restent fermés`
+      : "non configurée : comptes, registre et mesure d'acquisition restent fermés",
+  );
+}
+
 const billing = await request("/api/billing/status");
 record(
   "facturation",

@@ -5,6 +5,11 @@ import {
 } from "../universe-app-page.js";
 import { summarizeControlTower } from "../../lib/control-tower/engine.js";
 import { controlTowerCopy } from "../../lib/control-tower/snapshot.js";
+import { listFunnelCounters } from "../../lib/funnel.js";
+import {
+  acquisitionInputFromCounters,
+  buildAcquisitionView,
+} from "../../lib/revenue/acquisition.js";
 import { buildFinancialFlow } from "../../lib/revenue/flow.js";
 import { readMeasuredRevenue } from "../../lib/revenue/ledger.js";
 import { publicRevenueView } from "../../lib/revenue/measured.js";
@@ -35,6 +40,21 @@ function revenueText(copy, revenue) {
   return `${amounts} ${labels.net} ${invoices}`;
 }
 
+function acquisitionText(copy, acquisition) {
+  const labels = copy.monetization;
+  if (acquisition.state !== "measured") {
+    return `${labels.acquisitionUnmeasured} (${acquisition.reason || labels.revenue.unknownReason})`;
+  }
+  const counts = Object.fromEntries(
+    acquisition.steps.map((step) => [step.id, step.count ?? 0]),
+  );
+  return labels.acquisitionLine
+    .replace("{landing}", String(counts.landing_view ?? 0))
+    .replace("{pricing}", String(counts.pricing_view ?? 0))
+    .replace("{intents}", String(counts.order_intent ?? 0))
+    .replace("{orders}", String(counts.checkout_started ?? 0));
+}
+
 export default async function Page() {
   const locale = await currentLocale();
   const copy = controlTowerCopy(locale);
@@ -47,6 +67,20 @@ export default async function Page() {
     exposeAmounts: process.env.REVENUE_PUBLIC === "true",
   });
   const flow = buildFinancialFlow({ env: process.env, measured });
+  // Same rule as the revenue: without a readable store the funnel is unmeasured,
+  // so the tower prints "no figure" instead of four zeros.
+  let counters = { configured: false, days: 30, rows: [] };
+  let countersReason = "FUNNEL_NOT_CONFIGURED";
+  try {
+    counters = await listFunnelCounters({ days: 30 });
+    if (!counters.configured) countersReason = "FUNNEL_NOT_CONFIGURED";
+  } catch {
+    countersReason = "FUNNEL_READ_FAILED";
+  }
+  const acquisition = buildAcquisitionView({
+    funnel: acquisitionInputFromCounters(counters, countersReason),
+    measured,
+  });
   const google = buildGoogleEntity({ env: process.env });
   const marketPlan = planMarketLaunch({ env: process.env, provider: flow.provider });
   return (
@@ -123,6 +157,8 @@ export default async function Page() {
           </li>
           <li>
             {copy.monetization.proven} : {revenueText(copy, revenue)}
+            <br />
+            {copy.monetization.acquisition} : {acquisitionText(copy, acquisition)}
           </li>
         </ul>
         <h3>{copy.monetization.channels}</h3>

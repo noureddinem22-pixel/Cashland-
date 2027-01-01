@@ -6,6 +6,11 @@ import {
   summarizeFunnel,
 } from "../../../lib/funnel.js";
 import { authenticateLeadsAdmin } from "../../../lib/leads-admin-auth.js";
+import {
+  acquisitionInputFromCounters,
+  buildAcquisitionView,
+} from "../../../lib/revenue/acquisition.js";
+import { readMeasuredRevenue } from "../../../lib/revenue/ledger.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 
@@ -51,39 +56,57 @@ export async function POST(request) {
 
 // GET : lecture des compteurs agrégés, réservée à l'administration
 // (même jeton Bearer que les leads). Aucune donnée personnelle n'existe
-// dans ces compteurs.
-export async function GET(request) {
-  const requestId = randomUUID();
-  const auth = authenticateLeadsAdmin(request);
-  if (!auth.ok) {
-    return jsonError(auth.message, auth.status, requestId, auth.code);
-  }
-  const url = new URL(request.url);
-  const days = Number(url.searchParams.get("days") || 30);
-  try {
-    const result = await listFunnelCounters({ days });
-    if (!result.configured) {
+// dans ces compteurs. Le revenu mesuré et le croisement sont joints pour que la
+// tour et l'API lisent la même vérité, sans jamais inventer un taux.
+export function createFunnelGetHandler({
+  env = process.env,
+  pool = null,
+  readRevenue = null,
+} = {}) {
+  const revenueReader = readRevenue ?? (() => readMeasuredRevenue({ env }));
+  return async function GET(request) {
+    const requestId = randomUUID();
+    const auth = authenticateLeadsAdmin(request, env);
+    if (!auth.ok) {
+      return jsonError(auth.message, auth.status, requestId, auth.code);
+    }
+    const url = new URL(request.url);
+    const days = Number(url.searchParams.get("days") || 30);
+    try {
+      const result = await listFunnelCounters({ days, env, pool });
+      if (!result.configured) {
+        return jsonError(
+          "Compteurs non configurés : aucune base PostgreSQL n'est reliée.",
+          503,
+          requestId,
+          "FUNNEL_NOT_CONFIGURED",
+        );
+      }
+      // Le revenu vient du registre de facturation, pas d'un objectif : quand il
+      // n'est pas lisible, le croisement dit « non mesuré » au lieu d'un zéro.
+      const measured = await revenueReader();
+      return jsonOk(
+        {
+          days: result.days,
+          rows: result.rows,
+          summary: summarizeFunnel(result.rows),
+          revenue: measured,
+          acquisition: buildAcquisitionView({
+            funnel: acquisitionInputFromCounters(result),
+            measured,
+          }),
+        },
+        { "X-Request-Id": requestId },
+      );
+    } catch {
       return jsonError(
-        "Compteurs non configurés : aucune base PostgreSQL n'est reliée.",
+        "Lecture des compteurs impossible.",
         503,
         requestId,
-        "FUNNEL_NOT_CONFIGURED",
+        "FUNNEL_READ_FAILED",
       );
     }
-    return jsonOk(
-      {
-        days: result.days,
-        rows: result.rows,
-        summary: summarizeFunnel(result.rows),
-      },
-      { "X-Request-Id": requestId },
-    );
-  } catch {
-    return jsonError(
-      "Lecture des compteurs impossible.",
-      503,
-      requestId,
-      "FUNNEL_READ_FAILED",
-    );
-  }
+  };
 }
+
+export const GET = createFunnelGetHandler();

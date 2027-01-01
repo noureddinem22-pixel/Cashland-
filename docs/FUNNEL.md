@@ -23,6 +23,16 @@ aucun user-agent, aucune propriété d'événement, aucune donnée catalogue.
 Le client (`lib/funnel-client.js`) n'envoie que le nom d'événement et
 respecte le signal Do Not Track du navigateur.
 
+### Étapes du tunnel de revenu
+
+`/api/events` (événements de conversion, allowlist `lib/analytics.js`) écrit dans
+les mêmes compteurs : `landing_view`, `pricing_view`, `order_intent`,
+`checkout_started`, `checkout_success`, `license_activated`,
+`upgrade_nudge_shown`, `upgrade_clicked`. La liste exacte est
+`REVENUE_FUNNEL_EVENTS` dans `lib/funnel.js` ; l'ajout d'une étape doit se faire
+dans les trois listes (`lib/funnel.js`, `lib/analytics.js`,
+`FUNNEL_STEPS` de `lib/revenue/acquisition.js`) et dans les tests.
+
 ## Stockage
 
 `POST /api/funnel` (même origine, corps plafonné à 1 Ko) incrémente
@@ -35,10 +45,15 @@ et la réponse dit honnêtement `recorded: false, reason: "not_configured"`.
 ## Lecture
 
 `GET /api/funnel?days=30` avec le jeton admin existant
-(`Authorization: Bearer <LEADS_ADMIN_TOKEN>`) renvoie les lignes par jour et
-un résumé : totaux par événement et taux import/vue, rapport/import,
-clic pilote/rapport, clic pilote/vue. Un taux sans dénominateur vaut `null`,
-jamais un chiffre inventé.
+(`Authorization: Bearer <LEADS_ADMIN_TOKEN>`) renvoie les lignes par jour,
+un résumé (totaux par événement et taux import/vue, rapport/import,
+clic pilote/rapport, clic pilote/vue), le **revenu mesuré** du registre de
+facturation et le croisement `acquisition` (voir `docs/ACQUISITION-MESUREE.md`).
+Un taux sans dénominateur vaut `null`, jamais un chiffre inventé.
+
+`npm run funnel:report [-- --days 30 --json]` imprime le même croisement en
+local, en lecture seule, et écrit « non mesuré » quand une des deux sources est
+illisible.
 
 ## Limites honnêtes
 
@@ -46,6 +61,8 @@ jamais un chiffre inventé.
   fois, un robot peut compter aussi. Lire des tendances, pas des individus.
 - Aucune attribution par campagne ou par prospect : c'est un choix, pas un
   oubli. L'attribution commerciale se fait dans le tableau de prospection.
+- Un compteur non lisible n'est jamais un zéro : la lecture dit `unmeasured`
+  avec un motif stable, et le croisement avec le revenu reste `null`.
 - Jour en UTC, pas en heure de Paris : décaler d'un jour les lectures du
   lundi matin si besoin.
 - Sans base PostgreSQL reliée en production, seuls les logs comptent :

@@ -105,7 +105,9 @@ function setStripeEnv(target = process.env) {
 function keyPaths(value, prefix = "") {
   if (!value || typeof value !== "object") return [prefix];
   if (Array.isArray(value)) {
-    return value.flatMap((item, index) => keyPaths(item, `${prefix}[${index}]`));
+    return value.flatMap((item, index) =>
+      keyPaths(item, `${prefix}[${index}]`),
+    );
   }
   return Object.keys(value)
     .sort()
@@ -133,7 +135,9 @@ function sameOriginRequest(body) {
   });
 }
 
-test("validateCheckoutConsent enforces strict boolean acceptance of L221-28 waiver and terms", () => {
+test(
+  "validateCheckoutConsent enforces strict boolean acceptance of L221-28 waiver and terms",
+  () => {
   for (const invalid of [
     null,
     {},
@@ -169,7 +173,9 @@ test("validateCheckoutConsent enforces strict boolean acceptance of L221-28 waiv
   });
 });
 
-test("LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Algerian Darija without Moroccan markers", () => {
+test(
+  "LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Algerian Darija without Moroccan markers",
+  () => {
   const baseline = keyPaths(LEGAL_MESSAGES.fr);
   for (const locale of ["en", "ar", "dz"]) {
     assert.deepEqual(keyPaths(LEGAL_MESSAGES[locale]), baseline);
@@ -201,7 +207,14 @@ test("LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Alge
   const dzText = leafStrings(LEGAL_MESSAGES.dz).join(" ");
   assert.match(dzText, /دروك/);
   assert.match(dzText, /تاع/);
-  for (const moroccanMarker of ["ديال", "مزيان", "واخا", "دغيا", "كندير", "زوين"]) {
+  for (const moroccanMarker of [
+    "ديال",
+    "مزيان",
+    "واخا",
+    "دغيا",
+    "كندير",
+    "زوين",
+  ]) {
     assert.equal(
       dzText.includes(moroccanMarker),
       false,
@@ -210,11 +223,19 @@ test("LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Alge
   }
 });
 
-test("legal locale helpers resolve cookies, Accept-Language, RTL direction and ar-DZ lang", () => {
+test(
+  "legal locale helpers resolve cookies, Accept-Language, RTL direction and ar-DZ lang",
+  () => {
   assert.equal(resolveLegalLocale("dahka_locale=dz", {}), "dz");
   assert.equal(resolveLegalLocale("dahka_locale=ar", {}), "ar");
-  assert.equal(resolveLegalLocale("", { "accept-language": "en-US,en;q=0.9" }), "en");
-  assert.equal(resolveLegalLocale("", { "accept-language": "ar-DZ,ar;q=0.9" }), "ar");
+  assert.equal(
+    resolveLegalLocale("", { "accept-language": "en-US,en;q=0.9" }),
+    "en",
+  );
+  assert.equal(
+    resolveLegalLocale("", { "accept-language": "ar-DZ,ar;q=0.9" }),
+    "ar",
+  );
   assert.equal(resolveLegalLocale("", {}), "fr");
 
   assert.equal(legalDirection("fr"), "ltr");
@@ -222,10 +243,15 @@ test("legal locale helpers resolve cookies, Accept-Language, RTL direction and a
   assert.equal(legalDirection("ar"), "rtl");
   assert.equal(legalDirection("dz"), "rtl");
   assert.equal(legalHtmlLang("dz"), "ar-DZ");
-  assert.equal(legalMessages("unknown").layout.pill, LEGAL_MESSAGES.fr.layout.pill);
+  assert.equal(
+    legalMessages("unknown").layout.pill,
+    LEGAL_MESSAGES.fr.layout.pill,
+  );
 });
 
-test("POST /api/billing/checkout fails closed with 503 LEGAL_NOT_CONFIGURED when LEGAL_* is absent", async () => {
+test(
+  "POST /api/billing/checkout fails closed with 503 LEGAL_NOT_CONFIGURED when LEGAL_* is absent",
+  async () => {
   const snapshot = saveEnv();
   try {
     restoreEnv({});
@@ -245,7 +271,9 @@ test("POST /api/billing/checkout fails closed with 503 LEGAL_NOT_CONFIGURED when
   }
 });
 
-test("POST /api/billing/checkout fails closed when French consumer mediator details are missing", async () => {
+test(
+  "POST /api/billing/checkout fails closed when French consumer mediator details are missing",
+  async () => {
   const snapshot = saveEnv();
   try {
     restoreEnv({});
@@ -267,7 +295,9 @@ test("POST /api/billing/checkout fails closed when French consumer mediator deta
   }
 });
 
-test("POST /api/billing/checkout rejects missing L221-28 waiver with 400 WITHDRAWAL_WAIVER_REQUIRED", async () => {
+test(
+  "POST /api/billing/checkout rejects missing L221-28 waiver with 400 WITHDRAWAL_WAIVER_REQUIRED",
+  async () => {
   const snapshot = saveEnv();
   try {
     restoreEnv({});
@@ -282,7 +312,9 @@ test("POST /api/billing/checkout rejects missing L221-28 waiver with 400 WITHDRA
   }
 });
 
-test("POST /api/billing/checkout propagates L221-28 consent metadata to Stripe", async () => {
+test(
+  "POST /api/billing/checkout propagates L221-28 consent metadata to Stripe",
+  async () => {
   const snapshot = saveEnv();
   const originalFetch = globalThis.fetch;
   let capturedBody = "";
@@ -313,7 +345,10 @@ test("POST /api/billing/checkout propagates L221-28 consent metadata to Stripe",
     const params = new URLSearchParams(capturedBody);
     assert.equal(params.get("metadata[l221_28_waiver_accepted]"), "true");
     assert.equal(params.get("metadata[terms_accepted]"), "true");
-    assert.equal(params.get("metadata[legal_consent_version]"), LEGAL_CONSENT_VERSION);
+    assert.equal(
+      params.get("metadata[legal_consent_version]"),
+      LEGAL_CONSENT_VERSION,
+    );
     assert.ok(params.get("metadata[l221_28_waiver_timestamp]"));
     assert.equal(
       params.get("subscription_data[metadata][l221_28_waiver_accepted]"),
@@ -325,7 +360,9 @@ test("POST /api/billing/checkout propagates L221-28 consent metadata to Stripe",
   }
 });
 
-test("POST /api/billing/checkout propagates L221-28 consent metadata to Polar", async () => {
+test(
+  "POST /api/billing/checkout propagates L221-28 consent metadata to Polar",
+  async () => {
   const snapshot = saveEnv();
   const originalFetch = globalThis.fetch;
   let capturedPayload = null;
@@ -345,7 +382,10 @@ test("POST /api/billing/checkout propagates L221-28 consent metadata to Polar", 
       assert.equal(url, "https://sandbox-api.polar.sh/v1/checkouts/");
       capturedPayload = JSON.parse(String(init?.body || "{}"));
       return new Response(
-        JSON.stringify({ id: "chk_1", url: "https://sandbox.polar.sh/checkout/chk_1" }),
+        JSON.stringify({
+          id: "chk_1",
+          url: "https://sandbox.polar.sh/checkout/chk_1",
+        }),
         { status: 200, headers: { "content-type": "application/json" } },
       );
     };
@@ -360,7 +400,10 @@ test("POST /api/billing/checkout propagates L221-28 consent metadata to Polar", 
     assert.equal(response.status, 200);
     assert.equal(capturedPayload?.metadata?.l221_28_waiver_accepted, "true");
     assert.equal(capturedPayload?.metadata?.terms_accepted, "true");
-    assert.equal(capturedPayload?.metadata?.legal_consent_version, LEGAL_CONSENT_VERSION);
+    assert.equal(
+      capturedPayload?.metadata?.legal_consent_version,
+      LEGAL_CONSENT_VERSION,
+    );
     assert.ok(capturedPayload?.metadata?.l221_28_waiver_timestamp);
   } finally {
     globalThis.fetch = originalFetch;
@@ -368,7 +411,9 @@ test("POST /api/billing/checkout propagates L221-28 consent metadata to Polar", 
   }
 });
 
-test("ProCheckoutPanel checkbox defaults to unchecked and LegalLayout stays fail-closed 404", () => {
+test(
+  "ProCheckoutPanel checkbox defaults to unchecked and LegalLayout stays fail-closed 404",
+  () => {
   const panelSource = readFileSync(
     resolve(process.cwd(), "app/pricing/pro-checkout-panel.js"),
     "utf8",
@@ -384,7 +429,9 @@ test("ProCheckoutPanel checkbox defaults to unchecked and LegalLayout stays fail
   assert.match(layoutSource, /if \(!legal\.configured\) notFound\(\)/);
 });
 
-test("evaluateJalon3Preflight reports PRÉPARÉ on empty env and CONFIRMÉ on complete env without leaking secrets", () => {
+test(
+  "evaluateJalon3Preflight reports PRÉPARÉ on empty env and CONFIRMÉ on complete env without leaking secrets",
+  () => {
   const emptyReport = evaluateJalon3Preflight({}, { rootDir: process.cwd() });
   assert.equal(emptyReport.codeStatus, "CONFIRMÉ");
   assert.equal(emptyReport.activationStatus, "BLOQUÉ");
@@ -426,7 +473,9 @@ test("evaluateJalon3Preflight reports PRÉPARÉ on empty env and CONFIRMÉ on co
   fullEnv.ACCOUNTS_ENABLED = "true";
   fullEnv.DATABASE_URL = fakeDbUrl;
 
-  const fullReport = evaluateJalon3Preflight(fullEnv, { rootDir: process.cwd() });
+  const fullReport = evaluateJalon3Preflight(fullEnv, {
+    rootDir: process.cwd(),
+  });
   assert.equal(fullReport.codeStatus, "CONFIRMÉ");
   assert.equal(fullReport.activationStatus, "CONFIRMÉ");
   assert.equal(fullReport.overallStatus, "CONFIRMÉ");
@@ -445,6 +494,10 @@ test("evaluateJalon3Preflight reports PRÉPARÉ on empty env and CONFIRMÉ on co
     "db_marker_999",
     "s".repeat(40),
   ]) {
-    assert.equal(serialized.includes(secret), false, "Secret leaked in preflight output");
+    assert.equal(
+      serialized.includes(secret),
+      false,
+      "Secret leaked in preflight output",
+    );
   }
 });

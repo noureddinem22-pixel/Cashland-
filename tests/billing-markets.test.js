@@ -8,6 +8,7 @@ import {
 } from "../lib/billing/markets.js";
 import { PRICE_BOOK } from "../lib/billing/pricing.js";
 import { generateManualKeyPair } from "../lib/billing/manual-license-v2.js";
+import { buildFinancialFlow } from "../lib/revenue/flow.js";
 
 const LEGAL = {
   LEGAL_ENTITY_NAME: "DAHKA SAS",
@@ -119,19 +120,46 @@ test("one live market becomes the first market", () => {
   assert.equal(plan.summary.legalConfigured, true);
 });
 
-test("a manual key that cannot be issued blocks the first market", () => {
+test("a manual key that cannot be issued blocks every manual market", () => {
   const { publicKey } = generateManualKeyPair();
-  const plan = planMarketLaunch({
-    env: {
-      MANUAL_LICENSES: "true",
-      MANUAL_LICENSE_PUBLIC_KEY: publicKey,
-      BILLING_SALES_EMAIL: "sales@dahka.example",
-    },
-    keyState: { present: false, matches: false, code: "MISSING_PRIVATE_KEY" },
-  });
+  const env = {
+    MANUAL_LICENSES: "true",
+    MANUAL_LICENSE_PUBLIC_KEY: publicKey,
+    BILLING_SALES_EMAIL: "sales@dahka.example",
+  };
+  const keyState = { present: false, matches: false, code: "MISSING_PRIVATE_KEY" };
+  const plan = planMarketLaunch({ env, keyState });
   assert.equal(plan.manualIssueBlocked, true);
   assert.equal(plan.firstMarket, null);
-  assert.ok(plan.summary.chargeable > 0);
+  // A price and an order link are not a sale: without a key that can sign, no
+  // licence can be issued, so the market is prepared, not chargeable.
+  assert.equal(plan.summary.chargeable, 0);
+  assert.equal(plan.summary.manual, 0);
+  assert.equal(plan.summary.prepared, 34);
+  const eur = plan.markets.find((market) => market.currency === "eur");
+  assert.equal(eur.status, "prepared");
+  assert.equal(eur.chargeableNow, false);
+  assert.ok(
+    eur.blockers.some(
+      (blocker) => blocker.code === "MANUAL_KEY_UNUSABLE" && blocker.channel === "manual",
+    ),
+  );
+});
+
+test("market:launch and revenue:flow agree when the key cannot sign", () => {
+  const { publicKey } = generateManualKeyPair();
+  const env = {
+    MANUAL_LICENSES: "true",
+    MANUAL_LICENSE_PUBLIC_KEY: publicKey,
+    BILLING_SALES_EMAIL: "sales@dahka.example",
+  };
+  const keyState = { present: false, matches: false, code: "MISSING_PRIVATE_KEY" };
+  const plan = planMarketLaunch({ env, keyState });
+  const flow = buildFinancialFlow({ env, keyState });
+  // Two tools answering "can I charge today?" must not disagree.
+  assert.equal(plan.summary.chargeable, flow.summary.manual);
+  assert.equal(plan.summary.prepared, flow.summary.prepared);
+  assert.equal(flow.summary.manual, 0);
 });
 
 test("an unknown currency is refused instead of guessed", () => {

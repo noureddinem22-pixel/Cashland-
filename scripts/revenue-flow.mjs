@@ -3,11 +3,9 @@
 // Read-only. Merges vercel.json's non-secret env, then reports per-currency
 // sellability, per-application channel state and the fastest path to the first
 // euro. --strict exits 1 when no currency can be charged at all.
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { getBillingConfig } from "../lib/billing/config.js";
-import { diagnoseManualKeyPair } from "../lib/billing/license-doctor.js";
+import { readManualKeyState } from "../lib/billing/manual-key-state.js";
 import { buildFinancialFlow } from "../lib/revenue/flow.js";
 import { applyVercelEnv } from "../lib/deploy-env.js";
 
@@ -27,33 +25,11 @@ const focus = values.focus
       .filter(Boolean)
   : null;
 
-function readManualKeyState(config) {
-  if (!config.manualPublicKey) return null;
-  const path = resolve(
-    values["private-key"] ||
-      process.env.MANUAL_LICENSE_PRIVATE_KEY_FILE ||
-      ".secrets/manual-license-private.key",
-  );
-  let privateKey = "";
-  try {
-    privateKey = readFileSync(path, "utf8").trim();
-  } catch {
-    privateKey = "";
-  }
-  const diagnosis = diagnoseManualKeyPair({
-    privateKey,
-    publicKey: config.manualPublicKey,
-  });
-  return {
-    path,
-    present: Boolean(privateKey),
-    matches: diagnosis.ok,
-    code: diagnosis.code,
-  };
-}
-
 const deployEnv = applyVercelEnv();
-const keyState = readManualKeyState(getBillingConfig(process.env));
+const keyState = readManualKeyState({
+  config: getBillingConfig(process.env),
+  privateKeyPath: values["private-key"],
+});
 const flow = buildFinancialFlow({ env: process.env, keyState });
 
 if (values.json) {

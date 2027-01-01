@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { jsonError, jsonOk } from "../../../../lib/http.js";
 import { authenticateLeadsAdmin } from "../../../../lib/leads-admin-auth.js";
 import { buildFinancialFlow } from "../../../../lib/revenue/flow.js";
+import { readMeasuredRevenue } from "../../../../lib/revenue/ledger.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,10 @@ export async function GET(request) {
     return response;
   }
 
-  const flow = buildFinancialFlow({ env: process.env, keyState: null });
+  // The operator view shows the real ledger amounts. An unread store stays
+  // `unmeasured`, never a zero that looks like a measured result.
+  const measured = await readMeasuredRevenue({ env: process.env });
+  const flow = buildFinancialFlow({ env: process.env, keyState: null, measured });
   const response = jsonOk(flow);
   response.headers.set("X-Request-Id", requestId);
   return response;

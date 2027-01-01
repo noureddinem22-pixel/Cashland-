@@ -93,7 +93,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
   readiness flag, the blockers with their owner, and the fastest path to the first
   euro. The pure engine is `lib/revenue/flow.js`; the offline manual private key is
   operator context (`--private-key`), never sent to the server. See
-  `docs/FLUX-FINANCIER-ENGINE.md`. It reports `provenRevenueCents: 0` by design.
+  `docs/FLUX-FINANCIER-ENGINE.md`. `summary.provenRevenue` is a measurement read
+  from `dahka_billing.invoice_ledger` (`lib/revenue/ledger.js`): `measured`,
+  `empty` or `unmeasured`. An unread ledger reports `unmeasured` with a reason and
+  `provenRevenueCents: null` — never `0`, because a target or an absent figure must
+  not read as a result. `/api/control-tower` and `/nexus-control-tower` publish the
+  state; amounts appear there only with `REVENUE_PUBLIC=true`.
 - `npm run revenue:path -- --target 1000000` turns an annual target into units
   to sell per channel from the real price book and the services offers, then
   prints the funnel, the delay and the real status of each technique (payment,

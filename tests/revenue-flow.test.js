@@ -17,7 +17,8 @@ test("empty env: every currency is prepared and the path is blocked", () => {
   assert.equal(flow.summary.blocked, 0);
   assert.equal(flow.summary.sellableCurrencies, 0);
   assert.equal(flow.summary.revenuePath, "blocked");
-  assert.equal(flow.summary.provenRevenueCents, 0);
+  assert.equal(flow.summary.provenRevenue.state, "unmeasured");
+  assert.equal(flow.summary.provenRevenueCents, null);
 
   for (const row of flow.currencies) {
     assert.ok(STATUSES.has(row.status), `unknown status ${row.status}`);

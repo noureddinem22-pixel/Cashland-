@@ -44,6 +44,17 @@ test("GET /api/control-tower serves the dated snapshot without secrets", async (
   assert.ok(!JSON.stringify(body).match(/secret|token|password/i));
 });
 
+test("GET /api/control-tower publishes the measurement state, never a guessed amount", async () => {
+  const res = await GET();
+  const body = await res.json();
+  // Without a readable ledger the answer is "unmeasured", not zero, and no
+  // amount is published even though the owner flag is checked at runtime.
+  assert.ok(["measured", "empty", "unmeasured"].includes(body.revenue.state));
+  assert.equal(typeof body.revenue.paidInvoiceCount, "number");
+  assert.equal(body.revenue.amountsPublished, false);
+  assert.deepEqual(body.revenue.currencies, []);
+});
+
 test("readiness and commercial priority are deterministic, never finished", () => {
   const s = summarizeControlTower();
   const cg = s.apps.find((a) => a.id === "commerce-guardian");

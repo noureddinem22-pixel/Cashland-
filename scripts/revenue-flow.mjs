@@ -7,6 +7,8 @@ import { parseArgs } from "node:util";
 import { getBillingConfig } from "../lib/billing/config.js";
 import { readManualKeyState } from "../lib/billing/manual-key-state.js";
 import { buildFinancialFlow } from "../lib/revenue/flow.js";
+import { readMeasuredRevenue } from "../lib/revenue/ledger.js";
+import { REVENUE_STATE } from "../lib/revenue/measured.js";
 import { applyVercelEnv } from "../lib/deploy-env.js";
 
 const { values } = parseArgs({
@@ -30,7 +32,25 @@ const keyState = readManualKeyState({
   config: getBillingConfig(process.env),
   privateKeyPath: values["private-key"],
 });
-const flow = buildFinancialFlow({ env: process.env, keyState });
+const measured = await readMeasuredRevenue({ env: process.env });
+const flow = buildFinancialFlow({ env: process.env, keyState, measured });
+
+function revenueLine(proven) {
+  if (proven.state === REVENUE_STATE.UNMEASURED) {
+    return `Revenus mesurés : aucun — registre illisible (${proven.reason ?? "source inconnue"})`;
+  }
+  const paid = `${proven.paidInvoiceCount} facture${proven.paidInvoiceCount > 1 ? "s" : ""} payée${proven.paidInvoiceCount > 1 ? "s" : ""}`;
+  if (proven.state === REVENUE_STATE.EMPTY) {
+    return `Revenus mesurés : aucun encaissement (registre lu, ${proven.invoiceCount} ligne${proven.invoiceCount > 1 ? "s" : ""})`;
+  }
+  if (proven.currencies.length === 1 && proven.netLabel) {
+    return `Revenus mesurés : ${proven.netLabel} net (${paid})`;
+  }
+  const perCurrency = proven.currencies
+    .map((row) => `${row.netLabel} ${row.currency.toUpperCase()}`)
+    .join(", ");
+  return `Revenus mesurés : ${perCurrency} net, jamais additionnés (${paid})`;
+}
 
 if (values.json) {
   console.log(JSON.stringify(flow, null, 2));
@@ -55,9 +75,7 @@ if (values.json) {
       ` préparées ${flow.summary.prepared}, bloquées ${flow.summary.blocked})`,
   );
   console.log(`  Chemin de revenu actif : ${flow.summary.revenuePath}`);
-  console.log(
-    `  Revenus prouvés : ${(flow.summary.provenRevenueCents / 100).toFixed(2)} €`,
-  );
+  console.log(`  ${revenueLine(flow.summary.provenRevenue)}`);
   console.log(
     `  Applications avec canal actif : ${flow.applicationsReady}/${flow.applications.length}`,
   );

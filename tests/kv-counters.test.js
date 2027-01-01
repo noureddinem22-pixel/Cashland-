@@ -135,3 +135,62 @@ test("a database outage degrades open instead of throwing", async () => {
   const read = await readCounters({ keys: ["k"], env: PG_ENV, pool });
   assert.equal(read.degraded, true);
 });
+
+test("a failing database trips the breaker so the next calls cost nothing", async () => {
+  const {
+    getCounterBreakerState,
+    resetCounterBreakerForTesting,
+    setCounterPoolForTesting,
+  } = await import("../lib/kv/counters.js");
+  resetCounterBreakerForTesting();
+  let queries = 0;
+  setCounterPoolForTesting({
+    async query() {
+      queries += 1;
+      throw new Error("connect ECONNREFUSED");
+    },
+  });
+  try {
+    const first = await incrementCounter({ key: "k", ttlSeconds: 60, env: PG_ENV });
+    assert.equal(first.backend, "postgres-error");
+    assert.equal(getCounterBreakerState(), "open");
+
+    const second = await incrementCounter({ key: "k", ttlSeconds: 60, env: PG_ENV });
+    assert.equal(second.backend, "postgres-breaker");
+    assert.equal(second.degraded, true);
+    // The dead database is not queried again: the chat keeps its latency.
+    assert.equal(queries, 1);
+  } finally {
+    resetCounterBreakerForTesting();
+  }
+});
+
+test("the breaker closes again after its cooldown", async () => {
+  const { resetCounterBreakerForTesting, setCounterPoolForTesting } =
+    await import("../lib/kv/counters.js");
+  resetCounterBreakerForTesting();
+  setCounterPoolForTesting({
+    async query() {
+      throw new Error("down");
+    },
+  });
+  try {
+    await incrementCounter({ key: "k", ttlSeconds: 60, env: PG_ENV, now: 1_000 });
+    const duringCooldown = await incrementCounter({
+      key: "k",
+      ttlSeconds: 60,
+      env: PG_ENV,
+      now: 2_000,
+    });
+    assert.equal(duringCooldown.backend, "postgres-breaker");
+    const afterCooldown = await incrementCounter({
+      key: "k",
+      ttlSeconds: 60,
+      env: PG_ENV,
+      now: 1_000 + 30_000 + 1,
+    });
+    assert.equal(afterCooldown.backend, "postgres-error");
+  } finally {
+    resetCounterBreakerForTesting();
+  }
+});

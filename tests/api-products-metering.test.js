@@ -247,8 +247,8 @@ test("with only a database the monthly quota is really enforced", async () => {
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
   try {
-    const { setAccountsPoolForTesting } = await import("../lib/accounts/db.js");
-    setAccountsPoolForTesting(pool);
+    const { setCounterPoolForTesting } = await import("../lib/kv/counters.js");
+    setCounterPoolForTesting(pool);
     const env = { DATABASE_URL: process.env.DATABASE_URL };
     // A fixed NOW would be a past instant: the fake window would look expired on
     // every hit and the test would prove nothing about the increment.
@@ -265,8 +265,8 @@ test("with only a database the monthly quota is really enforced", async () => {
     assert.equal(third.allowed, false);
     assert.equal(third.remaining, 0);
   } finally {
-    const { setAccountsPoolForTesting } = await import("../lib/accounts/db.js");
-    setAccountsPoolForTesting(null);
+    const { setCounterPoolForTesting } = await import("../lib/kv/counters.js");
+    setCounterPoolForTesting(null);
     for (const key of Object.keys(process.env)) {
       if (!(key in saved)) delete process.env[key];
     }

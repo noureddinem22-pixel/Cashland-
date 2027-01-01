@@ -297,6 +297,14 @@ if (!databaseState) {
     true,
     `joignable via ${databaseState.source} en ${databaseState.durationMs} ms`,
   );
+  // The counters are what make the sold quotas real; the migration is reported,
+  // not assumed.
+  if (databaseState.countersReady === false) {
+    warn(
+      "compteurs de quota",
+      "migration 0012 non appliquée : quota Pro et métrage API dégradent ouvert (npm run db:doctor -- --apply)",
+    );
+  }
 } else {
   warn(
     "base de données",

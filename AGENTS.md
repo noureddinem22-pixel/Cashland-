@@ -46,13 +46,14 @@ Cloudflare Worker which owns the model and rate limiting. No database, no auth.
   model still answers in French/Darija, so English copy must never claim English
   replies.
 - Pricing UI copy (plan cards, license panel, checkout errors, invoice dates) lives
-  in `lib/billing/messages.js` with `fr`, `en` and `ar`; key parity is enforced by
-  `tests/billing-pricing-messages.test.js`. Pass the resolved messages and locale
-  down to client components instead of hardcoding French. Each checkout button uses
-  the charge currency of its own interval, not the monthly one.
-- Pricing has its own FR/EN/AR switcher (`app/pricing/pricing-locale-switcher.js`)
-  because the global app shell stays FR/EN. `normalizePricingLocale` accepts `ar`
-  while `normalizeLocale` does not, so do not reuse the global helper on pricing.
+  in `lib/billing/messages.js` with `fr`, `en`, `es`, `pt` and `ar`; key parity is
+  enforced by `tests/billing-pricing-messages.test.js`. Pass the resolved messages
+  and locale down to client components instead of hardcoding French. Each checkout
+  button uses the charge currency of its own interval, not the monthly one.
+- Pricing has its own FR/EN/ES/PT/AR switcher
+  (`app/pricing/pricing-locale-switcher.js`) because the global app shell stays
+  FR/EN. `normalizePricingLocale` accepts `es`, `pt` and `ar` while
+  `normalizeLocale` does not, so do not reuse the global helper on pricing.
   Use `pricingContentLocale` for the rendered copy and `<main lang>`; keep the
   browser locale only for money formatting so a `de-DE` visitor does not receive
   French copy labelled German.
@@ -125,6 +126,13 @@ revenue:model` prints unit economics from the real price book. Both are planning
   online payments. Offers live in `lib/services/offers.js`; `/api/leads` accepts
   `plan=service` with a validated `offer`. Prices are indicative "à partir de"
   and must stay out of `lib/billing/pricing.js`, which drives provider charges.
+- `/es/servicios` and `/pt/servicos` sell the same offers in Spanish and
+  Portuguese from `lib/services/copy-es-pt.js` (same key set as
+  `messages.services`, enforced by `tests/services-localized.test.js`). One
+  shared component `app/services-localized.js` renders both with the pure half in
+  `lib/services/localized-page.js` (metadata, JSON-LD, paths) so a unit test can
+  import it without JSX. The `.plan`/`.rp-services-banner` markup is the French
+  one: never fork the design per language, only the copy.
 - `npm run stripe:setup -- --apply` creates the Stripe product and monthly/yearly
   prices from the price book, then prints the `STRIPE_PRICE_PRO_*` values. See
   `docs/STRIPE-SETUP.md`.
@@ -486,6 +494,16 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `LEGAL_CONTACT_EMAIL`/`BILLING_SALES_EMAIL`, `sameAs` from the comma-separated
   https list `SEO_SAME_AS`, and `legalName`/`address`/`vatID`/`taxID` only when
   `getLegalConfig().configured` is true. Never add a profile or an address by hand.
+- Every page footer reaches the money page in its own language through
+  `app/pricing-footer-link.js`, which reads the path locale instead of the cookie:
+  `/pricing`, `/en/pricing`, `/es/precios`, `/pt/precos` or `/ar/tarifs` via
+  `lib/i18n/money-page.js`. Before this, 149 of 162 pages linked nothing to
+  `/pricing`, so the only page that can take money had no internal authority.
+  `tests/internal-links.test.js` fails when a new footer forgets the link. Do not
+  hard-write `href="/pricing"` in a localized page.
+- `SITEMAP_LAST_MODIFIED` (ISO date) is set in `vercel.json` for the deploy that
+  ships content, so the sitemap publishes a `lastmod` Google can trust. Bump it
+  when a deploy changes copy or adds pages; never compute it at request time.
 
 ## International
 
@@ -496,12 +514,14 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `SUPPORTED_LOCALES` before translating the 224 UI keys, or the switcher offers a
   French interface labelled Spanish. `ar` is a content locale on top of an
   interface that already ships Arabic, which is why it can be an indexable page.
-- The money page is the only cluster without `es`/`pt`: `/pricing`, `/en/pricing`
-  and `/ar/tarifs`, because the pricing copy exists in fr/en/ar only. Clusters may
-  therefore be incomplete; `hreflangLanguages` and the tests follow the languages a
+- Every locale that owns pricing copy owns an indexable URL: `/pricing`,
+  `/en/pricing`, `/es/precios`, `/pt/precos`, `/ar/tarifs`. `es` and `pt` are
+  content locales only (no UI catalogue), so the switcher navigates to the sibling
+  URL and deliberately does not write `dahka_locale`. Clusters may still be
+  incomplete elsewhere; `hreflangLanguages` and the tests follow the languages a
   cluster actually declares, and `localizedPath(path, locale)` never returns a
-  translation that does not exist. Arabic pricing used to exist only behind
-  `dahka_locale=ar`, so the highest-ARPU wave had no URL to index.
+  translation that does not exist. Arabic, Spanish and Portuguese pricing used to
+  exist only behind `dahka_locale`, so those waves had no URL to index.
 - `TRANSLATED_ROUTES` is the single table of translated pages. It feeds the sitemap
   hreflang (with `x-default` always French), `proxy.js` and `npm run i18n:audit`.
   Adding a translation is one line there; `tests/i18n-translated-routes.test.js`

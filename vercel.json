@@ -6,7 +6,8 @@
     "BILLING_SALES_EMAIL": "noureddinem22@gmail.com",
     "ANALYTICS_LOG": "true",
     "BILLING_SITE_URL": "https://dahka-chatbot-repaired.vercel.app",
-    "MANUAL_LICENSE_PUBLIC_KEY": "MCowBQYDK2VwAyEAYyjM4N6v0wSR-mbj0AEwlOqBAwd5Dy5W8YA-2TaJF0I",
-    "CHAT_MULTILINGUAL_REPLIES": "true"
+    "MANUAL_LICENSE_PUBLIC_KEY": "MCowBQYDK2VwAyEAxxWaseCKSGw_u5MlT_P9tcDG9g0CFNW9DxF19G0RXHU",
+    "CHAT_MULTILINGUAL_REPLIES": "true",
+    "SITEMAP_LAST_MODIFIED": "2027-01-01"
   }
 }

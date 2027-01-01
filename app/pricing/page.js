@@ -41,6 +41,15 @@ import ProCheckoutPanel from "./pro-checkout-panel.js";
 
 export const dynamic = "force-dynamic";
 
+const OG_LOCALES = Object.freeze({
+  fr: "fr_FR",
+  en: "en_US",
+  es: "es_ES",
+  pt: "pt_PT",
+  ar: "ar_SA",
+  dz: "ar_SA",
+});
+
 export async function generateMetadata({ forcedLocale } = {}) {
   const [requestHeaders, requestCookies] = await Promise.all([headers(), cookies()]);
   const storedLocale = requestCookies.get(LOCALE_COOKIE)?.value;
@@ -49,11 +58,8 @@ export async function generateMetadata({ forcedLocale } = {}) {
     normalizePricingLocale(storedLocale) ||
     detectLocale(requestHeaders, detectCountry(requestHeaders));
   const messages = pricingMessages(locale);
-  const ogBase = String(locale || "fr")
-    .slice(0, 2)
-    .toLowerCase();
   const ogLocale =
-    ogBase === "en" ? "en_US" : ogBase === "ar" || ogBase === "dz" ? "ar_SA" : "fr_FR";
+    OG_LOCALES[String(locale || "fr").slice(0, 2).toLowerCase()] || OG_LOCALES.fr;
   // The canonical is the URL of the cluster member being served, never the
   // detected language: Googlebot sends no cookie and crawls from a US IP, so
   // keying it on the locale made /pricing canonicalise to /en/pricing while
@@ -61,6 +67,11 @@ export async function generateMetadata({ forcedLocale } = {}) {
   const canonical = forcedLocale
     ? localizedPath("/pricing", pricingContentLocale(forcedLocale))
     : "/pricing";
+  const languages = hreflangLanguages(canonical) || {};
+  const alternateLocale = Object.keys(languages)
+    .filter((lang) => lang !== "x-default" && OG_LOCALES[lang] !== ogLocale)
+    .map((lang) => OG_LOCALES[lang])
+    .filter(Boolean);
   return {
     title: messages.pageTitle,
     description: messages.subtitle,
@@ -72,7 +83,7 @@ export async function generateMetadata({ forcedLocale } = {}) {
       url: canonical,
       type: "website",
       locale: ogLocale,
-      alternateLocale: ["fr_FR", "en_US", "ar_SA"].filter((item) => item !== ogLocale),
+      alternateLocale: [...new Set(alternateLocale)],
     },
   };
 }

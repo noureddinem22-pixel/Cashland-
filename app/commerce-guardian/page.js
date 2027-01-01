@@ -17,6 +17,7 @@ import { REFERRAL_BLOCK } from "../../lib/growth/techniques.js";
 import GuardianClient from "./guardian-client.js";
 import { FunnelLink } from "../funnel-tracker.js";
 import CashAppsLinks from "../cash-apps-links.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -276,6 +277,8 @@ export default async function CommerceGuardianPage({ forcedLocale } = {}) {
         <Link className="foot-link" href="/badge-dahka-score">
           Badge DAHKA Score
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

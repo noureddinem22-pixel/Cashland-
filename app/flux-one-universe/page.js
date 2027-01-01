@@ -16,6 +16,7 @@ import {
 } from "../../lib/flux-one-universe.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -192,6 +193,8 @@ export default async function FlowPage({ forcedLocale } = {}) {
         <FunnelLink event="flux_universe_disclosure_click" href="/affiliation">
           Affiliation
         </FunnelLink>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

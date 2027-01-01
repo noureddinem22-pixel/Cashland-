@@ -18,6 +18,7 @@ import RepairClient from "./repair-client.js";
 import CashAppsLinks from "../cash-apps-links.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
 import { getCashApps } from "../../lib/cash-apps.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -174,6 +175,8 @@ export default async function NexusRepairPage({ forcedLocale } = {}) {
         <Link className="foot-link" href="/services">
           {copy.backServices}
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

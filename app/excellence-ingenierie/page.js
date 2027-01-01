@@ -16,6 +16,7 @@ import {
 } from "../../lib/excellence-ingenierie.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -195,6 +196,8 @@ export default async function ExcellencePage({ forcedLocale } = {}) {
         <FunnelLink event="excellence_disclosure_click" href="/affiliation">
           Affiliation
         </FunnelLink>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

@@ -9,7 +9,8 @@ ne peuvent pas être faites depuis le dépôt.
 | ------------------------------------------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------ |
 | `robots.txt` avec `Sitemap:` et `Disallow: /api/`                                    | `app/robots.js`                    | `tests/google-seo-schema-sre.test.js`, `npm run verify:prod` |
 | `sitemap.xml` absolu, HTTPS, sans `/api/`                                            | `app/sitemap.js`                   | `npm run seo:audit`                                          |
-| `lastmod` uniquement si `SITEMAP_LAST_MODIFIED` est posé                             | `app/sitemap.js`                   | `npm run seo:audit`                                          |
+| `lastmod` uniquement si `SITEMAP_LAST_MODIFIED` est posé                             | `app/sitemap.js`, `vercel.json`    | `npm run seo:audit`                                          |
+| Lien vers la page d'argent dans chaque pied de page, dans sa langue                  | `app/pricing-footer-link.js`       | `tests/internal-links.test.js`                               |
 | `hreflang` réciproque + `x-default`                                                  | `lib/i18n/translated-routes.js`    | `npm run i18n:audit`                                         |
 | `<html lang>` déduit de l'URL                                                        | `proxy.js`, `app/layout.js`        | `tests/i18n-route-locale.test.js`                            |
 | `Organization` (nom, url, logo absolu, `sameAs` vérifié)                             | `lib/seo/organization.js`          | `npm run seo:audit`                                          |
@@ -44,7 +45,13 @@ déclenche une action manuelle Google et détruit la confiance.
 
 - Ne pas remettre de `noindex` global : il tue l'acquisition.
 - Ne pas publier un `lastmod` qui change à chaque requête : Google ignore alors
-  tout le fichier.
+  tout le fichier. La date vit dans `SITEMAP_LAST_MODIFIED` (`vercel.json`) et se
+  met à jour quand un déploiement change le contenu.
+- Ne jamais écrire `href="/pricing"` dans une page localisée : passer par
+  `PricingFooterLink` (`app/pricing-footer-link.js`), sinon la page portugaise
+  envoie son lecteur sur la tarification française et son autorité interne au
+  mauvais URL. `tests/internal-links.test.js` refuse un pied de page sans lien
+  vers la page d'argent.
 - Ne pas ajouter `aggregateRating`, `reviewCount` ou une date de publication qui
   n'existe pas dans les données.
 - Ne pas dupliquer `SITE_URL` ailleurs que via `lib/site.js`.

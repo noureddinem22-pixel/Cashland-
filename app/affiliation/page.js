@@ -9,6 +9,7 @@ import { getMessages } from "../../lib/i18n/messages.js";
 import { AFFILIATION_PATH, getAffiliationCopy } from "../../lib/affiliation.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -149,6 +150,8 @@ export default async function AffiliationPage() {
         <Link className="foot-link" href="/systeme-revenus">
           Système revenus
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

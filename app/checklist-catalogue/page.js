@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CHECKLIST_PAGE, checklistItems } from "../../lib/growth/techniques.js";
 import { EXAMPLE_REPORT_HREF } from "../../lib/commerce-guardian/example.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-static";
 
@@ -104,6 +105,8 @@ export default function ChecklistCataloguePage() {
         <Link className="foot-link" href="/guides">
           Guides
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

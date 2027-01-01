@@ -15,6 +15,7 @@ import { getSiteUrl } from "../../lib/site.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import MarketingTracker from "../marketing-tracker.js";
 import ReviewPulseClient from "./reviewpulse-client.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -119,6 +120,8 @@ export default async function ReviewPulsePage() {
         <Link className="foot-link" href="/confidentialite">
           {messages.footer.privacy}
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

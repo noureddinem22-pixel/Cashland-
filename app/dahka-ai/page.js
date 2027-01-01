@@ -10,6 +10,7 @@ import { DAHKA_AI_PATH, getDahkaAiCopy } from "../../lib/dahka-ai.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
 import AssistantClient from "./assistant-client.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -116,6 +117,8 @@ export default async function DahkaAiPage() {
         <Link className="foot-link" href="/services">
           {copy.backServices}
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

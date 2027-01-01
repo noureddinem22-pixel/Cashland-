@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GUIDE_ARTICLES, GUIDES_INDEX } from "../../lib/guides/articles.js";
 import FunnelTracker from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-static";
 
@@ -85,6 +86,8 @@ export default function GuidesPage() {
         <Link className="foot-link" href="/commerce-guardian">
           Commerce Guardian
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const metadata = {
   title: "Organigramme TB — DAHKA",
@@ -125,6 +126,8 @@ export default function OrganigrammePage() {
         <Link className="foot-link" href="/">
           Retour à l’accueil
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

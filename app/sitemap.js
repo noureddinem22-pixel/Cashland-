@@ -16,8 +16,12 @@ const PUBLIC_ROUTES = Object.freeze([
   // Localized money pages: they existed behind a cookie before, so the markets
   // with the highest revenue per user had no URL a search engine could index.
   { path: "/en/pricing", priority: 0.85, changeFrequency: "weekly" },
+  { path: "/es/precios", priority: 0.85, changeFrequency: "weekly" },
+  { path: "/pt/precos", priority: 0.85, changeFrequency: "weekly" },
   { path: "/ar/tarifs", priority: 0.85, changeFrequency: "weekly" },
   { path: "/services", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/es/servicios", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/pt/servicos", priority: 0.8, changeFrequency: "monthly" },
   { path: "/commerce-guardian", priority: 0.9, changeFrequency: "monthly" },
   { path: "/guides", priority: 0.7, changeFrequency: "monthly" },
   { path: "/checklist-catalogue", priority: 0.8, changeFrequency: "monthly" },

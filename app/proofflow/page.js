@@ -14,6 +14,7 @@ import {
 import LocaleSwitcher from "../locale-switcher.js";
 import CashAppsLinks from "../cash-apps-links.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -152,6 +153,8 @@ export default async function ProofFlowPage() {
         <Link className="foot-link" href="/services">
           Services
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

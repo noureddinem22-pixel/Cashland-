@@ -26,6 +26,7 @@ import LocaleSwitcher from "../locale-switcher.js";
 import MarketingTracker from "../marketing-tracker.js";
 import ServiceLeadForm from "./lead-form.js";
 import FunnelTracker from "../funnel-tracker.js";
+import { hreflangLanguages } from "../../lib/i18n/translated-routes.js";
 
 export const dynamic = "force-dynamic";
 
@@ -48,7 +49,10 @@ export async function generateMetadata() {
   return {
     title: messages.services.metaTitle,
     description: messages.services.metaDescription,
-    alternates: { canonical: "/services" },
+    alternates: {
+      canonical: "/services",
+      languages: hreflangLanguages("/services"),
+    },
     robots: { index: true, follow: true },
     openGraph: {
       title: messages.services.metaTitle,

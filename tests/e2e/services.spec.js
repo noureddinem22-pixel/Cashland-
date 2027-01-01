@@ -39,3 +39,39 @@ test("the services page follows the stored English locale", async ({ page }) => 
   ).toBeVisible();
   await expect(page.locator("main.marketing")).toHaveAttribute("lang", /^en/i);
 });
+
+test("the Spanish money and services pages stay in Spanish", async ({ page }) => {
+  await page.goto("/es/servicios");
+
+  await expect(
+    page.getByRole("heading", { name: "Encargue su proyecto a DAHKA" }),
+  ).toBeVisible();
+  await expect(page.locator("main.marketing")).toHaveAttribute("lang", "es");
+  await expect(
+    page.getByRole("heading", { name: "Solicitar presupuesto" }),
+  ).toBeVisible();
+  await expect(page.getByRole("link", { name: "Precios" }).first()).toHaveAttribute(
+    "href",
+    "/es/precios",
+  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+    "href",
+    /\/es\/servicios$/,
+  );
+});
+
+test("the Portuguese services page quotes in EUR and links /pt/precos", async ({
+  page,
+}) => {
+  await page.goto("/pt/servicos");
+
+  await expect(
+    page.getByRole("heading", { name: "Encomende o seu projeto à DAHKA" }),
+  ).toBeVisible();
+  await expect(page.locator("main.marketing")).toHaveAttribute("lang", "pt");
+  await expect(page.getByRole("heading", { name: "Pedir orçamento" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Preços" }).first()).toHaveAttribute(
+    "href",
+    "/pt/precos",
+  );
+});

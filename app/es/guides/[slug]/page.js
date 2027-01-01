@@ -9,6 +9,7 @@ import { getGuideEnSlugForFr } from "../../../../lib/guides/articles-en.js";
 import { serializeJsonLd } from "../../../../lib/marketing/structured-data.js";
 import { buildGuideArticleJsonLd } from "../../../../lib/guides/structured-data.js";
 import { getSiteUrl } from "../../../../lib/site.js";
+import PricingFooterLink from "../../../pricing-footer-link.js";
 
 export const dynamicParams = false;
 
@@ -151,6 +152,8 @@ export default async function GuideArticlePageEs({ params }) {
         <Link className="foot-link" href="/es/commerce-guardian">
           Commerce Guardian
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { getTranslatedCluster } from "../lib/i18n/translated-routes.js";
 import {
   checkoutErrorMessage,
   invoiceStatusLabel,
@@ -57,7 +58,8 @@ test("pricing messages resolve by base language with a French fallback", () => {
 
 test("pricing content locale matches the copy that is rendered", () => {
   assert.equal(pricingContentLocale("de-DE"), "fr");
-  assert.equal(pricingContentLocale("es-ES"), "fr");
+  assert.equal(pricingContentLocale("es-ES"), "es");
+  assert.equal(pricingContentLocale("pt-BR"), "pt");
   assert.equal(pricingContentLocale("en-US"), "en");
   assert.equal(pricingContentLocale("ar"), "ar");
 });
@@ -128,13 +130,31 @@ test("invoice statuses are localized and fall back safely", () => {
   );
 });
 
-test("pricing locale accepts fr, en, ar and dz but rejects unknown values", () => {
+test("pricing locale accepts every locale with a copy and rejects unknown values", () => {
   assert.equal(normalizePricingLocale("fr"), "fr");
   assert.equal(normalizePricingLocale("en-US"), "en");
   assert.equal(normalizePricingLocale("ar-DZ"), "ar");
   assert.equal(normalizePricingLocale("dz-DZ"), "dz");
+  assert.equal(normalizePricingLocale("es-ES"), "es");
+  assert.equal(normalizePricingLocale("pt-BR"), "pt");
   assert.equal(normalizePricingLocale("de"), null);
   assert.equal(normalizePricingLocale(undefined), null);
+});
+
+test("a localizable money page exists for every locale with pricing copy", () => {
+  // A locale whose copy exists but whose URL does not is copy no crawler can
+  // index: the money page is the only page a market can convert on.
+  const cluster = getTranslatedCluster("/pricing");
+  assert.ok(cluster, "/pricing must belong to a translated cluster");
+  for (const locale of ["fr", "en", "es", "pt", "ar"]) {
+    assert.ok(cluster[locale], `the money page has no ${locale} URL`);
+    assert.match(cluster[locale], /^\//);
+  }
+});
+
+test("Spanish and Portuguese pricing pages are left-to-right", () => {
+  assert.equal(pricingDirection("es"), "ltr");
+  assert.equal(pricingDirection("pt-BR"), "ltr");
 });
 
 test("Arabic pricing pages are right-to-left", () => {

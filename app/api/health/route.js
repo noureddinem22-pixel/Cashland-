@@ -54,6 +54,11 @@ export async function GET(request) {
     "1";
   if (wantsDatabaseProbe) {
     subsystems.database = await probeDatabase({ getPool: getLeadsPool });
+    // Combined answer: a configured backend that does not answer enforces
+    // nothing. The default response stays cheap; this one is asked for.
+    if (meteringBackend === "postgres") {
+      subsystems.apiProducts.meteringReachable = subsystems.database.reachable === true;
+    }
   }
   const capabilities = {
     leadsWebhookConfigured: Boolean(leads.webhookConfigured),

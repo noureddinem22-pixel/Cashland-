@@ -141,3 +141,29 @@ test("a deployment with only a database still enforces its metering", async () =
     Object.assign(process.env, saved);
   }
 });
+
+test("the database probe also says whether the quota meter can reach it", async () => {
+  const saved = { ...process.env };
+  process.env.POSTGRES_URL = "postgres://placeholder/db";
+  delete process.env.DATABASE_URL;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  globalThis.fetch = async () =>
+    Response.json({
+      status: "ok",
+      aiBinding: "configured",
+      chatLimiter: "configured",
+      inference: "ok",
+    });
+  try {
+    const response = await GET(new Request("https://dahka.example/api/health?db=1"));
+    const data = await response.json();
+    assert.equal(data.subsystems.apiProducts.meteringBackend, "postgres");
+    assert.equal(data.subsystems.apiProducts.meteringReachable, false);
+  } finally {
+    for (const key of Object.keys(process.env)) {
+      if (!(key in saved)) delete process.env[key];
+    }
+    Object.assign(process.env, saved);
+  }
+});

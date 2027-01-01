@@ -877,6 +877,14 @@ revenue:model` prints unit economics from the real price book. Both are planning
   n'invente rien (pas de prix, pas de facture). La facturation du dépassement
   reste à construire : ne pas annoncer « facturé à l'appel » avant.
 
+- Une seule politique TLS pour toutes les couches PostgreSQL :
+  `resolvePostgresSsl()` dans `lib/leads-store.js` est la seule décision
+  (`DATABASE_SSL=disable|no-verify`, `POSTGRES_CA_CERT`/`DATABASE_SSL_CA`, et le
+  repli libpq `require` + `uselibpqcompat` pour un hôte `.supabase.co` sauf
+  `sslmode=verify-full|verify-ca`). `lib/accounts/db.js` l'utilise aussi : deux
+  politiques faisaient échouer l'identité et l'API sur une chaîne TLS que le
+  stockage des leads acceptait. `tests/db-connection-policy.test.js` garde
+  l'accord entre les deux couches.
 - `npm run db:doctor` dit quelles migrations sont réellement appliquées sur la
   base du serveur (`to_regclass`), et `--apply` applique celles qui manquent.
   Aucune migration n'est jouée automatiquement au déploiement : une base présente

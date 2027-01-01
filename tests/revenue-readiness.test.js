@@ -4,6 +4,11 @@ import { generateManualKeyPair } from "../lib/billing/manual-license-v2.js";
 import { revenueReadiness } from "../lib/revenue/readiness.js";
 
 const SECRET = "s".repeat(40);
+const MEDIATOR = {
+  LEGAL_MEDIATOR_NAME: "Médiateur Exemple",
+  LEGAL_MEDIATOR_ADDRESS: "1 rue Exemple, 75000 Paris",
+  LEGAL_MEDIATOR_URL: "https://mediator.example.test",
+};
 
 test("empty env: manual setup is the fastest path with 3 steps", () => {
   const r = revenueReadiness({ env: {}, currencies: ["eur"] });
@@ -53,6 +58,7 @@ test("a public key makes manual setup ready without a secret", () => {
 test("online checkout ready when billing, secret, creds and a price exist", () => {
   const r = revenueReadiness({
     env: {
+      ...MEDIATOR,
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,
       STRIPE_SECRET_KEY: "sk_test_x",
@@ -69,6 +75,8 @@ test("online checkout ready when billing, secret, creds and a price exist", () =
 test("a non-default currency product opens checkout readiness", () => {
   const r = revenueReadiness({
     env: {
+      ...MEDIATOR,
+      LEGAL_COUNTRY: "United States",
       BILLING_PROVIDER: "polar",
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,
@@ -88,6 +96,7 @@ test("a non-default currency product opens checkout readiness", () => {
 test("the full price book is reported outside the focus list", () => {
   const r = revenueReadiness({
     env: {
+      ...MEDIATOR,
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,
       STRIPE_SECRET_KEY: "sk_test_x",
@@ -125,11 +134,28 @@ test("legal readiness counts the six required values", () => {
     currencies: ["eur"],
   });
   assert.equal(full.legal.ready, true);
+  assert.equal(full.legal.consumerMediationReady, false);
+});
+
+test("French online checkout remains blocked until consumer mediation is configured", () => {
+  const r = revenueReadiness({
+    env: {
+      BILLING_ENABLED: "true",
+      BILLING_COOKIE_SECRET: SECRET,
+      STRIPE_SECRET_KEY: "sk_test_x",
+      STRIPE_PRICE_PRO_MONTHLY: "price_1",
+    },
+    currencies: ["eur"],
+  });
+  assert.equal(r.payment.checkoutReady, false);
+  assert.equal(r.legal.consumerMediationRequired, true);
+  assert.equal(r.legal.consumerMediationReady, false);
 });
 
 test("polar uses POLAR_ACCESS_TOKEN for checkout readiness", () => {
   const r = revenueReadiness({
     env: {
+      ...MEDIATOR,
       BILLING_PROVIDER: "polar",
       BILLING_ENABLED: "true",
       BILLING_COOKIE_SECRET: SECRET,

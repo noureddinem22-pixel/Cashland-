@@ -332,6 +332,32 @@ revenue:model` prints unit economics from the real price book. Both are planning
   Their props stay limited to `app`, `category`, `format` and `status`; never add
   a free-text field or an e-mail.
 
+## Calculateurs (`/lib/calc`)
+
+- `lib/calc/specs.js` est le catalogue déclaratif : champs typés (`money`,
+  `percent`, `integer`), `compute` pur, sorties déclarées. `lib/calc/engine.js`
+  possède tout le reste (parsing, bornes, unité mineure entière via
+  `currencyDivisor`, arrondi, drapeaux). Aucun calculateur ne convertit une
+  devise ni ne devine un taux.
+- Un outil = une entrée dans `specs.js`, un bloc de copie par locale dans
+  `lib/calc/copy.js`, une entrée `CALC_TOOLS` dans `lib/tools/registry.js`, puis
+  cinq fichiers de trois lignes (`app/<slug>/page.js`, `app/<slug>/<slug>-client.js`,
+  `app/api/<slug>/route.js`, `lib/<slug>/engine.js`, `lib/<slug>/copy.js`), ses
+  tests (`<slug>-engine`, `<slug>-page`), sa doc et son chemin dans le sitemap,
+  robots et `tests/e2e/tools.spec.js`. `npm run tools:audit` refuse l'oubli.
+- L'interface est partagée : `app/calc/calculator-page.js` (serveur) et
+  `app/calc/calculator-client.js` (navigateur). Ne jamais passer un `spec` du
+  serveur au client : il porte sa fonction `compute`, que React refuse de
+  sérialiser (500 à l'exécution). On passe `specId` et le client résout la spec.
+- Le client recalcule localement avec le même moteur ; l'API existe pour l'usage
+  programmatique. `POST /api/<slug>` : même origine, 64 Ko, `no-store`, codes
+  stables `CALC_INVALID_INPUT` (avec `fields`), `CROSS_ORIGIN_FORBIDDEN`,
+  `REQUEST_TOO_LARGE`, `INVALID_JSON`, `CALC_FAILED`.
+- Un résultat non calculable renvoie `null` et un drapeau
+  (`UNIT_ECONOMICS_IMPOSSIBLE`, `FEES_ABOVE_REVENUE`, `PROFIT_NEGATIVE`,
+  `BELOW_BREAKEVEN_CONFIRMATION`, `NO_COMMISSION`, ...) : jamais un nombre inventé.
+- Docs : `docs/PRIX-DE-VENTE.md`, `docs/COD.md`, `docs/COMMISSION-AFFILIATION.md`.
+
 ## MARGE NETTE (`/marge`)
 
 - Public unit-economics calculator for the affiliate/e-commerce business. The pure

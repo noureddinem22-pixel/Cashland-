@@ -2534,3 +2534,79 @@ video {
 .api-quotas li span {
   color: #8fa7bf;
 }
+
+/* Calculateurs /lib/calc — panneau générique (prix de vente, COD, affiliation) */
+.calc-panel {
+  margin: 18px 0 8px;
+  display: grid;
+  gap: 16px;
+}
+.calc-fields,
+.calc-results {
+  border: 1px solid #293d58;
+  border-radius: 16px;
+  padding: 18px;
+  background: #0c1727;
+}
+.calc-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+.calc-field {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: #8fa7bf;
+}
+.calc-field input,
+.calc-field select {
+  border: 1px solid #334a68;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #0a1422;
+  color: #edf4ff;
+  font: inherit;
+}
+.calc-field input:focus,
+.calc-field select:focus {
+  outline: 2px solid #72b8e8;
+  outline-offset: 1px;
+}
+.calc-error {
+  color: #ffb4b4;
+  font-style: normal;
+  font-size: 12px;
+}
+.calc-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.calc-result {
+  border: 1px solid #22344c;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+}
+.calc-result-label {
+  color: #8fa7bf;
+}
+.calc-result-value {
+  color: #edf4ff;
+  font-size: 16px;
+}
+.calc-flags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.calc-disclaimer {
+  margin: 0;
+  font-size: 12px;
+  color: #7f93a8;
+}

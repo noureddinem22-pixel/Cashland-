@@ -8,7 +8,7 @@ import {
 } from "../lib/marketing/structured-data.js";
 import sitemap from "../app/sitemap.js";
 import robots from "../app/robots.js";
-import { listTools } from "../lib/tools/registry.js";
+import { TOOL_DEFINITIONS, listTools } from "../lib/tools/registry.js";
 
 const ORIGINAL_SITE_URL = process.env.SITE_URL;
 
@@ -93,7 +93,7 @@ test("REPAIR is allowed in robots, in the sitemap and in the tools hub", () => {
   assert.equal(repairTool.api, "nexus-repair-ai");
   assert.equal(repairTool.docs, "NEXUS-REPAIR");
   assert.equal(repairTool.title, REPAIR_COPY.fr.title);
-  assert.equal(tools.length, 5);
+  assert.equal(tools.length, TOOL_DEFINITIONS.length);
 });
 
 test("the page and client keep the local, no-upload triage contract", () => {

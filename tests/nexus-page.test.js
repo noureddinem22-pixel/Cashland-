@@ -8,7 +8,7 @@ import {
 } from "../lib/marketing/structured-data.js";
 import sitemap from "../app/sitemap.js";
 import robots from "../app/robots.js";
-import { listTools } from "../lib/tools/registry.js";
+import { TOOL_DEFINITIONS, listTools } from "../lib/tools/registry.js";
 
 const ORIGINAL_SITE_URL = process.env.SITE_URL;
 
@@ -77,7 +77,7 @@ test("NEXUS is allowed in robots, in the sitemap and in the tools hub", () => {
   assert.equal(nexusTool.api, "nexus-business-ai");
   assert.equal(nexusTool.docs, "NEXUS-BUSINESS");
   assert.equal(nexusTool.title, NEXUS_COPY.fr.title);
-  assert.equal(tools.length, 5);
+  assert.equal(tools.length, TOOL_DEFINITIONS.length);
 });
 
 test("the page and client keep the local, no-upload contract", () => {

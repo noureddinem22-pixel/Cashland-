@@ -4,12 +4,14 @@ import { getLeadsConfig } from "../../../lib/leads.js";
 import { getLegalConfig } from "../../../lib/legal/config.js";
 import { getMeteringConfig } from "../../../lib/api-products/metering.js";
 import { isDatabaseConfigured, resolveDatabaseUrl } from "../../../lib/db/connection.js";
+import { probeDatabase } from "../../../lib/health/database.js";
+import { getLeadsPool } from "../../../lib/leads-store.js";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
-export async function GET() {
+export async function GET(request) {
   const worker = getWorkerConfig();
   const billing = getBillingConfig();
   const leads = getLeadsConfig();
@@ -35,6 +37,12 @@ export async function GET() {
       metering: metering.configured ? "configured" : "degraded",
     },
   };
+  // Opt-in only: `?db=1` proves the database answers a real query. The default
+  // stays cheap so a health probe never becomes a database load generator.
+  const wantsDatabaseProbe = new URL(request?.url ?? "https://localhost/api/health").searchParams.get("db") === "1";
+  if (wantsDatabaseProbe) {
+    subsystems.database = await probeDatabase({ getPool: getLeadsPool });
+  }
   const capabilities = {
     leadsWebhookConfigured: Boolean(leads.webhookConfigured),
     leadsDatabaseConfigured: Boolean(leads.databaseConfigured),

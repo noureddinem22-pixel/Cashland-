@@ -87,6 +87,23 @@ Un `CREATE TABLE` refusé ne masque plus une table lisible : `ensureSchema`
 erreur. La DDL appartient à `db/migrations/0011_funnel_daily_counters.sql` ; la
 création à l'exécution reste un repli pour une base neuve.
 
+## La base répond-elle vraiment ?
+
+`GET /api/health?db=1` exécute un `select 1` (timeout 2,5 s) et publie
+`subsystems.database` :
+
+| Champ | Sens |
+|---|---|
+| `configured` | une variable de connexion existe (`POSTGRES_URL` puis `DATABASE_URL`) |
+| `reachable` | une requête a réellement abouti, ici et maintenant |
+| `sqlState` | `42501`, `42P01`, `28P01`, `XX000`… jamais le message du pilote |
+| `code` | `DATABASE_REACHABLE`, `DATABASE_UNREACHABLE`, `DATABASE_TIMEOUT`, `DATABASE_NOT_CONFIGURED` |
+
+Sans `?db=1`, la route reste bon marché : aucun appel base sur une sonde de
+disponibilité ordinaire. `npm run verify:prod` interroge la sonde à chaque
+vérification de production et imprime un avertissement — jamais un échec — si
+la base est configurée mais injoignable.
+
 ## Ce qui reste non mesuré (assumé)
 
 - L'attribution par campagne : les compteurs ne portent aucune propriété, donc

@@ -176,3 +176,39 @@ test("the usage handler refuses a cross-origin call and an expired session", asy
   assert.equal(noDb.status, 503);
   assert.equal((await noDb.json()).code, "ACCOUNTS_UNAVAILABLE");
 });
+
+test("POSTGRES_URL alone opens the API gate and the usage view", async () => {
+  // The Vercel Postgres integration publishes POSTGRES_URL, not DATABASE_URL.
+  // A direct `env.DATABASE_URL` check declared the paid API closed while the
+  // database was configured, so the gate and the usage view must follow the one
+  // rule: isDatabaseConfigured (POSTGRES_URL, then DATABASE_URL).
+  const service = {
+    async listApiKeys() {
+      return { ok: false, status: 401, code: "SESSION_REQUIRED" };
+    },
+    async currentUser() {
+      return { ok: false, status: 401, code: "SESSION_REQUIRED" };
+    },
+  };
+  const env = { POSTGRES_URL: "postgres://placeholder/db" };
+
+  const handler = createApiUsageHandler({ service, env });
+  const usage = await handler.usage(
+    new Request("https://dahka.example/api/account/usage", {
+      headers: { origin: "https://dahka.example", host: "dahka.example" },
+    }),
+  );
+  // Reaches the session layer instead of refusing on a missing DATABASE_URL.
+  assert.equal(usage.status, 401);
+  assert.equal((await usage.json()).code, "SESSION_REQUIRED");
+
+  const gate = createApiGate({ service, env, now: () => 0 });
+  const result = await gate.authorize(
+    new Request("https://dahka.example/api/apps", {
+      method: "POST",
+      headers: { origin: "https://dahka.example", host: "dahka.example" },
+    }),
+  );
+  assert.equal(result.ok, false);
+  assert.notEqual((await result.response.clone().json()).code, "ACCOUNTS_UNAVAILABLE");
+});

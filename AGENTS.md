@@ -103,8 +103,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
   currency. `/nexus-control-tower` shows the same line. A read failure publishes
   its SQLSTATE (`FUNNEL_READ_FAILED:42501`), never the driver message, and a
   refused `CREATE TABLE` no longer hides a readable table; the DDL lives in
-  `db/migrations/0011_funnel_daily_counters.sql`. See
-  `docs/ACQUISITION-MESUREE.md`.
+  `db/migrations/0011_funnel_daily_counters.sql`. `GET /api/health?db=1` runs a
+  real `select 1` and publishes `subsystems.database`
+  (`configured`/`reachable`/`sqlState`): a configured database that answers
+  `XX000` is not a working database. The API-product gate and the usage view use
+  `isDatabaseConfigured`, never `env.DATABASE_URL`, or a `POSTGRES_URL`
+  deployment declares the paid API closed. See `docs/ACQUISITION-MESUREE.md`.
 - `npm run revenue:path -- --target 1000000` turns an annual target into units
   to sell per channel from the real price book and the services offers, then
   prints the funnel, the delay and the real status of each technique (payment,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { localeButtonLabel, localeCookie } from "../../lib/i18n/locales.js";
+import { localeButtonLabel, applyLocaleCookie } from "../../lib/i18n/locales.js";
 
 const OPTIONS = [
   { code: "fr", label: "FR", name: "Français" },
@@ -18,7 +18,7 @@ export default function PricingLocaleSwitcher({ locale, label }) {
 
   function choose(next) {
     if (next === active) return;
-    document.cookie = localeCookie(next, { secure: window.location.protocol === "https:" });
+    applyLocaleCookie(next);
     router.refresh();
   }
 

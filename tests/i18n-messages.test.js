@@ -5,6 +5,7 @@ import {
   SUPPORTED_LOCALES,
   localeButtonLabel,
   localeCookie,
+  applyLocaleCookie,
   normalizeLocale,
   getLocaleDirection,
 } from "../lib/i18n/locales.js";
@@ -58,6 +59,36 @@ test("locale cookie is scoped, persistent and optionally secure", () => {
   );
   assert.match(localeCookie("en", { secure: true }), /; Secure$/);
   assert.match(localeCookie("de"), /=fr;/);
+});
+
+test("applyLocaleCookie writes the cookie on the client and is a no-op without a document", () => {
+  const savedDocument = globalThis.document;
+  const savedWindow = globalThis.window;
+  const writes = [];
+  try {
+    delete globalThis.document;
+    assert.doesNotThrow(() => applyLocaleCookie("en"));
+
+    globalThis.document = {
+      get cookie() {
+        return "";
+      },
+      set cookie(value) {
+        writes.push(value);
+      },
+    };
+    globalThis.window = { location: { protocol: "https:" } };
+    applyLocaleCookie("ar");
+
+    assert.equal(writes.length, 1);
+    assert.match(writes[0], new RegExp(`^${LOCALE_COOKIE}=ar;`));
+    assert.match(writes[0], /; Secure$/);
+  } finally {
+    if (savedDocument === undefined) delete globalThis.document;
+    else globalThis.document = savedDocument;
+    if (savedWindow === undefined) delete globalThis.window;
+    else globalThis.window = savedWindow;
+  }
 });
 
 test("Darija copy contains Algerian vocabulary and no Moroccan markers", () => {

@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import {
   SUPPORTED_LOCALES,
+  applyLocaleCookie,
   localeButtonLabel,
-  localeCookie,
 } from "../lib/i18n/locales.js";
 import { useI18n } from "./locale-provider.js";
 
@@ -16,8 +16,7 @@ export default function LocaleSwitcher() {
 
   function choose(next) {
     if (next === locale) return;
-    const secure = window.location.protocol === "https:";
-    document.cookie = localeCookie(next, { secure });
+    applyLocaleCookie(next);
     router.refresh();
   }
 

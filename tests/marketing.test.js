@@ -61,15 +61,18 @@ test("every marketing page is complete in French and English", () => {
   }
 });
 
-test("English marketing pages disclose that replies stay French and Darija", () => {
+test("marketing pages do not disclaim the language the model actually answers", () => {
   for (const entry of MARKETING_PAGES) {
-    const page = getMarketingPage(MESSAGES.en, entry.key);
-    assert.match(page.notice, /French and Algerian Darija/);
+    assert.equal(getMarketingPage(MESSAGES.en, entry.key).notice, null);
+    assert.equal(getMarketingPage(MESSAGES.fr, entry.key).notice, null);
   }
-  for (const entry of MARKETING_PAGES) {
-    const page = getMarketingPage(MESSAGES.fr, entry.key);
-    assert.equal(page.notice, null);
-  }
+  const en = getMarketingPage(MESSAGES.en, "assistantDarija");
+  assert.match(en.intro, /in your language/);
+  const body = MESSAGES.en.marketing.pages.assistantDarija.sections
+    .map((section) => section.body)
+    .join(" ");
+  assert.doesNotMatch(body, /does not reply in English/);
+  assert.match(body, /language of your last message/);
 });
 
 test("home JSON-LD exposes the site, organization and app", () => {
@@ -78,10 +81,7 @@ test("home JSON-LD exposes the site, organization and app", () => {
   assert.deepEqual(types, ["WebSite", "Organization", "SoftwareApplication"]);
   assert.equal(jsonLd["@graph"][0].url, "https://dahka.test/");
   assert.deepEqual(jsonLd["@graph"][0].inLanguage, ["fr-FR", "en", "ar"]);
-  assert.equal(
-    jsonLd["@graph"][0].publisher["@id"],
-    "https://dahka.test/#organization",
-  );
+  assert.equal(jsonLd["@graph"][0].publisher["@id"], "https://dahka.test/#organization");
 });
 
 test("marketing JSON-LD exposes WebPage, app, FAQ and breadcrumb data", () => {

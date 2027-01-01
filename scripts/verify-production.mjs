@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { identifyReplyLanguage } from "../lib/ai/eval/reply-language.js";
 import {
   INTL_VERIFY_CURRENCIES,
   checkIntlPricing,
@@ -311,6 +312,31 @@ if (withChat) {
         : ""
     }`,
   );
+
+  // The copy promises replies in the visitor's language. A promise is only worth
+  // what the live model actually does, so measure it here instead of trusting it.
+  const REPLY_PROBES = [
+    { locale: "en", text: "Hello, in one short sentence: what is DAHKA?" },
+    { locale: "es", text: "Hola, en una frase corta: ¿qué es DAHKA?" },
+    { locale: "pt", text: "Olá, numa frase curta: o que é a DAHKA?" },
+  ];
+  for (const probe of REPLY_PROBES) {
+    const answer = await request("/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", origin: baseUrl },
+      body: JSON.stringify({
+        messages: [{ role: "user", content: probe.text }],
+        locale: probe.locale,
+      }),
+    });
+    const text = answer.data?.reply ?? "";
+    const detected = identifyReplyLanguage(text).language;
+    record(
+      `chat ${probe.locale}`,
+      answer.status === 200 && detected === probe.locale,
+      answer.status === 200 ? `réponse en ${detected || "?"}` : `HTTP ${answer.status}`,
+    );
+  }
 }
 
 const failed = results.filter((result) => !result.ok);

@@ -27,9 +27,7 @@ test("the locale switcher translates the UI and persists the choice", async ({
     page.getByRole("heading", { name: "Your DAHKA AI workspace" }),
   ).toBeVisible();
   await expect(page.getByLabel("Your message")).toBeVisible();
-  await expect(
-    page.getByText("Replies are generated in French and Algerian Darija"),
-  ).toBeVisible();
+  await expect(page.getByText("I answer in your language")).toBeVisible();
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -50,11 +48,7 @@ test("the switcher offers Spanish and Portuguese interfaces and keeps them", asy
   await page.getByRole("button", { name: "Español" }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
   await expect(page.getByRole("heading", { name: "Su espacio DAHKA IA" })).toBeVisible();
-  await expect(
-    page.getByText(
-      "La interfaz está en español; las respuestas del asistente siguen en francés",
-    ),
-  ).toBeVisible();
+  await expect(page.getByText("Respondo en su idioma")).toBeVisible();
 
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "es");
@@ -64,9 +58,7 @@ test("the switcher offers Spanish and Portuguese interfaces and keeps them", asy
   await expect(
     page.getByRole("heading", { name: "O seu espaço DAHKA IA" }),
   ).toBeVisible();
-  await expect(
-    page.getByText("as respostas do assistente continuam em francês"),
-  ).toBeVisible();
+  await expect(page.getByText("Respondo na sua língua")).toBeVisible();
 });
 
 test("the affiliate disclosure is public and bilingual", async ({ page }) => {

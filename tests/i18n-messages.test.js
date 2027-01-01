@@ -93,8 +93,19 @@ test("applyLocaleCookie writes the cookie on the client and is a no-op without a
 
 test("Darija copy contains Algerian vocabulary and no Moroccan markers", () => {
   const text = JSON.stringify(MESSAGES.dz);
-  for (const word of ["مرحبا بيك", "واش", "بزاف", "كاين", "درك", "خدمة", "خلاص", "دينار جزائري"]) assert.match(text, new RegExp(word));
-  for (const word of ["دابا", "زوين", "مزيان", "كيداير"]) assert.doesNotMatch(text, new RegExp(word));
+  for (const word of [
+    "مرحبا بيك",
+    "واش",
+    "بزاف",
+    "كاين",
+    "درك",
+    "خدمة",
+    "خلاص",
+    "دينار جزائري",
+  ])
+    assert.match(text, new RegExp(word));
+  for (const word of ["دابا", "زوين", "مزيان", "كيداير"])
+    assert.doesNotMatch(text, new RegExp(word));
 });
 
 test("every locale exposes the same keys", () => {
@@ -128,11 +139,23 @@ test("missing translations fall back to French instead of undefined", () => {
   assert.deepEqual(merged, { a: { b: "en-b", c: "fr-c" } });
 });
 
-test("English copy does not claim English model replies", () => {
-  const en = MESSAGES.en;
-  assert.match(en.hero.notice, /French and Algerian Darija/);
-  assert.match(en.meta.description, /French and Algerian Darija/);
-  assert.doesNotMatch(en.hero.subtitle, /English/);
+test("every locale advertises the reply languages the model really answers", () => {
+  // Measured in production by `verify:prod` (es/pt/en round-trips): the model
+  // replies in the language of the last message. Copy used to understate that,
+  // telling English visitors the assistant only answered in French and Darija.
+  for (const locale of SUPPORTED_LOCALES) {
+    const copy = MESSAGES[locale];
+    assert.equal(copy.hero.notice, null, `${locale} must not disclaim its own language`);
+    assert.match(copy.chat.greeting, /dar\w*a|الدارجة|دارجة/i, `${locale}.chat.greeting`);
+    assert.match(
+      copy.meta.description,
+      /dar\w*a|الدارجة|دارجة/i,
+      `${locale}.meta.description`,
+    );
+  }
+  assert.match(MESSAGES.en.chat.greeting, /English/);
+  assert.match(MESSAGES.es.chat.greeting, /español/);
+  assert.match(MESSAGES.pt.chat.greeting, /português/);
 });
 
 test("affiliate disclosure explains how active links are labelled", () => {

@@ -5,11 +5,12 @@ import {
   funnelDayKey,
   incrementFunnelCounter,
   isFunnelEvent,
+  isRevenueFunnelEvent,
   listFunnelCounters,
   resetFunnelSchemaForTesting,
   summarizeFunnel,
 } from "../lib/funnel.js";
-import { GET, POST } from "../app/api/funnel/route.js";
+import { createFunnelGetHandler, GET, POST } from "../app/api/funnel/route.js";
 
 afterEach(() => {
   resetFunnelSchemaForTesting();
@@ -53,7 +54,15 @@ test("funnel events are an exact allowlist", () => {
   assert.equal(isFunnelEvent("email"), false);
   assert.equal(isFunnelEvent(""), false);
   assert.equal(isFunnelEvent(null), false);
-  assert.equal(FUNNEL_EVENTS.size, 266);
+  // 266 marketing events + the 8 revenue-funnel steps emitted by /api/events.
+  assert.equal(FUNNEL_EVENTS.size, 274);
+  assert.equal(isFunnelEvent("landing_view"), true);
+  assert.equal(isFunnelEvent("pricing_view"), true);
+  assert.equal(isFunnelEvent("order_intent"), true);
+  assert.equal(isFunnelEvent("checkout_started"), true);
+  assert.equal(isFunnelEvent("license_activated"), true);
+  assert.equal(isRevenueFunnelEvent("landing_view"), true);
+  assert.equal(isRevenueFunnelEvent("guardian_view"), false);
 });
 
 test("increment stores only day, event and total", async () => {
@@ -162,4 +171,88 @@ test("GET requires admin auth and stays honest without a database", async () => 
   assert.equal(authed.status, 503);
   const payload = await authed.json();
   assert.equal(payload.code, "FUNNEL_NOT_CONFIGURED");
+});
+
+const measuredRevenue = {
+  state: "measured",
+  source: "dahka_billing.invoice_ledger",
+  currencies: [{ currency: "eur", netMinor: 3000 }],
+  invoiceCount: 1,
+  paidInvoiceCount: 1,
+  refundCount: 0,
+  netMinor: 3000,
+  netCurrency: "eur",
+  netLabel: "30,00 €",
+};
+
+test("GET joins the measured funnel with the measured ledger", async () => {
+  const pool = fakePool();
+  const now = new Date("2027-01-01T10:00:00Z");
+  for (let i = 0; i < 100; i += 1) {
+    await incrementFunnelCounter("landing_view", { pool, now });
+  }
+  for (let i = 0; i < 25; i += 1) {
+    await incrementFunnelCounter("pricing_view", { pool, now });
+  }
+  for (let i = 0; i < 5; i += 1) {
+    await incrementFunnelCounter("order_intent", { pool, now });
+  }
+
+  const handler = createFunnelGetHandler({
+    env: { LEADS_ADMIN_TOKEN: "test-admin-token-123456" },
+    pool,
+    readRevenue: async () => measuredRevenue,
+  });
+  const response = await handler(
+    new Request("https://dahka.test/api/funnel?days=7", {
+      headers: { authorization: "Bearer test-admin-token-123456" },
+    }),
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+
+  assert.equal(body.summary.totals.landing_view, 100);
+  assert.equal(body.revenue.state, "measured");
+  assert.equal(body.acquisition.state, "measured");
+  const counts = Object.fromEntries(body.acquisition.steps.map((step) => [step.id, step.count]));
+  assert.equal(counts.landing_view, 100);
+  assert.equal(counts.pricing_view, 25);
+  assert.equal(counts.checkout_started, 0);
+  const conversion = body.acquisition.conversions[0];
+  assert.equal(conversion.from, "landing_view");
+  assert.equal(conversion.to, "pricing_view");
+  assert.equal(conversion.rate, 0.25);
+  // 3000 minor over 100 landing views, a single currency: a real integer.
+  assert.equal(body.acquisition.revenue.revenuePerLandingViewMinor, 30);
+});
+
+test("an unreadable ledger is reported as unmeasured, never as a zero euro", async () => {
+  const pool = fakePool();
+  await incrementFunnelCounter("landing_view", {
+    pool,
+    now: new Date("2027-01-01T10:00:00Z"),
+  });
+
+  const handler = createFunnelGetHandler({
+    env: { LEADS_ADMIN_TOKEN: "test-admin-token-123456" },
+    pool,
+    readRevenue: async () => ({
+      state: "unmeasured",
+      source: "dahka_billing.invoice_ledger",
+      reason: "REVENUE_STORE_NOT_CONFIGURED",
+      currencies: [],
+      netMinor: null,
+      netLabel: null,
+    }),
+  });
+  const response = await handler(
+    new Request("https://dahka.test/api/funnel", {
+      headers: { authorization: "Bearer test-admin-token-123456" },
+    }),
+  );
+  const body = await response.json();
+  assert.equal(body.acquisition.state, "measured");
+  assert.equal(body.acquisition.revenue.state, "unmeasured");
+  assert.equal(body.acquisition.revenue.revenuePerLandingViewMinor, null);
+  assert.equal(body.acquisition.revenue.revenuePerLandingViewReason, "unmeasured");
 });

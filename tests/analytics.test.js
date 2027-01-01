@@ -9,7 +9,13 @@ import {
 import { POST } from "../app/api/events/route.js";
 
 const originalFetch = globalThis.fetch;
-const ENV_KEYS = ["ANALYTICS_WEBHOOK_URL", "ANALYTICS_WEBHOOK_TOKEN", "ANALYTICS_LOG"];
+const ENV_KEYS = [
+  "ANALYTICS_WEBHOOK_URL",
+  "ANALYTICS_WEBHOOK_TOKEN",
+  "ANALYTICS_LOG",
+  "DATABASE_URL",
+  "POSTGRES_URL",
+];
 
 function reset() {
   globalThis.fetch = originalFetch;
@@ -273,4 +279,27 @@ test("app funnel events are allowlisted and PII-stripped", () => {
   );
   assert.equal(sanitizeEvent("app_view", { app: "dreaming" }).name, "app_view");
   assert.equal(sanitizeEvent("app_run", { app: "dreaming" }).name, "app_run");
+});
+
+test("the event route reports whether it stored the event, and never fails for it", async () => {
+  // Not configured: nothing is stored, and the visitor still gets a 200.
+  const idle = await POST(eventRequest({ name: "pricing_view", path: "/pricing" }));
+  assert.equal(idle.status, 200);
+  assert.deepEqual(await idle.json(), { recorded: false, stored: false });
+
+  // Configured but unreachable: the measurement fails soft, the event does not.
+  process.env.DATABASE_URL = "postgres://127.0.0.1:1/none";
+  const degraded = await POST(
+    eventRequest({ name: "pricing_view", path: "/pricing", locale: "es" }),
+  );
+  assert.equal(degraded.status, 200);
+  assert.deepEqual(await degraded.json(), { recorded: false, stored: false });
+});
+
+test("an unknown event is refused before any storage attempt", async () => {
+  process.env.DATABASE_URL = "postgres://127.0.0.1:1/none";
+  const response = await POST(eventRequest({ name: "not_allowlisted" }));
+  assert.equal(response.status, 400);
+  const body = await response.json();
+  assert.equal(body.code, "INVALID_EVENT");
 });

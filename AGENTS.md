@@ -94,6 +94,14 @@ revenue:model` prints unit economics from the real price book. Both are planning
   euro. The pure engine is `lib/revenue/flow.js`; the offline manual private key is
   operator context (`--private-key`), never sent to the server. See
   `docs/FLUX-FINANCIER-ENGINE.md`. It reports `provenRevenueCents: 0` by design.
+- `GET /api/funnel` and `npm run funnel:report` join the measured funnel
+  (`funnel_daily_counters`, fed by `/api/events` for `landing_view` →
+  `pricing_view` → `order_intent` → `checkout_started` → `checkout_success`) with
+  the measured ledger through `lib/revenue/acquisition.js`. A rate exists only
+  when both of its counts were read; an unreadable side stays `unmeasured` with a
+  stable reason, and `revenuePerLandingViewMinor` is published only for a single
+  currency. `/nexus-control-tower` shows the same line. See
+  `docs/ACQUISITION-MESUREE.md`.
 - `npm run revenue:path -- --target 1000000` turns an annual target into units
   to sell per channel from the real price book and the services offers, then
   prints the funnel, the delay and the real status of each technique (payment,

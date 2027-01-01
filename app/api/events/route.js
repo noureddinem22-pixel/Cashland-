@@ -4,6 +4,7 @@ import {
   sanitizeEvent,
   sanitizePath,
 } from "../../../lib/analytics.js";
+import { incrementFunnelCounter, isRevenueFunnelEvent } from "../../../lib/funnel.js";
 import { jsonError, jsonOk, readJsonBody } from "../../../lib/http.js";
 import { isSameOrigin } from "../../../lib/origin.js";
 
@@ -42,11 +43,20 @@ export async function POST(request) {
     return jsonError("Événement inconnu.", 400, requestId, "INVALID_EVENT");
   }
 
-  const result = await forwardAnalyticsEvent({
-    name: event.name,
-    props: event.props,
-    path: sanitizePath(body?.path),
-  });
+  const path = sanitizePath(body?.path);
 
-  return jsonOk({ recorded: result.recorded }, { "X-Request-Id": requestId });
+  // Two independent sinks: the webhook and the aggregated daily counter, so the
+  // revenue funnel is measured instead of guessed. Both are best effort and
+  // neither can turn a visit into an error.
+  const [result, stored] = await Promise.all([
+    forwardAnalyticsEvent({ name: event.name, props: event.props, path }),
+    isRevenueFunnelEvent(event.name)
+      ? incrementFunnelCounter(event.name)
+      : Promise.resolve({ recorded: false, reason: "not_a_revenue_event" }),
+  ]);
+
+  return jsonOk(
+    { recorded: result.recorded, stored: stored.recorded === true },
+    { "X-Request-Id": requestId },
+  );
 }

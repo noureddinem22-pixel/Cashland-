@@ -353,10 +353,26 @@ revenue:model` prints unit economics from the real price book. Both are planning
   CLIC DINO `degraded` until `CLIC_DINO_FEED_URL` is set. Do not claim BOALEM or
   DziriGPT generate model replies: BOALEM detects language/intent and prepares a
   brief plus a labelled template draft, DziriGPT prepares a prompt only.
+- Every application declares its revenue model in `lib/apps/revenue-model.js`
+  (channels, value unit, service offer) and `lib/apps/monetization.js` reports
+  what it can really bill today. Three channels only: `quote` (needs
+  `LEADS_WEBHOOK_URL` and the six `LEGAL_*`), `usage` (the metered
+  `POST /api/apps`, needs a database) and `commission` (needs
+  `CLIC_DINO_FEED_URL`). Prices are never written there: a quote channel borrows
+  `referencePrices` from `lib/services/offers.js`, a usage channel borrows the
+  quotas from `lib/api-products/registry.js`. `appValueUnits()` reads the billable
+  volume from the engine's own output and returns `null` when the result cannot
+  prove it. `npm run apps:revenue [-- --json --strict --app <slug>]` prints the
+  table; `GET /api/revenue/flow` serves the same block as `appRevenue`. Per-app
+  revenue stays `unmeasured` (the ledger has no application column): never report
+  it as zero, never attribute a payment by hand. `npm run apps:audit` fails when
+  an application has no model, no known channel or no FR/EN label for its unit.
+  See `docs/MONETISATION-APPLICATIONS.md`.
 - Tests live in `tests/apps-registry.test.js`, `tests/apps-domains.test.js`,
   `tests/apps-route.test.js`, `tests/apps-export.test.js`,
   `tests/apps-export-route.test.js`, `tests/apps-ai.test.js`,
-  `tests/apps-ai-route.test.js` and `tests/e2e/apps.spec.js`.
+  `tests/apps-ai-route.test.js`, `tests/apps-monetization.test.js` and
+  `tests/e2e/apps.spec.js`.
   `docs/APPLICATIONS.md` records what each application really computes and what
   remains out of scope.
 - `app_view`, `app_run` and `app_export` are allowlisted in `lib/analytics.js`.

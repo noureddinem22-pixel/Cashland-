@@ -58,6 +58,13 @@ test("flow endpoint returns the 34-currency snapshot and never leaks a key path"
   assert.equal(body.summary.provenRevenue.state, "unmeasured");
   assert.equal(body.summary.provenRevenueCents, null);
   assert.equal(body.currencies.length, 34);
+  // The per-application revenue core travels with the flow: same payment path,
+  // but each engine keeps its own channel, value unit and blocker.
+  assert.equal(body.appRevenue.apps.length, 12);
+  assert.equal(body.appRevenue.summary.apps, 12);
+  assert.equal(body.appRevenue.summary.payment.totalCurrencies, 34);
+  assert.equal(body.appRevenue.attribution.state, "unmeasured");
+  assert.equal(body.appRevenue.attribution.netMinor, null);
   assert.equal(body.manualIssueBlocked, false);
   assert.ok(!JSON.stringify(body).includes(".secrets"));
 });

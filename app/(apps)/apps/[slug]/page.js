@@ -8,6 +8,7 @@ import { getMessages } from "../../../../lib/i18n/messages.js";
 import { getAppMessages } from "../../../../lib/apps/messages.js";
 import { getApp } from "../../../../lib/apps/registry.js";
 import { getAppStatus } from "../../../../lib/apps/status.js";
+import { getAppRevenueModel } from "../../../../lib/apps/revenue-model.js";
 import { buildAppJsonLd } from "../../../../lib/apps/jsonld.js";
 import { serializeJsonLd } from "../../../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../../../lib/site.js";
@@ -51,6 +52,7 @@ export default async function Page({ params }) {
   const t = getAppMessages(locale);
   const copy = t.apps[app.key];
   const status = getAppStatus(slug);
+  const revenue = getAppRevenueModel(slug);
 
   return (
     <>
@@ -81,6 +83,10 @@ export default async function Page({ params }) {
           <p className="marketing-lead">{copy.tagline}</p>
           <p className="app-status" data-status={status.status}>
             {t.statusLabel}: {t.status[status.status]}
+          </p>
+          <p className="app-channels">
+            {t.channelsLabel}:{" "}
+            {revenue.channels.map((channel) => t.channels[channel]).join(" · ")}
           </p>
         </section>
 

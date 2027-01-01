@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { APPS } from "../lib/apps/registry.js";
 import { getAppStatus, APP_STATUSES } from "../lib/apps/status.js";
 import { getAppMessages } from "../lib/apps/messages.js";
+import { APP_CHANNELS, getAppRevenueModel } from "../lib/apps/revenue-model.js";
 
 const REQUIRED_COPY = ["name", "tagline", "capability"];
 
@@ -98,6 +99,29 @@ export const APP_LAYER_CHECKS = [
     id: "status",
     label: "statut",
     run: ({ app, env }) => APP_STATUSES.includes(getAppStatus(app.slug, env).status),
+  },
+  {
+    // A tool nobody can bill is a demo. The revenue model must name at least
+    // one real channel and a value unit, and both locales must be able to label
+    // them, or `/apps` would render an undefined channel.
+    id: "monetization",
+    label: "revenus",
+    run: ({ app }) => {
+      const model = getAppRevenueModel(app.slug);
+      if (!model) return false;
+      if (!Array.isArray(model.channels) || model.channels.length === 0) return false;
+      if (!model.channels.every((channel) => APP_CHANNELS.includes(channel)))
+        return false;
+      if (!String(model.valueUnit || "").trim()) return false;
+      for (const locale of ["fr", "en"]) {
+        const copy = getAppMessages(locale);
+        if (!copy.valueUnits?.[model.valueUnit]) return false;
+        for (const channel of model.channels) {
+          if (!copy.channels?.[channel]) return false;
+        }
+      }
+      return true;
+    },
   },
 ];
 

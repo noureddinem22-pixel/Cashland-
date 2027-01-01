@@ -21,6 +21,7 @@
     "scan:secrets": "node scripts/scan-secrets.mjs",
     "audit:repo": "node scripts/audit-repo.mjs",
     "apps:audit": "node scripts/apps-audit.mjs",
+    "apps:revenue": "node scripts/apps-revenue.mjs",
     "check:env": "node scripts/check-env.mjs",
     "billing:preflight": "node scripts/billing-preflight.mjs",
     "billing:rollout": "node scripts/billing-rollout.mjs",

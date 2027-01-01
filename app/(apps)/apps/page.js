@@ -6,6 +6,7 @@ import { getMessages } from "../../../lib/i18n/messages.js";
 import { getAppMessages } from "../../../lib/apps/messages.js";
 import { listApps } from "../../../lib/apps/registry.js";
 import { getAppStatus, summarizeStatuses } from "../../../lib/apps/status.js";
+import { getAppRevenueModel } from "../../../lib/apps/revenue-model.js";
 import { buildAppsJsonLd } from "../../../lib/apps/jsonld.js";
 import { serializeJsonLd } from "../../../lib/marketing/structured-data.js";
 import { getSiteUrl } from "../../../lib/site.js";
@@ -77,6 +78,7 @@ export default async function Page() {
           {apps.map((app) => {
             const status = getAppStatus(app.slug);
             const copy = t.apps[app.key];
+            const revenue = getAppRevenueModel(app.slug);
             return (
               <li className="app-card" key={app.slug}>
                 <p className="app-category">{t.categories[app.category]}</p>
@@ -85,6 +87,10 @@ export default async function Page() {
                 <p className="app-status" data-status={status.status}>
                   {t.statusLabel}: {t.status[status.status]}
                 </p>
+                <p className="app-channels">
+                  {t.channelsLabel}:{" "}
+                  {revenue.channels.map((channel) => t.channels[channel]).join(" · ")}
+                </p>
                 <Link className="plan-cta" href={`/apps/${app.slug}`}>
                   {t.open}
                 </Link>
@@ -92,6 +98,8 @@ export default async function Page() {
             );
           })}
         </ul>
+
+        <p className="apps-revenue-note">{t.revenueNote}</p>
 
         <footer className="foot">
           <Link className="foot-link" href="/">

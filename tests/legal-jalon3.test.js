@@ -181,6 +181,11 @@ test("LEGAL_MESSAGES keeps strict key parity across fr, en, ar, dz and uses Alge
     assert.match(joined, /USD/);
     assert.match(joined, /DZD/);
     assert.match(joined, /CNIL/);
+    assert.doesNotMatch(
+      joined,
+      /ODR platform|Online Dispute Resolution|plateforme européenne de règlement en ligne|RLL|منصة الاتحاد الأوروبي.*النزاعات/i,
+      `Obsolete EU ODR platform reference found in ${locale}`,
+    );
   }
 
   const dzText = leafStrings(LEGAL_MESSAGES.dz).join(" ");

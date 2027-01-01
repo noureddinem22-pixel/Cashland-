@@ -55,10 +55,20 @@ export default async function CgvPage() {
       </p>
 
       <h2>{cgv.s4Title}</h2>
-      <p>{billing.provider === "polar" ? cgv.s4Polar : cgv.s4Stripe}</p>
+      <p>
+        {billing.ready
+          ? billing.provider === "polar"
+            ? cgv.s4Polar
+            : cgv.s4Stripe
+          : cgv.s4Disabled}
+      </p>
 
       <h2>{cgv.s5Title}</h2>
-      <p>{formatText(cgv.s5Body, { provider })}</p>
+      <p>
+        {billing.ready
+          ? formatText(cgv.s5Body, { provider })
+          : cgv.s5Disabled}
+      </p>
 
       <h2>{cgv.s6Title}</h2>
       <p>

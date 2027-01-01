@@ -10,6 +10,7 @@ import {
 import { GET as providersGET } from "../app/api/ai/providers/route.js";
 import { POST as probePOST } from "../app/api/ai/probe/route.js";
 import { POST as planPOST } from "../app/api/ai/plan/route.js";
+import { POST as runPOST } from "../app/api/ai/run/route.js";
 
 const TOKEN = "operator-token-0123456789";
 const originalEnv = { ...process.env };
@@ -117,6 +118,19 @@ test("the plan route is gated too", async () => {
   const payload = await served.json();
   assert.equal(payload.inferenceExecuted, false);
   assert.equal(payload.plan.executable, false);
+});
+
+test("the run route, which can spend money, is gated too", async () => {
+  process.env.AI_CONTROL_TOKEN = TOKEN;
+  const anonymous = await runPOST(post("/api/ai/run", { prompt: "hello" }));
+  assert.equal(anonymous.status, 401);
+
+  const served = await runPOST(post("/api/ai/run", { prompt: "hello" }, TOKEN));
+  assert.equal(served.status, 200);
+  const payload = await served.json();
+  assert.equal(payload.inferenceExecuted, false);
+  assert.equal(payload.execution.code, "NOT_EXECUTABLE");
+  assert.equal(served.headers.get("cache-control"), "no-store");
 });
 
 test("a same-origin check still runs before the token check", async () => {

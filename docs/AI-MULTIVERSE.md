@@ -64,6 +64,50 @@ pour laquelle un appelant existe réellement dans le dépôt
 Cloudflare restent donc `callerShape` renseigné mais `canInfer: false` : un
 connecteur non écrit ne doit pas apparaître dans une table de routage.
 
+## Boucle complète : plan → approbation → exécution
+
+`POST /api/ai/run` est le seul point d'entrée qui peut réellement exécuter une
+inférence. Il sonde **côté serveur** d'abord (un client ne peut pas déclarer une
+connexion), planifie à partir de ces sondes réelles, refuse de lancer sans une
+approbation liée au `planId`, puis délègue à l'exécuteur avec un vrai appelant.
+
+Avec une clé valide et une approbation correcte, la chaîne produit une réponse
+réelle : mesuré en local de bout en bout sur un fournisseur déclaré (sonde
+`max_tokens: 1`, puis l'appel réel), `execution.code: EXECUTED`,
+`inferenceExecuted: true`, `meter.calls: 1`, 6 tokens d'entrée / 5 de sortie.
+Sans clé : `NOT_EXECUTABLE` et zéro appel. Sans approbation : `APPROVAL_REQUIRED`
+et un seul appel — la sonde, jamais l'inférence.
+
+`inferenceExecuted` vaut toujours `execution.executed === true` : un `200` ne
+signifie jamais « une réponse a été produite ».
+
+## Fournisseurs déclarables (Astra 6.3)
+
+Astra 6.3 est nommé dans le cahier des charges mais son identité technique n'est
+pas publique. La coder en dur serait une invention. L'opérateur la **déclare**,
+et le système la **vérifie** :
+
+| Variable           | Rôle                                       |
+| ------------------ | ------------------------------------------ |
+| `ASTRA_BASE_URL`   | endpoint, **HTTPS obligatoire**            |
+| `ASTRA_MODEL`      | identifiant exact du modèle, jamais deviné |
+| `ASTRA_AUTH_STYLE` | `bearer` ou `x-api-key`                    |
+| `ASTRA_API_KEY`    | la clé                                     |
+
+Tant qu'une seule manque, l'état reste `unconfirmed` et le champ
+`missingDeclaration` nomme la variable exacte à poser. Une fois complet, l'état
+passe à `configured` — **pas** `connected` : seule une sonde réussie le fait.
+
+La sonde d'un fournisseur déclaré est une **complétion de 1 token** (`/chat/completions`,
+`max_tokens: 1`), parce qu'un endpoint inconnu peut ne pas exposer `/models`. Un
+`200` dont le corps n'est pas une complétion est refusé (`INVALID_PROVIDER_RESPONSE`).
+
+**HTTPS est obligatoire** : une clé va être envoyée à cette URL. Seule exception,
+une adresse de bouclage hors production (`127.0.0.1`, `localhost`), ce qui permet
+de prouver la chaîne sur un vrai socket sans jamais affaiblir un endpoint déployé.
+Vérifié en direct : en production la même configuration est refusée avec
+`invalidDeclaration: ["ASTRA_BASE_URL"]`.
+
 ## Accès (obligatoire)
 
 La console révèle quels fournisseurs détiennent une clé, et `/api/ai/probe` envoie
@@ -224,7 +268,9 @@ ne mentionne ni `API_KEY` ni `process.env`.
 `tests/ai-orchestrator.test.js`, `tests/ai-roster.test.js`,
 `tests/ai-prompt-guard.test.js`, `tests/ai-metering.test.js`,
 `tests/ai-control-center.test.js` (parité FR/EN/AR incluse),
-`tests/ai-adapters.test.js`, `tests/ai-execute.test.js`, `tests/ai-auth.test.js`.
+`tests/ai-adapters.test.js`, `tests/ai-execute.test.js`, `tests/ai-auth.test.js`,
+`tests/ai-profile.test.js`, `tests/ai-run.test.js` (ce dernier prouve la chaîne sur
+un vrai serveur HTTP, pas sur un `fetch` simulé).
 
 La console est dans le gate accessibilité `tests/e2e/a11y.spec.js` (bureau +
 mobile).
@@ -237,7 +283,10 @@ mobile).
   produit reste `app/api/chat` → Worker.
 - **Aucun historique** n'est persisté (`historyPersisted: false`) : il exige une
   base de données, non garantie sur ce déploiement.
-- **Astra 6.3** : identité technique à confirmer par le propriétaire.
+- **Astra 6.3** : identité technique à déclarer par le propriétaire
+  (`ASTRA_BASE_URL`, `ASTRA_MODEL`, `ASTRA_AUTH_STYLE`). Le mécanisme de
+  déclaration et sa vérification existent et sont prouvés ; seule la valeur reste
+  à fournir.
 - **Connecteurs Bedrock et Cloudflare** : non écrits (SigV4, endpoint de compte),
   donc non routables et affichés comme tels. Anthropic et Cohere sont écrits mais
   **non vérifiés en direct** (aucune clé) : ils passent `connected` uniquement

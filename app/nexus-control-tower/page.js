@@ -36,6 +36,10 @@ export default async function Page() {
         <p>
           <a href="/devops-center">Ouvrir le DEVOPS CENTER</a>
         </p>
+        <p>
+          Fournisseurs IA, connexions testées et orchestration :{" "}
+          <a href="/ai-control-center">AI CONTROL CENTER</a>
+        </p>
       </section>
       <section className="mn-panel" aria-labelledby="ct-registry">
         <h2 id="ct-registry">{copy.title}</h2>

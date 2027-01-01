@@ -71,3 +71,18 @@ test("the printed queue carries the command that advances each lead", () => {
   );
   assert.match(text, /license:issue .* --lead <référence>/);
 });
+
+test("leads follow the same database rule as invoices and identities", async () => {
+  const { getLeadsDatabaseConfig } = await import("../lib/leads-store.js");
+  const both = getLeadsDatabaseConfig({
+    DATABASE_URL: "postgres://explicit@db.test:5432/app",
+    POSTGRES_URL: "postgres://integration@db.test:5432/app",
+  });
+  assert.equal(both.connectionString, "postgres://explicit@db.test:5432/app");
+  assert.equal(
+    getLeadsDatabaseConfig({ POSTGRES_URL: "postgres://integration@db.test:5432/app" })
+      .connectionString,
+    "postgres://integration@db.test:5432/app",
+  );
+  assert.equal(getLeadsDatabaseConfig({}).configured, false);
+});

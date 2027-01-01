@@ -96,7 +96,8 @@ test("a French provider price is not launch-ready without consumer mediator deta
     },
     currency: "eur",
   });
-  assert.equal(market.status, "checkout");
+  assert.equal(market.status, "prepared");
+  assert.equal(market.chargeableNow, false);
   assert.equal(market.readyOnActiveChannel, false);
   assert.ok(
     market.blockers.some(
@@ -105,7 +106,7 @@ test("a French provider price is not launch-ready without consumer mediator deta
   );
 });
 
-test("manual licences open the offline gate per market", () => {
+test("manual licences stay prepared until legal identity and mediation are configured", () => {
   const { publicKey } = generateManualKeyPair();
   const market = marketReadiness({
     env: {
@@ -115,11 +116,15 @@ test("manual licences open the offline gate per market", () => {
     },
     currency: "dzd",
   });
-  assert.equal(market.status, "manual");
-  assert.equal(market.manualLive, true);
-  assert.equal(market.chargeableNow, true);
-  // Legal identity is still missing: the market is sellable but not launch-ready.
+  assert.equal(market.status, "prepared");
+  assert.equal(market.manualLive, false);
+  assert.equal(market.chargeableNow, false);
   assert.ok(market.blockers.some((blocker) => blocker.code === "LEGAL_NOT_CONFIGURED"));
+  assert.ok(
+    market.blockers.some(
+      (blocker) => blocker.code === "CONSUMER_MEDIATOR_NOT_CONFIGURED",
+    ),
+  );
 });
 
 test("plan is deterministic, covers 34 markets and never reports revenue", () => {

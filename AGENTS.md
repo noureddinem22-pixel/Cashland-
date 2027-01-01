@@ -210,6 +210,14 @@ revenue:model` prints unit economics from the real price book. Both are planning
   currency, so `CLIC_DINO_FEED_CURRENCY` is required or every product is skipped.
   The Clic Dino store returned HTTP 402 `Unavailable Shop` on 2026-12-15; do not
   publish a catalog while the store is frozen.
+- A stored lead is only worth what the pipeline does with it: `npm run leads:queue`
+  prints the open leads with their age and the exact command that advances them,
+  `npm run leads:status -- --reference DHK-… --status …` moves one, and
+  `PATCH /api/admin/leads` does the same over HTTP behind `LEADS_ADMIN_TOKEN`.
+  `license:issue --lead DHK-…` marks the lead `won` after the invoice is recorded,
+  best effort: a failed attribution never hides a paid key. Only `won` counts as
+  a sale; an unknown status (`paid`, `done`) is refused. See
+  `docs/PIPELINE-LEADS.md`.
 - `/api/leads` is fail-closed: without `LEADS_WEBHOOK_URL` it returns
   `LEADS_NOT_CONFIGURED`. It validates plan/name/e-mail/consent and drops
   honeypot submissions without forwarding. No lead is stored in the repo.

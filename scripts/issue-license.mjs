@@ -38,6 +38,7 @@ const { values } = parseArgs({
     amount: { type: "string" },
     currency: { type: "string", default: "eur" },
     email: { type: "string" },
+    lead: { type: "string" },
     keygen: { type: "boolean", default: false },
     "private-key": { type: "string" },
     "public-key": { type: "string" },
@@ -164,6 +165,26 @@ try {
     console.log(
       "The provider does not issue this invoice; have the legal mentions validated.",
     );
+
+    if (values.lead) {
+      // Attribution, not accounting: a failure here never hides a paid key.
+      try {
+        const { updateServiceLeadStatus } = await import("../lib/leads-store.js");
+        const lead = await updateServiceLeadStatus({
+          reference: values.lead,
+          status: "won",
+        });
+        console.log(
+          lead
+            ? `Lead: ${lead.reference} -> won`
+            : `Lead: ${values.lead} introuvable, vente enregistrée sans attribution.`,
+        );
+      } catch (error) {
+        console.warn(
+          `Lead: ${values.lead} non mis à jour (${error instanceof Error ? error.message : "erreur"}).`,
+        );
+      }
+    }
   }
 
   console.log(`Plan: ${issued.plan}`);

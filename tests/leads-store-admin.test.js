@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { GET as adminGet } from "../app/api/admin/leads/route.js";
+import { GET as adminGet, PATCH as adminPatch } from "../app/api/admin/leads/route.js";
 import { POST as leadsPost } from "../app/api/leads/route.js";
 import { authenticateLeadsAdmin, safeTokenEqual } from "../lib/leads-admin-auth.js";
 import { resetLeadRateLimit } from "../lib/leads-rate-limit.js";
@@ -16,6 +16,7 @@ import {
   listLeads,
   listServiceLeads,
   markServiceLeadForwarded,
+  normalizeLeadStatusUpdate,
   resetLeadsPoolForTesting,
   resolveLeadsPoolConfig,
   saveLead,
@@ -73,6 +74,13 @@ function createFakeLeadsPool() {
             },
           ],
         };
+      }
+      if (/UPDATE service_leads[\s\S]+SET status = \$2/i.test(sql)) {
+        const target = rows.find((r) => r.reference === params[0]);
+        if (!target) return { rows: [] };
+        target.status = params[1];
+        target.updated_at = params[2];
+        return { rows: [target] };
       }
       if (/UPDATE service_leads SET forwarded/i.test(sql)) {
         const target = rows.find((r) => r.reference === params[0]);
@@ -426,12 +434,18 @@ test("leads store falls back from POSTGRES_URL timeout (12s) to POSTGRES_URL_NON
     assert.equal(createdPoolOptions[0].connectionTimeoutMillis, 12000);
     assert.equal(createdPoolOptions[1].connectionTimeoutMillis, 12000);
     assert.match(createdPoolOptions[0].connectionString, /pooler\.supabase\.com/);
-    assert.match(createdPoolOptions[1].connectionString, /db\.demo-project\.supabase\.co/);
+    assert.match(
+      createdPoolOptions[1].connectionString,
+      /db\.demo-project\.supabase\.co/,
+    );
 
     await markServiceLeadForwarded(saved.reference, true, { env });
     assert.equal(fallbackPool.rows[0].forwarded, true);
 
-    const listed = await listLeads({ limit: 10, status: "new", offer: "diagnostic" }, { env });
+    const listed = await listLeads(
+      { limit: 10, status: "new", offer: "diagnostic" },
+      { env },
+    );
     assert.equal(listed.length, 1);
     assert.equal(listed[0].reference, saved.reference);
     assert.equal(listed[0].forwarded, true);
@@ -544,7 +558,9 @@ test("leads store falls back to Supabase HTTPS PostgREST when all PostgreSQL end
     assert.equal(restCalls.length, 3);
 
     // Error messages from Supabase REST fallback must never expose URL or key
-    setLeadsFetchForTesting(async () => new Response("secret-backend-body", { status: 500 }));
+    setLeadsFetchForTesting(
+      async () => new Response("secret-backend-body", { status: 500 }),
+    );
     await assert.rejects(
       () => listServiceLeads({ limit: 5 }, { env }),
       (err) => {
@@ -590,13 +606,16 @@ test("GET /api/admin/leads fails closed with 503 when no Postgres or Supabase ba
   }
 });
 
-
 test("PostgreSQL application/server errors do not trigger connection fallback", () => {
   for (const error of [
     Object.assign(new Error("internal database error"), { code: "XX000" }),
-    Object.assign(new Error("permission denied for table service_leads"), { code: "42501" }),
+    Object.assign(new Error("permission denied for table service_leads"), {
+      code: "42501",
+    }),
     Object.assign(new Error("relation service_leads does not exist"), { code: "42P01" }),
-    Object.assign(new Error("duplicate key value violates unique constraint"), { code: "23505" }),
+    Object.assign(new Error("duplicate key value violates unique constraint"), {
+      code: "23505",
+    }),
   ]) {
     assert.equal(isRetryablePgConnectionError(error), false, error.code);
   }
@@ -606,5 +625,101 @@ test("PostgreSQL application/server errors do not trigger connection fallback", 
     Object.assign(new Error("connection timed out"), { code: "ETIMEDOUT" }),
   ]) {
     assert.equal(isRetryablePgConnectionError(error), true, error.code);
+  }
+});
+
+function makeAdminPatchRequest(body, token = "admin-token-test-0123456789abcdef") {
+  return new Request("https://dahka.example/api/admin/leads", {
+    method: "PATCH",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${token}`,
+    },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+test("a lead status update accepts only the pipeline statuses", () => {
+  assert.deepEqual(
+    normalizeLeadStatusUpdate({ reference: "dhk-20270101-abcdef", status: "Won" }),
+    {
+      ok: true,
+      update: { reference: "DHK-20270101-ABCDEF", status: "won" },
+    },
+  );
+  assert.equal(
+    normalizeLeadStatusUpdate({ reference: "DHK-20270101-ABCDEF", status: "paid" }).error,
+    "status",
+  );
+  assert.equal(
+    normalizeLeadStatusUpdate({ reference: "DHK-2027", status: "won" }).error,
+    "reference",
+  );
+  assert.equal(normalizeLeadStatusUpdate({}).error, "reference");
+});
+
+test("PATCH /api/admin/leads advances a lead and refuses everything else", async () => {
+  const saved = {
+    POSTGRES_URL: process.env.POSTGRES_URL,
+    DATABASE_URL: process.env.DATABASE_URL,
+    LEADS_WEBHOOK_URL: process.env.LEADS_WEBHOOK_URL,
+    LEADS_ADMIN_TOKEN: process.env.LEADS_ADMIN_TOKEN,
+    ADMIN_API_TOKEN: process.env.ADMIN_API_TOKEN,
+  };
+  const fakePool = createFakeLeadsPool();
+  resetLeadRateLimit();
+  setLeadsPoolForTesting(fakePool);
+
+  try {
+    process.env.POSTGRES_URL = "postgres://user:placeholder@example.test:5432/dahka";
+    delete process.env.DATABASE_URL;
+    delete process.env.LEADS_WEBHOOK_URL;
+    process.env.LEADS_ADMIN_TOKEN = "admin-token-test-0123456789abcdef";
+    delete process.env.ADMIN_API_TOKEN;
+
+    const created = await leadsPost(
+      makeLeadPostRequest({
+        plan: "pro",
+        name: "Client Pro",
+        email: "pro@example.test",
+        consent: true,
+      }),
+    );
+    assert.equal(created.status, 201);
+    const reference = (await created.json()).reference;
+
+    const anonymous = await adminPatch(
+      makeAdminPatchRequest({ reference, status: "contacted" }, ""),
+    );
+    assert.equal(anonymous.status, 401);
+
+    const badStatus = await adminPatch(
+      makeAdminPatchRequest({ reference, status: "paid" }),
+    );
+    assert.equal(badStatus.status, 400);
+    assert.equal((await badStatus.json()).code, "INVALID_LEAD_UPDATE");
+
+    const unknown = await adminPatch(
+      makeAdminPatchRequest({ reference: "DHK-20200101-AAAAAA", status: "contacted" }),
+    );
+    assert.equal(unknown.status, 404);
+    assert.equal((await unknown.json()).code, "LEAD_NOT_FOUND");
+
+    const ok = await adminPatch(
+      makeAdminPatchRequest({ reference, status: "contacted" }),
+    );
+    assert.equal(ok.status, 200);
+    const payload = await ok.json();
+    assert.equal(payload.lead.reference, reference);
+    assert.equal(payload.lead.status, "contacted");
+    assert.ok(payload.lead.updated_at);
+    assert.equal(ok.headers.get("cache-control"), "no-store");
+    assert.equal(fakePool.rows[0].status, "contacted");
+  } finally {
+    resetLeadsPoolForTesting();
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
   }
 });

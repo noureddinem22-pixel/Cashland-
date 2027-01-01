@@ -33,6 +33,8 @@
     "license:keygen": "node scripts/issue-license.mjs --keygen",
     "license:doctor": "node scripts/license-doctor.mjs",
     "accounting:export": "node scripts/accounting-export.mjs",
+    "leads:queue": "node scripts/leads-queue.mjs",
+    "leads:status": "node scripts/leads-status.mjs",
     "finance:report": "node scripts/finance-report.mjs",
     "backup:verify": "node scripts/backup-verify.mjs",
     "revenue:model": "node scripts/revenue-model.mjs",

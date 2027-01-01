@@ -3,7 +3,7 @@
 // Lecture seule. Ne calcule un taux que si les deux comptes qui le composent ont
 // été mesurés ; sinon il écrit « non mesuré » au lieu d'un zéro.
 import { parseArgs } from "node:util";
-import { listFunnelCounters } from "../lib/funnel.js";
+import { funnelErrorCode, listFunnelCounters } from "../lib/funnel.js";
 import { applyVercelEnv } from "../lib/deploy-env.js";
 import { formatAmount } from "../lib/billing/format.js";
 import { readMeasuredRevenue } from "../lib/revenue/ledger.js";
@@ -29,8 +29,8 @@ let countersReason = "FUNNEL_NOT_CONFIGURED";
 try {
   counters = await listFunnelCounters({ days });
   if (!counters.configured) countersReason = "FUNNEL_NOT_CONFIGURED";
-} catch {
-  countersReason = "FUNNEL_READ_FAILED";
+} catch (error) {
+  countersReason = `FUNNEL_READ_FAILED:${funnelErrorCode(error)}`;
 }
 const funnel = acquisitionInputFromCounters(counters, countersReason);
 const measured = await readMeasuredRevenue({ env: process.env });

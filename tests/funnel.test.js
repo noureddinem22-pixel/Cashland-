@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   FUNNEL_EVENTS,
   funnelDayKey,
+  funnelErrorCode,
   incrementFunnelCounter,
   isFunnelEvent,
   isRevenueFunnelEvent,
@@ -255,4 +256,43 @@ test("an unreadable ledger is reported as unmeasured, never as a zero euro", asy
   assert.equal(body.acquisition.revenue.state, "unmeasured");
   assert.equal(body.acquisition.revenue.revenuePerLandingViewMinor, null);
   assert.equal(body.acquisition.revenue.revenuePerLandingViewReason, "unmeasured");
+});
+
+test("a refused CREATE does not hide a readable counter table", async () => {
+  resetFunnelSchemaForTesting();
+  const calls = [];
+  const pool = {
+    async query(sql) {
+      calls.push(sql);
+      if (sql.startsWith("CREATE TABLE")) {
+        const error = new Error("permission denied for schema public");
+        error.code = "42501";
+        throw error;
+      }
+      return { rows: [{ day: "2027-01-01", event: "landing_view", total: 3 }] };
+    },
+  };
+
+  const result = await listFunnelCounters({ pool, days: 7 });
+  assert.equal(result.configured, true);
+  assert.equal(result.rows[0].event, "landing_view");
+  assert.equal(calls.filter((sql) => sql.startsWith("SELECT")).length, 1);
+});
+
+test("a read failure exposes a SQLSTATE, never a driver message", async () => {
+  resetFunnelSchemaForTesting();
+  const missing = {
+    async query(sql) {
+      if (sql.startsWith("CREATE TABLE")) return { rows: [] };
+      const error = new Error('relation "funnel_daily_counters" does not exist');
+      error.code = "42P01";
+      throw error;
+    },
+  };
+  await assert.rejects(
+    () => listFunnelCounters({ pool: missing }),
+    (error) => funnelErrorCode(error) === "42P01",
+  );
+  assert.equal(funnelErrorCode(new Error("boom")), "UNKNOWN");
+  assert.equal(funnelErrorCode({ code: "not-a-sqlstate" }), "UNKNOWN");
 });

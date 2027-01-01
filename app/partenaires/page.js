@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PARTNERS_PAGE } from "../../lib/growth/techniques.js";
 import { EXAMPLE_REPORT_HREF, PILOT_HREF } from "../../lib/commerce-guardian/example.js";
 import FunnelTracker from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-static";
 
@@ -108,6 +109,8 @@ export default function PartenairesPage() {
         <Link className="foot-link" href="/affiliation">
           Affiliation
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

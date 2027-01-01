@@ -16,6 +16,7 @@ import {
 } from "../../lib/flux-financier.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -209,6 +210,8 @@ export default async function FluxFinancierPage({ forcedLocale } = {}) {
         <Link className="foot-link" href="/dahka-fin-log">
           DAHKA FIN-LOG
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

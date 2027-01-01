@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getGuardianTiers } from "../../lib/commerce-guardian/tiers.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 // Page tarifs internationale Commerce Guardian (EUR).
 // Prix limités à l'offre prouvée : diagnostic gratuit, pilote accompagné
@@ -377,6 +378,8 @@ export default function TarifsCommerceGuardianPage({ forcedLocale } = {}) {
         <Link className="foot-link" href="/commerce-guardian">
           Commerce Guardian
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

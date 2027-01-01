@@ -9,6 +9,7 @@ import { getMessages } from "../../lib/i18n/messages.js";
 import { getEnterpriseTools } from "../../lib/enterprise-tools.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -147,6 +148,8 @@ export default async function EntreprisesPage() {
         <Link className="foot-link" href="/services">
           Services
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

@@ -14,6 +14,7 @@ import {
 import LocaleSwitcher from "./locale-switcher.js";
 import CashAppsLinks from "./cash-apps-links.js";
 import FunnelTracker, { FunnelLink } from "./funnel-tracker.js";
+import PricingFooterLink from "./pricing-footer-link.js";
 
 const EVENT_PREFIX = {
   "boalem-ai": "boalem",
@@ -94,6 +95,8 @@ function Shell({ locale, messages, children }) {
         <Link className="foot-link" href="/trust-passport">
           DAHKA Trust Passport
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

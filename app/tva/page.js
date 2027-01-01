@@ -15,6 +15,7 @@ import { getSiteUrl } from "../../lib/site.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import MarketingTracker from "../marketing-tracker.js";
 import VatClient from "./vat-client.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -134,6 +135,8 @@ export default async function VatPage() {
         <Link className="foot-link" href="/apps">
           {messages.footer.apps}
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

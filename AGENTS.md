@@ -487,6 +487,16 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `LEGAL_CONTACT_EMAIL`/`BILLING_SALES_EMAIL`, `sameAs` from the comma-separated
   https list `SEO_SAME_AS`, and `legalName`/`address`/`vatID`/`taxID` only when
   `getLegalConfig().configured` is true. Never add a profile or an address by hand.
+- Every page footer reaches the money page in its own language through
+  `app/pricing-footer-link.js`, which reads the path locale instead of the cookie:
+  `/pricing`, `/en/pricing`, `/es/precios`, `/pt/precos` or `/ar/tarifs` via
+  `lib/i18n/money-page.js`. Before this, 149 of 162 pages linked nothing to
+  `/pricing`, so the only page that can take money had no internal authority.
+  `tests/internal-links.test.js` fails when a new footer forgets the link. Do not
+  hard-write `href="/pricing"` in a localized page.
+- `SITEMAP_LAST_MODIFIED` (ISO date) is set in `vercel.json` for the deploy that
+  ships content, so the sitemap publishes a `lastmod` Google can trust. Bump it
+  when a deploy changes copy or adds pages; never compute it at request time.
 
 ## International
 

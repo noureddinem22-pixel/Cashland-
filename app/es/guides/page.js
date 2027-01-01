@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { GUIDE_ARTICLES_ES, GUIDES_INDEX_ES } from "../../../lib/guides/articles-es.js";
 import FunnelTracker from "../../funnel-tracker.js";
+import PricingFooterLink from "../../pricing-footer-link.js";
 
 export function generateMetadata() {
   return {
@@ -83,6 +84,8 @@ export default function GuidesPageEs() {
         <Link className="foot-link" href="/es/commerce-guardian">
           Commerce Guardian
         </Link>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

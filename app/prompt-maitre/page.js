@@ -17,6 +17,7 @@ import {
 } from "../../lib/prompt-maitre.js";
 import LocaleSwitcher from "../locale-switcher.js";
 import FunnelTracker, { FunnelLink } from "../funnel-tracker.js";
+import PricingFooterLink from "../pricing-footer-link.js";
 
 export const dynamic = "force-dynamic";
 
@@ -206,6 +207,8 @@ export default async function PromptPage({ forcedLocale } = {}) {
         <FunnelLink event="prompt_maitre_disclosure_click" href="/affiliation">
           Affiliation
         </FunnelLink>
+        {" · "}
+        <PricingFooterLink />
       </footer>
     </main>
   );

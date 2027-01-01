@@ -61,6 +61,13 @@ n'écrit pas `dahka_locale`, qui ne pilote que `fr/en/ar/dz`. Les CTA de
 `/es/organizacion-total` et `/pt/organizacao-total` passent par `localizedPath`,
 donc un lecteur hispanophone ou lusophone reste dans sa langue jusqu'au paiement.
 
+Tous les pieds de page du site pointent désormais vers la page d'argent **de leur
+langue** via `app/pricing-footer-link.js` (`lib/i18n/money-page.js` pour les URL et
+les libellés). Avant, 149 pages sur 162 ne pointaient pas du tout vers `/pricing` :
+la seule page capable d'encaisser ne recevait presque aucune autorité interne, et
+un lecteur espagnol arrivé par un guide n'avait aucun chemin vers `/es/precios`.
+`tests/internal-links.test.js` verrouille la règle.
+
 ## `<html lang>` vient de l'URL, pas du cookie
 
 Le layout racine ne connaît pas l'URL. `proxy.js` résout la locale de contenu du

@@ -41,7 +41,11 @@ export default async function ContactPage() {
       <p>{contact.supportBody}</p>
 
       <h2>{contact.billingHeading}</h2>
-      <p>{formatText(contact.billingBody, { provider })}</p>
+      <p>
+        {billing.ready
+          ? formatText(contact.billingBody, { provider })
+          : contact.billingDisabledBody}
+      </p>
 
       <h2>{contact.linksHeading}</h2>
       <p>

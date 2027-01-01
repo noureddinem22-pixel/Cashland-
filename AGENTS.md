@@ -481,6 +481,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
   absolute logo, https `sameAs`), no `noindex` page advertised, and an Open Graph
   image with `summary_large_image`. Engine `lib/seo/audit.js`, report
   `lib/seo/report.js`, doc `docs/SEO-AUDIT.md`. It runs inside `npm run verify`.
+- `npm run seo:lastmod` compares the published `SITEMAP_LAST_MODIFIED` with the
+  date of the last commit touching `app/`, `lib/`, `public/` or `docs/`, and says
+  `stale` with the number of days. `--apply` rewrites `vercel.json` with that
+  commit date, `--strict` exits 1. It is inside `npm run verify` (report only), so
+  a deploy that ships pages while the sitemap keeps an old date is visible instead
+  of silent. Engine `lib/seo/lastmod.js`.
 - The sitemap never invents `<lastmod>`: a date is published only when
   `SITEMAP_LAST_MODIFIED` (ISO 8601) is set by the deploy that ships content.
   `new Date()` per request made every crawl claim the whole site had changed.

@@ -46,12 +46,13 @@
     "verify:prod": "node scripts/verify-production.mjs",
     "agent": "node scripts/agent.mjs",
     "repair": "node scripts/repair.mjs",
-    "verify": "npm run format:check && npm run lint && npm run scan:secrets && npm run audit:repo && npm run apps:audit && npm run check:env && npm run seo:audit && npm test && npm run build",
+    "verify": "npm run format:check && npm run lint && npm run scan:secrets && npm run audit:repo && npm run apps:audit && npm run check:env && npm run seo:audit && npm run seo:lastmod && npm test && npm run build",
     "check": "npm test && npm run build",
     "eval:darija": "node scripts/eval-darija.mjs",
     "eval:replies": "node scripts/eval-replies.mjs",
     "i18n:audit": "node scripts/seo-i18n-audit.mjs",
-    "qstash:doctor": "node scripts/qstash-doctor.mjs"
+    "qstash:doctor": "node scripts/qstash-doctor.mjs",
+    "seo:lastmod": "node scripts/seo-lastmod.mjs"
   },
   "dependencies": {
     "next": "16.5.3",

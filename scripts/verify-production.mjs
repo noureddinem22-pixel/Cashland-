@@ -241,6 +241,29 @@ for (const currency of INTL_VERIFY_CURRENCIES) {
   );
 }
 
+// Each language sells in its own market: the price a Spanish or Portuguese
+// visitor is charged has to be published in the structured data of that page.
+const INTL_MARKETS = [
+  { path: "/es/precios", currency: "MXN" },
+  { path: "/es/precios", currency: "USD" },
+  { path: "/pt/precos", currency: "BRL" },
+  { path: "/pt/precos", currency: "EUR" },
+];
+
+for (const market of INTL_MARKETS) {
+  const page = await request(`${market.path}?currency=${market.currency}`);
+  const check = checkIntlPricing(market.currency, page.status === 200 ? page.text : "");
+  record(
+    `${market.path} ${check.currency}`,
+    page.status === 200 && check.ok,
+    page.status === 200
+      ? check.ok
+        ? `prix local ${check.currency}`
+        : check.errors.join(",")
+      : `HTTP ${page.status}`,
+  );
+}
+
 const tower = await request("/api/control-tower");
 const towerCheck = checkControlTower(tower.status === 200 ? tower.data : null);
 record(

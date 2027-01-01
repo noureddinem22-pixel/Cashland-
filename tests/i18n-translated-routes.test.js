@@ -7,6 +7,7 @@ import {
   canonicalPath,
   getTranslatedCluster,
   hreflangLanguages,
+  localizedPath,
   normalizePath,
   resolvePathLocale,
 } from "../lib/i18n/translated-routes.js";
@@ -24,7 +25,7 @@ test("every translated route has a page file on disk", () => {
 
 test("each localized page is declared in the table (no drift with the filesystem)", () => {
   const declared = new Set(TRANSLATED_ROUTES.flatMap((cluster) => Object.values(cluster)));
-  for (const lang of ["es", "pt"]) {
+  for (const lang of ["es", "pt", "en", "ar"]) {
     const dir = new URL(`app/${lang}/`, root);
     for (const slug of readdirSync(dir)) {
       const file = new URL(`${slug}/page.js`, dir);
@@ -59,13 +60,14 @@ test("a path belongs to one cluster only and declares the same hreflang set ever
 
 test("hreflang sets are reciprocal and x-default points at French", () => {
   for (const cluster of TRANSLATED_ROUTES) {
-    const languages = hreflangLanguages(cluster.es);
+    const languages = hreflangLanguages(cluster.fr);
     assert.equal(languages["x-default"], cluster.fr);
-    assert.equal(languages.fr, cluster.fr);
-    assert.equal(languages.es, cluster.es);
-    assert.equal(languages.pt, cluster.pt);
-    for (const value of Object.values(languages)) {
-      assert.equal(resolvePathLocale(value), value === cluster.fr ? "fr" : resolvePathLocale(value));
+    // Clusters need not be complete: the money page ships fr/en/ar while the
+    // marketing pages ship fr/es/pt. Every declared language must be reciprocal.
+    assert.deepEqual(Object.keys(languages).sort(), [...Object.keys(cluster), "x-default"].sort());
+    for (const [lang, path] of Object.entries(cluster)) {
+      assert.equal(languages[lang], path);
+      assert.equal(resolvePathLocale(path), lang);
     }
   }
 });
@@ -97,6 +99,41 @@ test("canonical path is the same page in its own language", () => {
   assert.equal(normalizePath("commerce-guardian?x=1#y"), "/commerce-guardian");
 });
 
-test("content locales cover French, English, Spanish and Portuguese", () => {
-  assert.deepEqual([...CONTENT_LOCALES], ["fr", "en", "es", "pt"]);
+test("content locales cover French, English, Spanish, Portuguese and Arabic", () => {
+  assert.deepEqual([...CONTENT_LOCALES], ["fr", "en", "es", "pt", "ar"]);
+});
+
+test("the money page exposes a canonical URL per language, never a dead link", () => {
+  // /pricing is the only cluster whose languages are fr/en/ar: the pricing copy
+  // is not translated to es/pt, so a canonical must never point at one.
+  assert.equal(localizedPath("/pricing", "fr"), "/pricing");
+  assert.equal(localizedPath("/pricing", "en"), "/en/pricing");
+  assert.equal(localizedPath("/pricing", "ar"), "/ar/tarifs");
+  assert.equal(localizedPath("/pricing", "es"), "/pricing");
+  assert.equal(localizedPath("/pricing", "dz"), "/pricing");
+  assert.equal(localizedPath("/unknown", "ar"), "/unknown");
+  // The Darija copy exists but has no URL of its own, so it stays on the French
+  // canonical instead of claiming a translation the site does not serve.
+  assert.equal(canonicalPath("/pricing"), "/pricing");
+  assert.equal(canonicalPath("/ar/tarifs"), "/ar/tarifs");
+  assert.equal(canonicalPath("/en/pricing"), "/en/pricing");
+});
+
+test("localized money pages forward query strings and pin their language", () => {
+  // `?currency=aed` and the checkout return status travel in searchParams. A
+  // wrapper that only forced the locale silently served EUR JSON-LD on the
+  // Arabic page, so the contract is asserted on the source itself.
+  for (const [path, locale] of [
+    ["/en/pricing", "en"],
+    ["/ar/tarifs", "ar"],
+  ]) {
+    const source = readFileSync(new URL(`app${path}/page.js`, root), "utf8");
+    assert.match(source, /<PricingPage \{\.\.\.props\} forcedLocale=/, `${path} drops props`);
+    assert.match(source, new RegExp(`forcedLocale="${locale}"`), `${path} forces ${locale}`);
+    assert.match(
+      source,
+      new RegExp(`baseMetadata\\(\\{ forcedLocale: "${locale}" \\}\\)`),
+      `${path} metadata ignores its locale`,
+    );
+  }
 });

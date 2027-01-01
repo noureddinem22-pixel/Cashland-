@@ -23,15 +23,32 @@ de `lib/i18n/messages.js` : le sélecteur proposerait sinon une interface franç
 ## Une seule table de routes traduites
 
 `TRANSLATED_ROUTES` dans `lib/i18n/translated-routes.js` liste chaque page FR avec
-ses équivalents ES/PT (et EN quand il existe). Elle alimente :
+ses équivalents ES/PT (et EN/AR quand ils existent). Elle alimente :
 
 - `app/sitemap.js` — hreflang du sitemap, avec `x-default` toujours égal au FR ;
 - `proxy.js` — locale de contenu de l'URL courante ;
 - `npm run i18n:audit` — les clusters attendus.
 
 Ajouter une traduction = ajouter une ligne dans la table. `tests/i18n-translated-routes.test.js`
-échoue si une page `app/es/*` ou `app/pt/*` existe sans ligne correspondante, si une
-page déclarée manque sur le disque, ou si un chemin apparaît dans deux clusters.
+échoue si une page `app/es/*`, `app/pt/*`, `app/en/*` ou `app/ar/*` existe sans ligne
+correspondante, si une page déclarée manque sur le disque, ou si un chemin apparaît
+dans deux clusters.
+
+Un cluster n'a pas besoin d'être complet : la page d'argent est `fr/en/ar`
+(`/pricing`, `/en/pricing`, `/ar/tarifs`) parce que la copie de tarification n'existe
+qu'en fr/en/ar. `localizedPath(path, locale)` renvoie toujours une URL servie et
+retombe sur le FR plutôt que d'annoncer une traduction absente.
+
+## La page d'argent a enfin des URL indexables
+
+La tarification arabe existait uniquement via le cookie `dahka_locale=ar` : Google
+ne l'a jamais vue, et la vague 3 (Golfe, ARPU le plus élevé) n'avait aucune page à
+indexer. `/ar/tarifs` et `/en/pricing` sont désormais dans le sitemap, avec un
+canonical auto-référent et un hreflang réciproque avec `/pricing`. La locale forcée
+prime sur le cookie, donc `PricingLocaleSwitcher` navigue vers l'URL sœur au lieu de
+réécrire un cookie sans effet, et les pages localisées **doivent** transmettre
+`props` à `PricingPage` : forcer la langue en perdant `searchParams` publiait le
+prix EUR en JSON-LD sur la page arabe.
 
 ## `<html lang>` vient de l'URL, pas du cookie
 

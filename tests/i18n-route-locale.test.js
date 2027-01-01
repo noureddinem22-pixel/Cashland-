@@ -18,7 +18,7 @@ function walk(dir, files = []) {
 test("translated pages stay dynamic so the layout can read the path locale", () => {
   // <html lang> is rendered by the root layout from the x-dahka-path-locale
   // request header. A force-static page would be prerendered with lang="fr".
-  for (const tree of ["app/en", "app/es", "app/pt"]) {
+  for (const tree of ["app/en", "app/es", "app/pt", "app/ar"]) {
     for (const file of walk(join(root, tree))) {
       const source = readFileSync(file, "utf8");
       assert.doesNotMatch(

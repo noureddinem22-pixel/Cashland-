@@ -459,14 +459,27 @@ revenue:model` prints unit economics from the real price book. Both are planning
 
 - Two notions of language are deliberately separate. UI locales are `fr/en/ar/dz`
   (`lib/i18n/locales.js`, `lib/i18n/messages.js`, cookie `dahka_locale`). Content
-  locales are `fr/en/es/pt` (`lib/i18n/translated-routes.js`) and describe the
+  locales are `fr/en/es/pt/ar` (`lib/i18n/translated-routes.js`) and describe the
   language a page is actually written in. Do not add `es`/`pt` to
   `SUPPORTED_LOCALES` before translating the 224 UI keys, or the switcher offers a
-  French interface labelled Spanish.
+  French interface labelled Spanish. `ar` is a content locale on top of an
+  interface that already ships Arabic, which is why it can be an indexable page.
+- The money page is the only cluster without `es`/`pt`: `/pricing`, `/en/pricing`
+  and `/ar/tarifs`, because the pricing copy exists in fr/en/ar only. Clusters may
+  therefore be incomplete; `hreflangLanguages` and the tests follow the languages a
+  cluster actually declares, and `localizedPath(path, locale)` never returns a
+  translation that does not exist. Arabic pricing used to exist only behind
+  `dahka_locale=ar`, so the highest-ARPU wave had no URL to index.
 - `TRANSLATED_ROUTES` is the single table of translated pages. It feeds the sitemap
   hreflang (with `x-default` always French), `proxy.js` and `npm run i18n:audit`.
   Adding a translation is one line there; `tests/i18n-translated-routes.test.js`
-  fails when a page under `app/es`/`app/pt` has no entry.
+  fails when a page under `app/es`/`app/pt`/`app/en`/`app/ar` has no entry.
+- The pricing canonical follows the language actually served, not the path: a
+  visitor with `dahka_locale=en` on `/pricing` gets `canonical=/en/pricing`, and
+  `PricingLocaleSwitcher` navigates to the sibling URL instead of only writing a
+  cookie, because the localized pages pin their language. A wrapper page must
+  forward `props` to `PricingPage`: forcing the locale while dropping
+  `searchParams` served EUR JSON-LD on the Arabic page.
 - `<html lang>` comes from the URL: `proxy.js` resolves the content locale of the
   path into `x-dahka-path-locale`, `app/layout.js` validates it against
   `CONTENT_LOCALES`. Therefore no page under `app/en`, `app/es` or `app/pt` may be

@@ -46,6 +46,9 @@ const MANAGED_ENV_KEYS = [
   "LEGAL_PUBLICATION_DIRECTOR",
   "LEGAL_HOST_NAME",
   "LEGAL_HOST_ADDRESS",
+  "LEGAL_MEDIATOR_NAME",
+  "LEGAL_MEDIATOR_ADDRESS",
+  "LEGAL_MEDIATOR_URL",
   "LEGAL_SIRET",
   "LEGAL_VAT",
   "LEGAL_COUNTRY",
@@ -82,6 +85,9 @@ function setLegalEnv(target = process.env) {
   target.LEGAL_PUBLICATION_DIRECTOR = "Direction Exemple";
   target.LEGAL_HOST_NAME = "Vercel Inc.";
   target.LEGAL_HOST_ADDRESS = "440 N Barranca Ave, Covina, CA 91723, USA";
+  target.LEGAL_MEDIATOR_NAME = "Médiateur Exemple";
+  target.LEGAL_MEDIATOR_ADDRESS = "1 rue Exemple, 75000 Paris";
+  target.LEGAL_MEDIATOR_URL = "https://mediator.example.test";
 }
 
 function setStripeEnv(target = process.env) {
@@ -239,6 +245,28 @@ test("POST /api/billing/checkout fails closed with 503 LEGAL_NOT_CONFIGURED when
   }
 });
 
+test("POST /api/billing/checkout fails closed when French consumer mediator details are missing", async () => {
+  const snapshot = saveEnv();
+  try {
+    restoreEnv({});
+    setStripeEnv();
+    setLegalEnv();
+    delete process.env.LEGAL_MEDIATOR_NAME;
+    const response = await checkout(
+      sameOriginRequest({
+        interval: "monthly",
+        withdrawalWaiverAccepted: true,
+        termsAccepted: true,
+      }),
+    );
+    assert.equal(response.status, 503);
+    const data = await response.json();
+    assert.equal(data.code, "CONSUMER_MEDIATOR_NOT_CONFIGURED");
+  } finally {
+    restoreEnv(snapshot);
+  }
+});
+
 test("POST /api/billing/checkout rejects missing L221-28 waiver with 400 WITHDRAWAL_WAIVER_REQUIRED", async () => {
   const snapshot = saveEnv();
   try {
@@ -363,6 +391,11 @@ test("evaluateJalon3Preflight reports PRÉPARÉ on empty env and CONFIRMÉ on co
   assert.equal(emptyReport.overallStatus, "PRÉPARÉ");
   assert.equal(emptyReport.readyForActivation, false);
   assert.equal(emptyReport.legalMissing.length, 6);
+  assert.ok(
+    emptyReport.blockers.some(
+      (item) => item.code === "CONSUMER_MEDIATOR_NOT_CONFIGURED",
+    ),
+  );
 
   const fullEnv = {};
   setLegalEnv(fullEnv);

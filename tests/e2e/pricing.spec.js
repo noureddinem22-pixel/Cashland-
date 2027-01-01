@@ -19,9 +19,7 @@ test.describe("english pricing", () => {
   test("declares the language of its content", async ({ page }) => {
     await page.goto("/pricing");
 
-    await expect(
-      page.getByRole("heading", { name: "Choose your plan" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", /^en/i);
   });
 });
@@ -77,9 +75,7 @@ test.describe("manual license order", () => {
 
     await page.goto("/pricing");
 
-    await expect(
-      page.getByRole("heading", { name: "Comment commander" }),
-    ).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Comment commander" })).toBeVisible();
     await expect(page.getByText("instructions de paiement")).toBeVisible();
 
     const pro = page.locator("#pro");
@@ -88,9 +84,7 @@ test.describe("manual license order", () => {
     await expect(order).toHaveAttribute("href", /^mailto:sales@dahka\.test/);
     await expect(order).toHaveAttribute("href", /Annuelle/);
 
-    await expect(
-      pro.getByRole("link", { name: "Ouvrir dans Gmail" }),
-    ).toHaveAttribute(
+    await expect(pro.getByRole("link", { name: "Ouvrir dans Gmail" })).toHaveAttribute(
       "href",
       /^https:\/\/mail\.google\.com\/mail\/\?/,
     );
@@ -102,9 +96,7 @@ test.describe("manual license order", () => {
     const copyOrder = pro.getByRole("button", { name: "Copier la commande" });
     await expect(copyOrder).toBeVisible();
     await copyOrder.click();
-    await expect(
-      pro.getByRole("button", { name: "Commande copiée" }),
-    ).toBeVisible();
+    await expect(pro.getByRole("button", { name: "Commande copiée" })).toBeVisible();
     await expect
       .poll(() => events.find((event) => event.name === "order_intent"))
       .toEqual({
@@ -121,9 +113,7 @@ test.describe("manual license order", () => {
     const panel = page.locator("#license");
     await panel.getByLabel("Clé d'activation").fill("DAHKA2-e2e");
     await panel.getByRole("button", { name: "Activer" }).click();
-    await expect(
-      panel.getByText("Abonnement activé sur cet appareil."),
-    ).toBeVisible();
+    await expect(panel.getByText("Abonnement activé sur cet appareil.")).toBeVisible();
 
     await expect
       .poll(() => events.find((event) => event.name === "license_activated"))
@@ -167,9 +157,7 @@ test.describe("access recovery", () => {
     });
 
     await page.goto("/pricing");
-    await page
-      .getByRole("button", { name: "Recevoir un lien par e-mail" })
-      .click();
+    await page.getByRole("button", { name: "Recevoir un lien par e-mail" }).click();
     await page.getByLabel("Adresse e-mail de l'achat").fill("buyer@example.test");
     await page.getByRole("button", { name: "Envoyer le lien" }).click();
 
@@ -177,9 +165,7 @@ test.describe("access recovery", () => {
     expect(sent?.email).toBe("buyer@example.test");
   });
 
-  test(
-    "falls back to support when recovery is not configured",
-    async ({ page }) => {
+  test("falls back to support when recovery is not configured", async ({ page }) => {
     await page.route("**/api/billing/recover", (route) =>
       route.fulfill({
         status: 503,
@@ -219,9 +205,7 @@ test.describe("localized Commerce Guardian pricing pages", () => {
   ];
 
   for (const { path, lang, heading } of cases) {
-    test(
-      `${path} exposes exactly one h1 in its own language`,
-      async ({ page }) => {
+    test(`${path} exposes exactly one h1 in its own language`, async ({ page }) => {
       await page.goto(path);
 
       // A dedicated ES/PT route previously rendered no h1 at all and started
@@ -229,69 +213,59 @@ test.describe("localized Commerce Guardian pricing pages", () => {
       const h1s = page.locator("h1");
       await expect(h1s).toHaveCount(1);
       await expect(h1s.first()).toHaveText(heading);
-      await expect(page.locator("main.marketing")).toHaveAttribute(
-        "lang",
-        lang,
-      );
+      await expect(page.locator("main.marketing")).toHaveAttribute("lang", lang);
       await expect(page.locator(".eyebrow")).toContainText("euros (EUR)");
     });
   }
 });
 
 test.describe("localized money pages", () => {
-  test("the Arabic URL serves Arabic copy and outranks the French cookie", async ({
-    page,
-    context,
-  }) => {
+  test("the Arabic URL beats the French locale cookie", async ({ page, context }) => {
     await context.addCookies([
       { name: "dahka_locale", value: "fr", domain: "127.0.0.1", path: "/" },
     ]);
     await page.goto("/ar/tarifs?currency=aed");
 
-    await expect(
-      page.getByRole("heading", { name: "اختر خطتك" }),
-    ).toBeVisible();
+    const heading = page.getByRole("heading", { name: "اختر خطتك" });
+    await expect(heading).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", "ar");
     await expect(page.locator("main.pricing")).toHaveAttribute("dir", "rtl");
-    // The Arabic copy renders the localized currency symbol, so assert the
-    // requested code on the selector and the AED annual amount, not "AED".
+    // The Arabic copy prints the localized currency symbol, so the requested
+    // code is asserted on the selector and the amount on the Pro card.
     await expect(page.locator("select").first()).toHaveValue("aed");
     await expect(page.locator("#pro")).toContainText("399");
   });
 
-  test("the English URL serves English copy and outranks the French cookie", async ({
-    page,
-    context,
-  }) => {
+  test("the English URL beats the French locale cookie", async ({ page, context }) => {
     await context.addCookies([
       { name: "dahka_locale", value: "fr", domain: "127.0.0.1", path: "/" },
     ]);
     await page.goto("/en/pricing?currency=usd");
 
-    await expect(page.getByRole("heading", { name: "Choose your plan" })).toBeVisible();
+    const heading = page.getByRole("heading", { name: "Choose your plan" });
+    await expect(heading).toBeVisible();
     await expect(page.locator("main.pricing")).toHaveAttribute("lang", "en");
     await expect(page.locator("select").first()).toHaveValue("usd");
     await expect(page.locator("#pro")).toContainText("109");
   });
 
-  test(
-    "a market visitor gets an actionable order channel",
-    async ({ page }) => {
+  test("a market visitor gets an order channel", async ({ page }) => {
     await page.goto("/ar/tarifs?currency=aed");
 
-    // A price without a way to pay is not a funnel: the Pro card must offer a
-    // contact channel in the visitor's language.
-    await expect(page.locator('#pro a[href^="mailto:sales@dahka.test"]')).toBeVisible();
+    // A price with no way to pay is not a funnel.
+    const order = page.locator('#pro a[href^="mailto:sales@dahka.test"]');
+    await expect(order).toBeVisible();
   });
 
-  test("the switcher leads to the sibling URL, not a dead label", async ({ page }) => {
+  test("the switcher leads to the sibling URL", async ({ page }) => {
     await page.goto("/ar/tarifs");
     await page.getByRole("button", { name: /FR/ }).click();
 
     await expect(page).toHaveURL(/\/pricing$/);
-    await expect(
-      page.getByRole("heading", { name: "Choisissez votre formule" }),
-    ).toBeVisible();
+    const heading = page.getByRole("heading", {
+      name: "Choisissez votre formule",
+    });
+    await expect(heading).toBeVisible();
   });
 });

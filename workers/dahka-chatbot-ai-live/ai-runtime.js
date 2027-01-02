@@ -10,13 +10,13 @@ function readError(error) {
     error?.code,
     error?.cause?.code,
     parsedCode?.[1],
-  ].map(Number).find(Number.isFinite);
+  ].filter((value) => value !== null && value !== undefined && value !== "").map(Number).find(Number.isFinite);
   const httpCode = [
     error?.httpCode,
     error?.status,
     error?.cause?.httpCode,
     error?.cause?.status,
-  ].map(Number).find(Number.isFinite);
+  ].filter((value) => value !== null && value !== undefined && value !== "").map(Number).find(Number.isFinite);
   const message = String(error?.message || "Workers AI request failed")
     .replace(/[\r\n\t]+/g, " ")
     .slice(0, 180);

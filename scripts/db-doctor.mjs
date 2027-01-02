@@ -193,9 +193,7 @@ try {
 } catch (error) {
   console.error(`db:doctor a échoué: ${error.code || error.message}`);
   if (/does not support SSL/i.test(String(error.message))) {
-    console.error(
-      "Ce serveur n'accepte pas TLS : relancer avec DATABASE_SSL=disable.",
-    );
+    console.error("Ce serveur n'accepte pas TLS : relancer avec DATABASE_SSL=disable.");
   }
   process.exitCode = 1;
 } finally {

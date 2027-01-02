@@ -27,7 +27,15 @@ jobs:
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
             echo "configured=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::DATABASE_URL is not set; backup skipped."
+            # A green run with no dump is the same blindness as a green health
+            # check on a dead model: say it loud, in the summary too.
+            echo "::warning::DATABASE_URL is not set; no backup was taken. Set the secret to start backing up."
+            {
+              echo "## Aucune sauvegarde"
+              echo ""
+              echo "\`DATABASE_URL\` n'est pas configuré : ce run est vert mais **aucun dump n'existe**."
+              echo "Ajouter le secret dans Settings > Secrets pour activer la sauvegarde quotidienne."
+            } >> "$GITHUB_STEP_SUMMARY"
           fi
 
       - name: Install PostgreSQL client

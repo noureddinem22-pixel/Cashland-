@@ -253,3 +253,95 @@ test("gateway errors never expose provider secrets", async () => {
   assert.equal(JSON.stringify(error).includes("test-key"), false);
   assert.equal(JSON.stringify(error.details).includes("test-key"), false);
 });
+
+test("Gemini gets room to think and a low reasoning effort", async () => {
+  const calls = [];
+  await completeChat({
+    messages: [{ role: "user", content: "Bonjour" }],
+    env: GOOGLE_ENV,
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), init });
+      return jsonResponse({ choices: [{ message: { content: "ok" } }] });
+    },
+  });
+
+  const body = JSON.parse(calls[0].init.body);
+  // 512 tokens are eaten by hidden thinking: no visible answer would come back.
+  assert.ok(body.max_tokens >= 2048, `max_tokens=${body.max_tokens}`);
+  assert.equal(body.reasoning_effort, "low");
+});
+
+test("a thinking model that runs out of budget is retried once, then answered", async () => {
+  const bodies = [];
+  const result = await completeChat({
+    messages: [{ role: "user", content: "Explique le plan Pro" }],
+    env: GOOGLE_ENV,
+    fetchImpl: async (url, init) => {
+      bodies.push(JSON.parse(init.body));
+      if (bodies.length === 1) {
+        // What Gemini returns when the budget dies during reasoning.
+        return jsonResponse({
+          choices: [{ message: { content: "" }, finish_reason: "length" }],
+        });
+      }
+      return jsonResponse({ choices: [{ message: { content: "Réponse" } }] });
+    },
+  });
+
+  assert.equal(result.reply, "Réponse");
+  assert.equal(bodies.length, 2);
+  assert.ok(bodies[1].max_tokens > bodies[0].max_tokens);
+});
+
+test("a truncated reply keeps its own code instead of looking invalid", async () => {
+  const error = await completeChat({
+    messages: [{ role: "user", content: "Bonjour" }],
+    env: GOOGLE_ENV,
+    providers: resolveGatewayProviders(GOOGLE_ENV).filter(
+      (provider) => provider.name === "google",
+    ),
+    fetchImpl: async () =>
+      jsonResponse({
+        choices: [{ message: { content: null }, finish_reason: "length" }],
+      }),
+  }).then(
+    () => null,
+    (failure) => failure,
+  );
+
+  assert.equal(error.code, "ALL_PROVIDERS_FAILED");
+  assert.deepEqual(
+    error.details.attempts.map((attempt) => attempt.code),
+    ["TRUNCATED_REPLY"],
+  );
+  assert.equal(error.details.attempts[0].provider, "google");
+});
+
+test("no provider ever borrows another provider's key", async () => {
+  const calls = [];
+  // A Google provider forced in without its own key must not carry the OpenAI
+  // key to Google's host: that would leak one provider's secret to another.
+  const providers = [
+    {
+      name: "google",
+      kind: "openai-compatible",
+      configured: true,
+      baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
+      model: "gemini-test",
+      apiKey: "",
+    },
+  ];
+  await completeChat({
+    messages: [{ role: "user", content: "Bonjour" }],
+    env: OPENAI_ENV,
+    providers,
+    fetchImpl: async (url, init) => {
+      calls.push({ url: String(url), headers: init.headers });
+      return jsonResponse({ choices: [{ message: { content: "ok" } }] });
+    },
+  });
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].headers.authorization, undefined);
+  assert.equal(JSON.stringify(calls[0].headers).includes("test-key"), false);
+});

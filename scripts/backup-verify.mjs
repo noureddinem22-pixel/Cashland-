@@ -10,8 +10,10 @@ import { parseArgs } from "node:util";
 import pg from "pg";
 import {
   adminConfig,
+  clientConfig,
   compareTableCounts,
   discreteConfig,
+  pgSslMode,
   quoteIdent,
   resolveDbConfig,
   targetDatabase,
@@ -93,7 +95,13 @@ async function main() {
   const workDir = mkdtempSync(join(tmpdir(), "dahka-restore-"));
   const dumpFile = join(workDir, `${sourceDb}.dump`);
   const discrete = discreteConfig(config);
-  const pgEnv = { ...process.env, PGPASSWORD: discrete.password };
+  const sourceClient = clientConfig(config);
+  const adminClient = clientConfig(adminConfig(config));
+  const pgEnv = {
+    ...process.env,
+    PGPASSWORD: discrete.password,
+    PGSSLMODE: pgSslMode(sourceClient?.ssl),
+  };
   const pgDump = resolvePgBinary("pg_dump");
   const pgRestore = resolvePgBinary("pg_restore");
 
@@ -101,7 +109,7 @@ async function main() {
   let source;
   let restored;
   try {
-    source = await connect(config);
+    source = await connect(sourceClient);
     const sourceCounts = await listTableCounts(source, schemas);
 
     execFileSync(
@@ -124,7 +132,7 @@ async function main() {
       { env: pgEnv, stdio: ["ignore", "pipe", "pipe"] },
     );
 
-    admin = await connect(adminConfig(config));
+    admin = await connect(adminClient);
     await admin.query(`create database ${quoteIdent(restoreDb)}`);
 
     execFileSync(
@@ -145,13 +153,15 @@ async function main() {
       { env: pgEnv, stdio: ["ignore", "pipe", "pipe"] },
     );
 
-    restored = await connect({
-      host: discrete.host,
-      port: Number(discrete.port),
-      user: discrete.user,
-      password: discrete.password,
-      database: restoreDb,
-    });
+    restored = await connect(
+      clientConfig({
+        host: discrete.host,
+        port: Number(discrete.port),
+        user: discrete.user,
+        password: discrete.password,
+        database: restoreDb,
+      }),
+    );
     const restoredCounts = await listTableCounts(restored, schemas);
     const comparison = compareTableCounts(sourceCounts, restoredCounts);
 

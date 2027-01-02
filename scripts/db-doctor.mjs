@@ -13,6 +13,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 import pg from "pg";
 import { resolveDatabaseUrl } from "../lib/db/connection.js";
+import { resolvePostgresSsl } from "../lib/leads-store.js";
 import {
   missingMigrations,
   parseMigrations,
@@ -131,10 +132,12 @@ const files = loaded.files.filter((file) =>
   migrations.some((migration) => migration.name === file.name),
 );
 const byName = new Map(files.map((file) => [file.name, file]));
-const client = new Client({
-  connectionString,
-  ssl: process.env.DATABASE_SSL === "disable" ? false : { rejectUnauthorized: true },
-});
+// One TLS policy for every PostgreSQL layer: the same decision the leads store
+// and the accounts layer use. A second policy here made `db:doctor` unable to
+// reach a database the application reaches fine (CA file, Supabase pooler
+// compatibility, DATABASE_SSL=no-verify).
+const tls = resolvePostgresSsl(process.env, connectionString);
+const client = new Client({ connectionString: tls.connectionString, ssl: tls.ssl });
 
 try {
   await client.connect();
@@ -189,6 +192,9 @@ try {
   }
 } catch (error) {
   console.error(`db:doctor a échoué: ${error.code || error.message}`);
+  if (/does not support SSL/i.test(String(error.message))) {
+    console.error("Ce serveur n'accepte pas TLS : relancer avec DATABASE_SSL=disable.");
+  }
   process.exitCode = 1;
 } finally {
   await client.end().catch(() => {});

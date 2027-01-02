@@ -6,8 +6,9 @@ separate reviewed deployment.
 
 ## Changes in this candidate
 
-- Uses the documented common Workers AI `max_tokens` parameter.
-- Removes unverified provider-specific generation options from the request.
+- Uses Qwen's documented `max_completion_tokens`, `reasoning_effort`, and
+  `chat_template_kwargs` options for the primary model.
+- Uses the documented completion limit and temperature for the Gemma fallback.
 - Tries `@cf/google/gemma-4-26b-a4b-it` only after a retryable primary-model
   failure (capacity, timeout, missing/deprecated model, or upstream 5xx).
 - Does not retry account-wide quota exhaustion or account access failures.

@@ -21,8 +21,13 @@ function readError(error) {
 
 function canUseFallback(error) {
   const info = readError(error);
+  // These codes describe account-wide or permission failures. Trying another
+  // model in the same account cannot repair them and would waste inference.
+  if ([3023, 3036, 3041, 5016, 5018, 5035].includes(info.internalCode)) {
+    return false;
+  }
   // Capacity, timeout, retired/missing primary model and upstream 5xx are
-  // model-route failures. Account-wide quota/auth failures are not retryable.
+  // model-route failures for which a second model may recover the request.
   return (
     [3007, 3008, 3040, 5007, 5028].includes(info.internalCode) ||
     info.httpCode === 408 ||

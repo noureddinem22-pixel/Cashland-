@@ -9,7 +9,10 @@ const securityHeaders = [
   { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), payment=()",
+    // Le micro reste fermé partout (valeur par défaut) et n'est ouvert qu'à
+    // l'origine elle-même pour la dictée de /boalem ; l'utilisateur doit
+    // toujours autoriser son navigateur.
+    value: "camera=(), microphone=(self), geolocation=(), payment=()",
   },
 ];
 

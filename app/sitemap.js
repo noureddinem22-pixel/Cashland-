@@ -75,6 +75,7 @@ const PUBLIC_ROUTES = Object.freeze([
   { path: "/tva", priority: 0.8, changeFrequency: "monthly" },
   { path: "/roas", priority: 0.8, changeFrequency: "monthly" },
   { path: "/nexus-business-ai", priority: 0.8, changeFrequency: "monthly" },
+  { path: "/boalem", priority: 0.8, changeFrequency: "monthly" },
   { path: "/nexus-repair-ai", priority: 0.8, changeFrequency: "monthly" },
   { path: "/prix-de-vente", priority: 0.8, changeFrequency: "monthly" },
   { path: "/cod", priority: 0.8, changeFrequency: "monthly" },

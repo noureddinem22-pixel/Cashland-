@@ -321,7 +321,10 @@ test("next.config.mjs defines core HTTP security headers", async () => {
   assert.equal(byKey["referrer-policy"], "strict-origin-when-cross-origin");
   assert.equal(byKey["x-dns-prefetch-control"], "off");
   assert.ok(byKey["permissions-policy"].includes("camera=()"));
-  assert.ok(byKey["permissions-policy"].includes("microphone=()"));
+  // BOALEM dicte ses messages : le micro est ouvert à notre seule origine,
+  // jamais à tout le monde.
+  assert.match(byKey["permissions-policy"], /microphone=\(self\)/);
+  assert.doesNotMatch(byKey["permissions-policy"], /microphone=\*/);
   assert.ok(byKey["permissions-policy"].includes("geolocation=()"));
   assert.equal(nextConfig.poweredByHeader, false);
 });

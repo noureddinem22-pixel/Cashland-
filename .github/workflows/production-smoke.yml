@@ -30,12 +30,15 @@ jobs:
             "$BASE_URL/api/health" -o health.json
           node -e 'const h=require("./health.json"); if(h.status!=="ok" || h.ready!==true) { console.error(h); process.exit(1); } console.log("Production health OK; commit:", h.commit);'
       - name: Chat round-trip
+        # `degraded: true` is a 200 with text: the reduced-mode engine answers
+        # when no model can. Accepting it would declare a working model that
+        # answers nothing, which is exactly the 31/12/2026 failure.
         run: |
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors --max-time 60 \
             -H "Content-Type: application/json" \
             --data '{"messages":[{"role":"user","content":"Réponds uniquement par DAHKA_PROD_OK"}]}' \
             "$BASE_URL/api/chat" -o chat.json
-          node -e 'const r=require("./chat.json"); if(typeof r.reply!=="string" || !r.reply.trim()) { console.error(r); process.exit(1); } console.log("Production chat OK; reply chars:", r.reply.length);'
+          node -e 'const r=require("./chat.json"); if(typeof r.reply!=="string" || !r.reply.trim()) { console.error(r); process.exit(1); } if(r.degraded===true) { console.error("Reduced mode: no model answered", r); process.exit(1); } console.log("Production chat OK; reply chars:", r.reply.length);'
       - name: Billing status responds
         run: |
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --max-time 30 \

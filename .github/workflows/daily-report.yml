@@ -23,17 +23,25 @@ jobs:
         run: |
           set -euo pipefail
           HEALTH=$(curl -fsS -m 20 "$BASE_URL/api/health")
+          # The default health block is a declaration: a deployment can answer
+          # "ok" while every chat reply is reduced mode. `?engine=1` performs a
+          # real round-trip (cached 5 minutes), so the daily report measures the
+          # engine instead of trusting it — same rule as verify:prod.
+          ENGINE=$(curl -sS -m 45 "$BASE_URL/api/health?engine=1")
+          INFERENCE=$(echo "$ENGINE" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log(JSON.parse(d).inference||"unknown")}catch{console.log("unknown")}})')
           BILLING=$(curl -fsS -m 20 "$BASE_URL/api/billing/status")
           PRICING=$(curl -s -o /dev/null -w "%{http_code}" -m 20 "$BASE_URL/pricing")
           {
             echo "## DAHKA daily report — $(date -u +%Y-%m-%dT%H:%MZ)"
             echo
             echo "- health: \`$HEALTH\`"
+            echo "- inference (measured): **$INFERENCE**"
             echo "- billing: \`$BILLING\`"
             echo "- pricing HTTP: **$PRICING**"
           } | tee report.md
           cat report.md >> "$GITHUB_STEP_SUMMARY"
           echo "$HEALTH" | grep -q '"status":"ok"' || { echo "::error::health not ok"; exit 1; }
+          [ "$INFERENCE" = "verified" ] || { echo "::error::the model did not answer (inference=$INFERENCE)"; exit 1; }
           [ "$PRICING" = "200" ] || { echo "::error::pricing not 200"; exit 1; }
 
       - name: Upload report

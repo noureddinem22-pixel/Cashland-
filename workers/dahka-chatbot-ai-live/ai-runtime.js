@@ -4,12 +4,19 @@ const FALLBACK_MODELS = ["@cf/google/gemma-4-26b-a4b-it"];
 function readError(error) {
   const messageText = String(error?.message || "");
   const parsedCode = messageText.match(/\b(3003|3006|3007|3008|3023|3036|3040|3042|4002|5016|5018|5028|5035)\b/);
-  const internalCode = Number(
-    error?.internalCode ?? error?.cause?.internalCode ?? error?.code ?? error?.cause?.code ?? parsedCode?.[1],
-  );
-  const httpCode = Number(
-    error?.httpCode ?? error?.status ?? error?.cause?.httpCode ?? error?.cause?.status,
-  );
+  const internalCode = [
+    error?.internalCode,
+    error?.cause?.internalCode,
+    error?.code,
+    error?.cause?.code,
+    parsedCode?.[1],
+  ].map(Number).find(Number.isFinite);
+  const httpCode = [
+    error?.httpCode,
+    error?.status,
+    error?.cause?.httpCode,
+    error?.cause?.status,
+  ].map(Number).find(Number.isFinite);
   const message = String(error?.message || "Workers AI request failed")
     .replace(/[\r\n\t]+/g, " ")
     .slice(0, 180);

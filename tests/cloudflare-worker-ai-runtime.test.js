@@ -47,7 +47,13 @@ test("classifies capacity codes embedded in SDK error messages", async () => {
   const result = await runAiInference({
     async run(model) {
       calls.push(model);
-      if (model === AI_MODEL) throw new Error("AiError: 3040: Capacity temporarily exceeded");
+      if (model === AI_MODEL) {
+        throw Object.assign(new Error("AiError: 3040: Capacity temporarily exceeded"), {
+          internalCode: null,
+          httpCode: null,
+          code: null,
+        });
+      }
       return { response: "Recovered" };
     },
   }, [{ role: "user", content: "Salut" }], { error() {} });

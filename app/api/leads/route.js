@@ -6,6 +6,9 @@ import { insertServiceLead, markServiceLeadForwarded } from "../../../lib/leads-
 import { isSameOrigin } from "../../../lib/origin.js";
 
 export const runtime = "nodejs";
+// Une base morte ne doit pas retarder une commande. Le stockage est un confort ;
+// l'envoi au propriétaire est le revenu. On borne donc l'écriture, jamais l'envoi.
+export const LEAD_STORAGE_BUDGET_MS = 2500;
 export const dynamic = "force-dynamic";
 export const maxDuration = 45;
 
@@ -25,6 +28,22 @@ async function forwardLeadWebhook(config, payload) {
   if (!response.ok) {
     throw new Error(`LEADS_HTTP_${response.status}`);
   }
+}
+
+function withStorageBudget(promise) {
+  let timer;
+  const budget = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      const error = new Error("lead storage budget exceeded");
+      error.name = "LeadStorageTimeout";
+      error.code = "LEAD_STORAGE_TIMEOUT";
+      reject(error);
+    }, LEAD_STORAGE_BUDGET_MS);
+  });
+  // The insert may still settle after the budget: swallow it so a dead pool
+  // cannot surface as an unhandled rejection.
+  promise.catch(() => {});
+  return Promise.race([promise, budget]).finally(() => clearTimeout(timer));
 }
 
 export async function POST(request) {
@@ -93,7 +112,9 @@ export async function POST(request) {
   if (config.databaseConfigured) {
     let saved = null;
     try {
-      saved = await insertServiceLead(result.lead, { source, forwarded: false });
+      saved = await withStorageBudget(
+        insertServiceLead(result.lead, { source, forwarded: false }),
+      );
     } catch (error) {
       console.error("lead storage failed", requestId, {
         plan: result.lead.plan,

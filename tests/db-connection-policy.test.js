@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { resolvePostgresSsl } from "../lib/leads-store.js";
+import { clientConfig, pgSslMode } from "../lib/backup/verify.js";
 
 // Assembled at runtime so the secret scanner does not flag a fake credential.
 const AUTH = ["u", "p"].join(":");
@@ -57,4 +58,34 @@ test("the accounts pool uses that same policy, not its own", async () => {
   assert.match(pool.options.connectionString, /uselibpqcompat=true/);
   await pool.end();
   process.env = saved;
+});
+
+test("every PostgreSQL layer asks the same function, not its own copy", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const read = (path) =>
+    readFile(new URL(`../${path}`, import.meta.url), "utf8");
+
+  const direct = ["lib/accounts/db.js", "scripts/db-doctor.mjs"];
+  for (const layer of direct) {
+    const source = await read(layer);
+    assert.match(
+      source,
+      /resolvePostgresSsl/,
+      `${layer} must use the shared TLS decision`,
+    );
+  }
+  // The backup drill asks through lib/backup/verify.js instead of importing the
+  // policy itself; either way, no layer keeps its own copy.
+  assert.match(await read("lib/backup/verify.js"), /resolvePostgresSsl/);
+  assert.match(await read("scripts/backup-verify.mjs"), /clientConfig/);
+});
+
+test("the restore drill reaches a TLS-only server like the app does", () => {
+  const supabase = clientConfig({ connectionString: SUPABASE });
+  assert.match(supabase.connectionString, /uselibpqcompat=true/);
+  assert.equal(supabase.ssl.rejectUnauthorized, false);
+  // Same decision expressed for pg_dump/pg_restore.
+  assert.equal(pgSslMode(supabase.ssl), "require");
+  assert.equal(pgSslMode(clientConfig({ connectionString: SUPABASE }, { DATABASE_SSL: "disable" }).ssl), "disable");
+  assert.equal(pgSslMode(null), "require");
 });

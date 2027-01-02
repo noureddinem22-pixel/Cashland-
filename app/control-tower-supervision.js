@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 const STATUS_PILL = {
   ok: "pill ready",
@@ -21,36 +21,49 @@ function formatMeasuredAt(value) {
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+// Returns the next state instead of writing it, so the effect applies it from a
+// promise callback: state written synchronously from an effect body renders
+// twice and logs a react-hooks warning.
+async function measureSupervision(signal) {
+  try {
+    const response = await fetch("/api/control-tower/supervision", {
+      cache: "no-store",
+      signal,
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return {
+        status: "error",
+        supervision: null,
+        error: payload?.code || "SUPERVISION_UNAVAILABLE",
+      };
+    }
+    return { status: "ready", supervision: payload.supervision, error: null };
+  } catch (cause) {
+    if (cause?.name === "AbortError") return null;
+    return { status: "error", supervision: null, error: "NETWORK_ERROR" };
+  }
+}
+
 export default function ControlTowerSupervision({ copy }) {
   const [state, setState] = useState({ status: "loading", supervision: null, error: null });
 
-  const measure = useCallback(async (signal) => {
-    try {
-      const response = await fetch("/api/control-tower/supervision", {
-        cache: "no-store",
-        signal,
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        setState({ status: "error", supervision: null, error: payload?.code || "SUPERVISION_UNAVAILABLE" });
-        return;
-      }
-      setState({ status: "ready", supervision: payload.supervision, error: null });
-    } catch (cause) {
-      if (cause?.name === "AbortError") return;
-      setState({ status: "error", supervision: null, error: "NETWORK_ERROR" });
-    }
-  }, []);
-
   useEffect(() => {
     const controller = new AbortController();
-    measure(controller.signal);
-    return () => controller.abort();
-  }, [measure]);
+    let closed = false;
+    measureSupervision(controller.signal).then((next) => {
+      if (!closed && next) setState(next);
+    });
+    return () => {
+      closed = true;
+      controller.abort();
+    };
+  }, []);
 
-  function refresh() {
+  async function refresh() {
     setState((current) => ({ ...current, status: "loading", error: null }));
-    measure();
+    const next = await measureSupervision();
+    if (next) setState(next);
   }
 
   const { status, supervision, error } = state;

@@ -42,6 +42,20 @@ test("falls back on model capacity failures and records the selected model", asy
   assert.equal(logs[0].internalCode, 3040);
 });
 
+test("classifies capacity codes embedded in SDK error messages", async () => {
+  const calls = [];
+  const result = await runAiInference({
+    async run(model) {
+      calls.push(model);
+      if (model === AI_MODEL) throw new Error("AiError: 3040: Capacity temporarily exceeded");
+      return { response: "Recovered" };
+    },
+  }, [{ role: "user", content: "Salut" }], { error() {} });
+  assert.equal(result.reply, "Recovered");
+  assert.equal(result.fallback, true);
+  assert.equal(calls.length, 2);
+});
+
 test("does not retry account-wide quota exhaustion", async () => {
   const calls = [];
   await assert.rejects(() => runAiInference({

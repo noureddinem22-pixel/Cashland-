@@ -35,17 +35,13 @@ export default function AccountConsole() {
   const [inviteEmail, setInviteEmail] = useState("");
   const [usage, setUsage] = useState(null);
 
+  // The loaders return data instead of writing state, so an effect can apply it
+  // in a promise callback: a setState reachable synchronously from an effect
+  // body renders twice and logs a react-hooks warning.
   const loadSession = useCallback(async () => {
     const response = await fetch("/api/account/session", { cache: "no-store" });
     const payload = await response.json().catch(() => ({}));
-    if (response.ok && payload.user) {
-      setUser(payload.user);
-      setStatus("authenticated");
-      return payload.user;
-    }
-    setUser(null);
-    setStatus("anonymous");
-    return null;
+    return response.ok && payload.user ? payload.user : null;
   }, []);
 
   const loadAccountData = useCallback(async () => {
@@ -57,20 +53,43 @@ export default function AccountConsole() {
     const keysPayload = await keysResponse.json().catch(() => ({}));
     const membersPayload = await membersResponse.json().catch(() => ({}));
     const usagePayload = await usageResponse.json().catch(() => ({}));
-    if (keysResponse.ok) setKeys(keysPayload.keys ?? []);
-    if (membersResponse.ok) {
-      setMembers({ list: membersPayload.members ?? [], seats: membersPayload.seats ?? null });
-    }
-    if (usageResponse.ok) setUsage(usagePayload);
+    return {
+      keys: keysResponse.ok ? (keysPayload.keys ?? []) : null,
+      members: membersResponse.ok
+        ? { list: membersPayload.members ?? [], seats: membersPayload.seats ?? null }
+        : null,
+      usage: usageResponse.ok ? usagePayload : null,
+    };
+  }, []);
+
+  const applyAccountData = useCallback((data) => {
+    if (data.keys) setKeys(data.keys);
+    if (data.members) setMembers(data.members);
+    if (data.usage) setUsage(data.usage);
   }, []);
 
   useEffect(() => {
-    loadSession();
+    let closed = false;
+    loadSession().then((session) => {
+      if (closed) return;
+      setUser(session);
+      setStatus(session ? "authenticated" : "anonymous");
+    });
+    return () => {
+      closed = true;
+    };
   }, [loadSession]);
 
   useEffect(() => {
-    if (status === "authenticated") loadAccountData();
-  }, [status, loadAccountData]);
+    if (status !== "authenticated") return undefined;
+    let closed = false;
+    loadAccountData().then((data) => {
+      if (!closed) applyAccountData(data);
+    });
+    return () => {
+      closed = true;
+    };
+  }, [status, loadAccountData, applyAccountData]);
 
   async function submit(event) {
     event.preventDefault();
@@ -110,12 +129,12 @@ export default function AccountConsole() {
       return;
     }
     setFreshKey(result.payload.key || "");
-    loadAccountData();
+    applyAccountData(await loadAccountData());
   }
 
   async function revokeKey(id) {
     const response = await fetch(`/api/account/api-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (response.ok) loadAccountData();
+    if (response.ok) applyAccountData(await loadAccountData());
   }
 
   async function invite(event) {
@@ -129,7 +148,7 @@ export default function AccountConsole() {
     }
     setInviteUrl(result.payload.inviteUrl || "");
     setInviteEmail("");
-    loadAccountData();
+    applyAccountData(await loadAccountData());
   }
 
   if (status === "loading") {

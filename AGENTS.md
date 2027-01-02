@@ -106,7 +106,13 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `db/migrations/0011_funnel_daily_counters.sql`. `GET /api/health?db=1` runs a
   real `select 1` and publishes `subsystems.database`
   (`configured`/`reachable`/`sqlState`): a configured database that answers
-  `XX000` is not a working database. The API-product gate and the usage view use
+  `XX000` is not a working database. `GET /api/health?engine=1` measures the
+  model the same way: `lib/health/inference.js` performs a real `POST /api/chat`
+  round-trip (5-minute cache) and a reduced-mode answer is measured as
+  `degraded`, never `verified`. The default response stays a declaration
+  (`aiBinding: configured`) and costs no inference — which is why health could
+  answer `ok` while every chat reply was reduced.
+  The API-product gate and the usage view use
   `isDatabaseConfigured`, never `env.DATABASE_URL`, or a `POSTGRES_URL`
   deployment declares the paid API closed. See `docs/ACQUISITION-MESUREE.md`.
 - `npm run revenue:path -- --target 1000000` turns an annual target into units

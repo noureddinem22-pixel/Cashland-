@@ -73,3 +73,22 @@ npm run revenue:readiness
 npm run pricing:coverage -- --currencies eur,usd
 npm run verify:prod -- --expect-commit <sha> --chat
 ```
+
+## Mesurer le moteur, pas sa déclaration
+
+`GET /api/health` publie ce que le Worker **déclare** (`aiBinding: configured`).
+Le 2027-01-02, la production répondait `status: ok, ready: true` pendant que
+chaque réponse de `/api/chat` arrivait en mode réduit : la route croyait le
+Worker sur parole.
+
+`GET /api/health?engine=1` exécute un vrai `POST /api/chat`
+(`lib/health/inference.js`, cache 5 minutes, un seul appel par origine et par
+instance) :
+
+- réponse de modèle → `inference: "verified"`, `status: "ok"`, HTTP 200 ;
+- réponse `degraded: true` → `inference: "degraded"`, `status: "degraded"`,
+  `ready: false`, HTTP 503, `subsystems.inference.code = INFERENCE_DEGRADED` ;
+- route injoignable → `UPSTREAM_UNREACHABLE` ou `UPSTREAM_TIMEOUT`.
+
+Le défaut reste bon marché (aucune inférence) : c'est le prix à payer pour ne pas
+transformer une sonde de disponibilité en générateur de charge.

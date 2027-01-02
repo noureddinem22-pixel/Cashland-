@@ -5,6 +5,7 @@ import { getLegalConfig } from "../../../lib/legal/config.js";
 import { getCounterBackends } from "../../../lib/kv/counters.js";
 import { isDatabaseConfigured, resolveDatabaseUrl } from "../../../lib/db/connection.js";
 import { probeDatabase } from "../../../lib/health/database.js";
+import { getAppInferenceProbe } from "../../../lib/health/inference.js";
 import { getLeadsPool } from "../../../lib/leads-store.js";
 
 export const runtime = "nodejs";
@@ -49,9 +50,9 @@ export async function GET(request) {
   };
   // Opt-in only: `?db=1` proves the database answers a real query. The default
   // stays cheap so a health probe never becomes a database load generator.
-  const wantsDatabaseProbe =
-    new URL(request?.url ?? "https://localhost/api/health").searchParams.get("db") ===
-    "1";
+  const requestUrl = new URL(request?.url ?? "https://localhost/api/health");
+  const wantsDatabaseProbe = requestUrl.searchParams.get("db") === "1";
+  const wantsInferenceProbe = requestUrl.searchParams.get("engine") === "1";
   if (wantsDatabaseProbe) {
     subsystems.database = await probeDatabase({ getPool: getLeadsPool });
     // Combined answer: a configured backend that does not answer enforces
@@ -100,16 +101,40 @@ export async function GET(request) {
     const ready = reachable && engineConfigured;
     const healthy = ready && rateLimiterConfigured;
 
+    // Opt-in only, like `?db=1`: a real `/api/chat` round-trip proves a model
+    // answers, which the Worker's own `aiBinding` declaration cannot.
+    let inferenceProbe = null;
+    if (wantsInferenceProbe) {
+      inferenceProbe = await getAppInferenceProbe(requestUrl.origin)();
+      subsystems.inference = inferenceProbe;
+    }
+    const inferenceMeasured = inferenceProbe ? inferenceProbe.ok : null;
+    const measuredReady = ready && inferenceMeasured !== false;
+    const measuredHealthy = healthy && inferenceMeasured !== false;
+
     return Response.json(
       {
-        status: healthy ? "ok" : ready ? "degraded" : "unavailable",
-        ready,
+        // A measured failure is `degraded`, never `unavailable`: the service
+        // still answers in reduced mode, only the model is missing.
+        status:
+          inferenceMeasured === false
+            ? "degraded"
+            : measuredHealthy
+              ? "ok"
+              : measuredReady
+                ? "degraded"
+                : "unavailable",
+        ready: measuredReady,
         service: "dahka-chatbot",
         environment: process.env.VERCEL_ENV || "preview",
         engine: engineConfigured ? "cloudflare-workers-ai" : "unavailable",
         engineConfigured,
         rateLimiterConfigured,
-        inference: data.inference || "unknown",
+        inference: inferenceMeasured === null
+          ? data.inference || "unknown"
+          : inferenceMeasured
+            ? "verified"
+            : "degraded",
         model: data.model || null,
         version: data.version || null,
         commit: process.env.VERCEL_GIT_COMMIT_SHA || null,
@@ -118,7 +143,7 @@ export async function GET(request) {
         subsystems,
       },
       {
-        status: ready ? 200 : 503,
+        status: measuredReady ? 200 : 503,
         headers: { "Cache-Control": "no-store" },
       },
     );

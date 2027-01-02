@@ -64,13 +64,19 @@ export async function runAiInference(ai, messages, logger = console) {
   for (let index = 0; index < models.length; index += 1) {
     const model = models[index];
     try {
-      // Use the documented common Workers AI parameter names. Avoid
-      // provider-specific options that are not part of this model contract.
-      const result = await ai.run(model, {
+      // Qwen documents max_completion_tokens, reasoning_effort and
+      // chat_template_kwargs. Keep the fallback on the shared documented
+      // completion limit and temperature contract.
+      const options = {
         messages,
-        max_tokens: 256,
+        max_completion_tokens: 256,
         temperature: 0.2,
-      });
+      };
+      if (model === PRIMARY_MODEL) {
+        options.reasoning_effort = "low";
+        options.chat_template_kwargs = { enable_thinking: false };
+      }
+      const result = await ai.run(model, options);
       const reply = extractReply(result);
       if (!reply) throw new Error("empty_model_response");
       return { reply, model, fallback: index > 0, attempts };

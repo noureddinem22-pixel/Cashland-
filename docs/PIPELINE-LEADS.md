@@ -45,3 +45,18 @@ reproposé dans la file.
 
 Sans base configurée, les deux commandes échouent avec un message explicite :
 aucun lead n'est inventé en mémoire.
+
+## Budget d'écriture (2027-01-02)
+
+`POST /api/leads` borne l'écriture en base à `LEAD_STORAGE_BUDGET_MS` (2,5 s,
+`app/api/leads/route.js`). Le pool PostgreSQL attend 12 s avant d'abandonner une
+connexion : sur une base suspendue, chaque commande aurait donc attendu 12 s
+avant d'être transmise. Le stockage est un confort (référence `DHK-…` pour
+`leads:queue`), la transmission au propriétaire est le revenu — l'ordre est
+inversé en cas d'incident.
+
+- écriture dans le budget : `201` avec `stored: true` et sa référence ;
+- écriture hors budget ou en erreur, webhook configuré : `200` avec
+  `stored: false, forwarded: true`, et `LEAD_STORAGE_TIMEOUT` dans les logs ;
+- écriture hors budget **et** pas de webhook : `502 LEAD_STORAGE_FAILED`
+  (aucune fausse confirmation).

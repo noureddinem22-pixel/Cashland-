@@ -228,6 +228,12 @@ revenue:model` prints unit economics from the real price book. Both are planning
   best effort: a failed attribution never hides a paid key. Only `won` counts as
   a sale; an unknown status (`paid`, `done`) is refused. See
   `docs/PIPELINE-LEADS.md`.
+- `/api/leads` bounds the database write to `LEAD_STORAGE_BUDGET_MS` (2.5 s) so a
+  suspended database delays an order by the budget instead of the 12 s pool
+  timeout: storage is a convenience, forwarding to the owner is the revenue. A
+  timed-out insert is logged (`LEAD_STORAGE_TIMEOUT`) and the webhook still
+  receives the lead; without a webhook the route still refuses with
+  `LEAD_STORAGE_FAILED` rather than pretending the lead was kept.
 - `/api/leads` is fail-closed: without `LEADS_WEBHOOK_URL` it returns
   `LEADS_NOT_CONFIGURED`. It validates plan/name/e-mail/consent and drops
   honeypot submissions without forwarding. No lead is stored in the repo.

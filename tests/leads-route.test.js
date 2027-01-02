@@ -1,14 +1,16 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { POST } from "../app/api/leads/route.js";
+import { POST, LEAD_STORAGE_BUDGET_MS } from "../app/api/leads/route.js";
+import { resetLeadsPoolForTesting, setLeadsPoolForTesting } from "../lib/leads-store.js";
 import { getLeadsConfig, normalizeLead } from "../lib/leads.js";
 
 const originalFetch = globalThis.fetch;
-const ENV_KEYS = ["LEADS_WEBHOOK_URL", "LEADS_WEBHOOK_TOKEN"];
+const ENV_KEYS = ["LEADS_WEBHOOK_URL", "LEADS_WEBHOOK_TOKEN", "DATABASE_URL"];
 
 function reset() {
   globalThis.fetch = originalFetch;
   for (const key of ENV_KEYS) delete process.env[key];
+  resetLeadsPoolForTesting();
 }
 
 afterEach(reset);
@@ -224,4 +226,48 @@ test("leads route maps webhook failures to a stable code", async () => {
   assert.equal(response.status, 502);
   assert.equal(data.code, "LEAD_DELIVERY_FAILED");
   assert.equal(JSON.stringify(data).includes("boom"), false);
+});
+
+test("a dead database delays the order by the budget, never loses it", async () => {
+  process.env.DATABASE_URL = "postgres://example.test/dahka";
+  process.env.LEADS_WEBHOOK_URL = "https://hooks.test/leads";
+  // The pool accepts the query and never answers: exactly what a suspended
+  // database looks like from the route.
+  setLeadsPoolForTesting({
+    query: () => new Promise(() => {}),
+    connect: () => new Promise(() => {}),
+  });
+  const delivered = [];
+  globalThis.fetch = async (url, init) => {
+    delivered.push(JSON.parse(init.body));
+    return Response.json({ ok: true });
+  };
+
+  const started = Date.now();
+  const response = await POST(leadRequest(validLead()));
+  const elapsed = Date.now() - started;
+  const data = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(data.forwarded, true);
+  assert.equal(data.stored, false);
+  assert.equal(delivered.length, 1, "the order must reach the owner webhook");
+  assert.equal(delivered[0].plan, "business");
+  assert.ok(
+    elapsed < LEAD_STORAGE_BUDGET_MS + 1500,
+    `the visitor waited ${elapsed} ms, the budget is ${LEAD_STORAGE_BUDGET_MS} ms`,
+  );
+});
+
+test("without a webhook, a dead database still refuses instead of pretending", async () => {
+  process.env.DATABASE_URL = "postgres://example.test/dahka";
+  setLeadsPoolForTesting({
+    query: () => new Promise(() => {}),
+    connect: () => new Promise(() => {}),
+  });
+
+  const response = await POST(leadRequest(validLead()));
+  const data = await response.json();
+  assert.equal(response.status, 502);
+  assert.equal(data.code, "LEAD_STORAGE_FAILED");
 });

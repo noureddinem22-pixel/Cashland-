@@ -15,9 +15,9 @@ test("uses the primary model and documented common parameters", async () => {
   assert.equal(result.model, AI_MODEL);
   assert.equal(result.fallback, false);
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].options.max_tokens, 256);
-  assert.equal("max_completion_tokens" in calls[0].options, false);
-  assert.equal("reasoning_effort" in calls[0].options, false);
+  assert.equal(calls[0].options.max_completion_tokens, 256);
+  assert.equal(calls[0].options.reasoning_effort, "low");
+  assert.deepEqual(calls[0].options.chat_template_kwargs, { enable_thinking: false });
 });
 
 test("falls back on model capacity failures and records the selected model", async () => {

@@ -514,6 +514,51 @@ revenue:model` prints unit economics from the real price book. Both are planning
   limits. `tests/nexus-engine.test.js`, `tests/nexus-route.test.js`,
   `tests/nexus-page.test.js` and `tests/e2e/tools.spec.js` guard them.
 
+## BOALEM (`/boalem`)
+
+- `boalem.dahka.shop` is rebuilt as a first-party product inside this repo:
+  Arabic-first UI (`lang="ar-DZ"`, `dir="rtl"`), the same page, style, engine and
+  API. `app/boalem-ai/page.js` links to it; the deterministic DAHKA ONE app stays
+  at `/apps/boalem-ai`.
+- Two engines, one contract: `POST /api/boalem` relays to the Cloudflare Worker
+  (`engine: boalem-live`, `X-Engine: boalem-live`); `lib/boalem/engine.js` answers
+  offline (`degraded: true`, `generatedByModel: false`, `X-Engine-Fallback:
+  boalem-rules`). Never let the local engine claim to be a model.
+- `lib/boalem/content.js` holds every mode, label, wilaya and proverb in `ar` and
+  `fr`; `tests/boalem-page.test.js` fails when a key misses one language. Modes
+  are `chat`, `proverb`, `message`, `job`, `plan`; scripts are `ar`, `latin`,
+  `fr`, `auto`. Add a mode by adding one entry, never by branching in the client.
+- The local engine stays honest: no recited hadith, no religious date, no invented
+  experience, salary or result, and `requiresHumanReview: true` on money, health,
+  justice and safety. `job` gives the STAR method and refuses to invent a CV;
+  `plan` asks for the missing numbers; `message` returns a draft with
+  placeholders.
+- `lib/boalem/quality.js` rejects a looping answer (unique-word ratio, repeated
+  n-grams and sentences): one retry with the model, then the local engine. A
+  small model that repeats a sentence has not answered.
+- `lib/boalem/limit.js` caps a visitor per UTC day (`BOALEM_DAILY_MESSAGES`, 40 by
+  default) through `lib/kv/counters.js`. Counting happens after validation, a
+  store outage degrades open with `X-RateLimit-Degraded: true`, and the Worker
+  limiter remains the hard limit. Over the cap: `BOALEM_DAILY_LIMIT` with
+  `resetAt`.
+- `/api/boalem` is same-origin, `application/json`, 64 KB, `Cache-Control:
+  no-store`, `BOALEM_INVALID_INPUT` with `fields`. It is not a billed API product:
+  do not add it to `lib/api-products/registry.js` before a price exists.
+- The page is indexable, canonical and in the sitemap; `app/robots.js` derives its
+  allow list from it. JSON-LD (`WebApplication` + `BreadcrumbList`, no rating) is
+  built by `lib/boalem/page-meta.js`. Do not add `/boalem` to
+  `TRANSLATED_ROUTES` without a complete cluster, or `hreflang` publishes an empty
+  `x-default`.
+- The stylesheet owns RTL, dark/light, focus-visible, `prefers-reduced-motion` and
+  print. The `microphone=(self)` policy in `next.config.mjs` exists for dictation;
+  do not widen it to `*`.
+- Sources are cited, never invented: Journal officiel n° 47 of 2021-07-18 (69
+  wilayas) and the Ministry of Culture intangible-heritage portal. A proverb's
+  origin is "التراث الشفهي الجزائري", never a region or a person.
+- `docs/BOALEM.md` records the contract; `tests/boalem-engine.test.js`,
+  `tests/boalem-route.test.js`, `tests/boalem-limit.test.js` and
+  `tests/boalem-page.test.js` guard it.
+
 ## Building applications
 
 - `docs/APP-FACTORY.md` is the contract for a complete DAHKA application: registry,

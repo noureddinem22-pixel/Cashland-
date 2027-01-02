@@ -9,6 +9,7 @@ const PAGES = [
   { path: "/outils", name: "outils" },
   { path: "/tva", name: "tva" },
   { path: "/apps", name: "applications" },
+  { path: "/boalem", name: "boalem" },
   { path: "/services", name: "services" },
   { path: "/es/precios", name: "tarifs ES" },
   { path: "/pt/precos", name: "tarifs PT" },

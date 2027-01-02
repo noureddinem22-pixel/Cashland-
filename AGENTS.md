@@ -882,6 +882,11 @@ revenue:model` prints unit economics from the real price book. Both are planning
   `.github/workflows/engine-watch.yml` sonde la production toutes les 30 min et
   ouvre ou ferme un ticket « Moteur IA indisponible en production » ; il ne
   remplace pas `verify:prod`, il rend la panne visible entre deux déploiements.
+  Les quatre garde-fous de production (`engine-watch`, `production-smoke`,
+  `uptime-monitor`, `daily-report`) rejettent `degraded: true` : le mode réduit
+  répond `200` avec du texte, donc « HTTP 200 + une réponse » ne prouve plus un
+  modèle. Ils étaient tous verts pendant la panne du 1-2/01/2027 ;
+  `tests/reduced-mode-health-gates.test.js` empêche le retour de cette cécité.
 - Les compteurs à fenêtre fixe (quota Pro, métrage mensuel de l'API payante)
   vivent dans `lib/kv/counters.js` : Upstash Redis quand il est configuré, la base
   PostgreSQL sinon (`dahka_ops.counters`, migration `0012`). Sans Redis, les

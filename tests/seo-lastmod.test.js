@@ -21,6 +21,20 @@ test("a lastmod older than the content commit is stale and says by how much", ()
   assert.equal(verdict.daysBehind, 4);
 });
 
+test("a commit made late in a negative-offset timezone is not a day late", () => {
+  // 2027-01-01T19:40:55-05:00 is already 2027-01-02 in UTC, but the commit was
+  // made on 2027-01-01: a sitemap dated 2027-01-01 is correct.
+  assert.equal(
+    compareLastModified("2027-01-01", "2027-01-01T19:40:55-05:00").status,
+    "fresh",
+  );
+  // The same lag seen from a positive offset must stay visible.
+  assert.equal(
+    compareLastModified("2027-01-01", "2027-01-02T00:30:00-05:00").daysBehind,
+    1,
+  );
+});
+
 test("missing, invalid and undatable values are reported instead of guessed", () => {
   assert.equal(compareLastModified("", "2027-01-01T00:00:00Z").status, "missing");
   assert.equal(compareLastModified("pas une date", "2027-01-01T00:00:00Z").status, "invalid");

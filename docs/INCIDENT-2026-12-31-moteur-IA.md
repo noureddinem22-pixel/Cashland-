@@ -83,3 +83,37 @@ configuré autre que le Worker :
 Action propriétaire, une seule variable : `AI_GATEWAY_GOOGLE_API_KEY` (modèle
 `AI_GATEWAY_GOOGLE_MODEL`, par défaut `gemini-2.5-pro`) dans Vercel. Tant qu'elle
 manque, le chat reste dépendant du quota Workers AI du jour.
+
+## Faille de détection corrigée le 2 janvier 2027 — les garde-fous étaient verts
+
+Le mode réduit a rendu les garde-fous muets. Ils avaient été écrits contre le
+symptôme de la veille (HTTP 503) ; depuis `lib/ai/degraded-engine.js`, la même
+panne répond **HTTP 200 avec du texte et `degraded: true`**. Quatre contrôles de
+production acceptaient cette réponse comme saine :
+
+| Contrôle                          | Ce qu'il testait      | Résultat pendant la panne |
+| --------------------------------- | --------------------- | ------------------------- |
+| `engine-watch.yml` (30 min)       | `200` + réponse non vide | vert — aucun ticket ouvert |
+| `production-smoke.yml` (déploiement) | idem              | vert                      |
+| `uptime-monitor.yml` (dispatch)   | idem                  | vert                      |
+| `daily-report.yml` (quotidien)    | `status: ok` (déclaration) | vert                  |
+
+Mesure du 2 janvier 2027 à 07:37 UTC, avant correctif :
+
+- `POST /api/chat` → `200`, `degraded: true`, `x-engine-fallback: degraded-rules` ;
+- `GET /api/health?engine=1` → `inference: degraded`, `code: INFERENCE_DEGRADED` ;
+- `POST <worker>/api/chat` (origine autorisée) → `503` en 0,16 s.
+
+Correctif livré (aucune modification du produit) :
+
+- les trois sondes de chat rejettent `degraded === true` ;
+- le rapport quotidien mesure `GET /api/health?engine=1` et exige
+  `inference: verified` au lieu de croire `status: ok` ;
+- le ticket ouvert par `engine-watch` dit explicitement « mode réduit » et ne se
+  ferme que sur une réponse non dégradée ;
+- `tests/reduced-mode-health-gates.test.js` encode l'invariant : un garde-fou de
+  production ne peut plus accepter une réponse en mode réduit.
+
+Un run vert ne signifie donc plus « les prix sont bons et le produit est mort ».
+L'action propriétaire reste celle du correctif durable ci-dessus : une clé de
+secours (`AI_GATEWAY_GOOGLE_API_KEY`) ou un quota Workers AI suffisant.

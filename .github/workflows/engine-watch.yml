@@ -40,12 +40,17 @@ jobs:
             -d '{"messages":[{"role":"user","content":"Réponds uniquement: SMOKE_OK"}]}')
           code=$(node -e 'try{console.log(require("./reply.json").code||"")}catch{console.log("")}')
           reply=$(node -e 'try{console.log((require("./reply.json").reply||"").trim())}catch{console.log("")}')
-          echo "HTTP $status code=${code:-none} reply=${reply:0:40}"
+          # A reduced-mode answer is a 200 with text and `degraded: true`. Counting
+          # it as healthy made this watch green during the 1-2 January outage: the
+          # visitor got rules, not a model. Only a non-degraded reply proves one.
+          degraded=$(node -e 'try{console.log(String(require("./reply.json").degraded===true))}catch{console.log("false")}')
+          echo "HTTP $status code=${code:-none} degraded=$degraded reply=${reply:0:40}"
           {
             echo "status=$status"
             echo "code=$code"
+            echo "degraded=$degraded"
           } >> "$GITHUB_OUTPUT"
-          if [ "$status" = "200" ] && [ -n "$reply" ]; then
+          if [ "$status" = "200" ] && [ -n "$reply" ] && [ "$degraded" != "true" ]; then
             echo "ok=true" >> "$GITHUB_OUTPUT"
           else
             echo "ok=false" >> "$GITHUB_OUTPUT"
@@ -56,11 +61,17 @@ jobs:
         env:
           STATUS: ${{ steps.chat.outputs.status }}
           CODE: ${{ steps.chat.outputs.code }}
+          DEGRADED: ${{ steps.chat.outputs.degraded }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          body=$(printf '%s\n\n- URL : %s\n- HTTP : %s\n- code : %s\n- mesuré le : %s\n- run : %s\n\nDiagnostic et actions propriétaire : `docs/INCIDENT-2026-12-31-moteur-IA.md`.\n\nTicket ouvert et mis à jour automatiquement par `.github/workflows/engine-watch.yml` ; il se ferme seul au retour du moteur.' \
-            "Le chat de production ne répond pas." \
-            "$BASE_URL" "$STATUS" "${CODE:-aucun}" \
+          if [ "${DEGRADED:-false}" = "true" ]; then
+            measurement="Le chat répond en mode réduit : le visiteur reçoit des règles, aucun modèle n'a répondu."
+          else
+            measurement="Le chat de production ne répond pas."
+          fi
+          body=$(printf '%s\n\n- URL : %s\n- HTTP : %s\n- code : %s\n- mode réduit : %s\n- mesuré le : %s\n- run : %s\n\nDiagnostic et actions propriétaire : `docs/INCIDENT-2026-12-31-moteur-IA.md`.\n\nTicket ouvert et mis à jour automatiquement par `.github/workflows/engine-watch.yml` ; il se ferme seul au retour du moteur.' \
+            "$measurement" \
+            "$BASE_URL" "$STATUS" "${CODE:-aucun}" "${DEGRADED:-inconnu}" \
             "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$RUN_URL")
           existing=$(gh issue list -R "$REPO" --state open --search "in:title \"$TITLE\"" \
             --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
@@ -78,7 +89,7 @@ jobs:
             --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
           if [ -n "$existing" ]; then
             gh issue close "$existing" -R "$REPO" \
-              --comment "Le moteur répond de nouveau (HTTP 200, réponse non vide) le $(date -u +%Y-%m-%dT%H:%M:%SZ). Fermeture automatique par engine-watch."
+              --comment "Le moteur répond de nouveau (HTTP 200, réponse non vide et non dégradée) le $(date -u +%Y-%m-%dT%H:%M:%SZ). Fermeture automatique par engine-watch."
             echo "Incident #$existing closed."
           else
             echo "Engine healthy; no open incident to close."

@@ -17,6 +17,13 @@ test("every intent is detected from a question in each served language", () => {
       "quanto custa",
       "كم الثمن",
     ],
+    trial: [
+      "y a-t-il un essai gratuit",
+      "free trial",
+      "prueba gratis",
+      "teste grátis",
+      "تجربة مجانية",
+    ],
     order: [
       "je veux acheter",
       "how to order",
@@ -62,6 +69,66 @@ test("every intent is detected from a question in each served language", () => {
   }
 });
 
+test("natural inflections reach the intent instead of the unknown fallback", () => {
+  // A buyer writes "des factures", not "facture": an exact-match detector sent
+  // those questions to "je ne peux pas répondre sans le moteur IA".
+  const cases = {
+    order: [
+      "Est-ce que vous faites des factures ?",
+      "Do you issue invoices?",
+      "quels sont vos moyens de paiements",
+    ],
+    activate: ["mes clés ne marchent pas", "my keys do not work"],
+    pricing: [
+      "je cherche des abonnements mensuels",
+      "combien coûtent vos prestations",
+    ],
+    capabilities: ["les APIs sont-elles ouvertes"],
+  };
+  for (const [intent, questions] of Object.entries(cases)) {
+    for (const question of questions) {
+      assert.equal(detectDegradedIntent(question), intent, `${intent} <- ${question}`);
+    }
+  }
+});
+
+test("inflection never turns a short keyword into an unrelated word", () => {
+  // "cod" must not capture "code", "data" must not capture "date".
+  assert.equal(detectDegradedIntent("j aime coder du code"), null);
+  assert.equal(detectDegradedIntent("quelle est la date de sortie"), null);
+  assert.equal(detectDegradedIntent("planter des tomates"), null);
+  assert.equal(detectDegradedIntent("il a paypal"), null);
+});
+
+test("the price answer quotes the price book, not a redirect alone", () => {
+  const reply = answerDegraded({ message: "combien coûte Pro ?", locale: "fr", env: {} });
+  assert.equal(reply.intent, "pricing");
+  // EUR monthly 999 / yearly 9900 from lib/billing/pricing.js.
+  assert.match(reply.reply, /9,99\s*€/);
+  assert.match(reply.reply, /99,00\s*€/);
+  assert.match(reply.reply, /EUR/);
+});
+
+test("a trial is claimed only when a checkout can start it", () => {
+  const closed = answerDegraded({ message: "essai gratuit ?", locale: "fr", env: {} });
+  assert.equal(closed.intent, "trial");
+  assert.match(closed.reply, /Aucun essai gratuit/);
+
+  const enabled = answerDegraded({
+    message: "free trial?",
+    locale: "en",
+    env: {
+      BILLING_ENABLED: "true",
+      BILLING_COOKIE_SECRET: "x".repeat(40),
+      STRIPE_SECRET_KEY: "sk_live_test",
+      STRIPE_PRICE_PRO_MONTHLY: "price_monthly",
+      BILLING_TRIAL_DAYS: "14",
+    },
+  });
+  assert.equal(enabled.intent, "trial");
+  assert.match(enabled.reply, /14-day trial/);
+});
+
 test("a whole-word match never fires inside another word", () => {
   // "prix" must not match inside a longer token, and Arabic markers neither.
   assert.equal(detectDegradedIntent("le caprix est bizarre"), null);
@@ -73,6 +140,7 @@ test("every intent answers in the six served locales, without a model", () => {
     for (const intent of DEGRADED_INTENTS) {
       const probe = {
         pricing: "prix",
+        trial: "essai",
         order: "acheter",
         activate: "clé",
         languages: "langue",

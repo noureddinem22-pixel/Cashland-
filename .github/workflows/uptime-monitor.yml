@@ -60,7 +60,7 @@ jobs:
             -H "Content-Type: application/json" \
             --data '{"messages":[{"role":"user","content":"Réponds uniquement par DAHKA_UPTIME_OK"}]}' \
             "$BASE_URL/api/chat" -o chat.json
-          node -e 'const r=require("./chat.json"); if(typeof r.reply!=="string" || !r.reply.trim()) { console.error(r); process.exit(1); } console.log("Chat OK; reply chars:", r.reply.length);'
+          node -e 'const r=require("./chat.json"); if(typeof r.reply!=="string" || !r.reply.trim()) { console.error(r); process.exit(1); } if(r.degraded===true) { console.error("Reduced mode: no model answered", r); process.exit(1); } console.log("Chat OK; reply chars:", r.reply.length);'
 
       - name: Notify on failure
         if: failure()

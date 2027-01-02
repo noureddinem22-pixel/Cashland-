@@ -2,8 +2,10 @@ const PRIMARY_MODEL = "@cf/qwen/qwen3.8-27b";
 const FALLBACK_MODELS = ["@cf/google/gemma-4-26b-a4b-it"];
 
 function readError(error) {
+  const messageText = String(error?.message || "");
+  const parsedCode = messageText.match(/\\b(3003|3006|3007|3008|3023|3036|3040|3042|4002|5016|5018|5028|5035)\\b/);
   const internalCode = Number(
-    error?.internalCode ?? error?.cause?.internalCode ?? error?.code ?? error?.cause?.code,
+    error?.internalCode ?? error?.cause?.internalCode ?? error?.code ?? error?.cause?.code ?? parsedCode?.[1],
   );
   const httpCode = Number(
     error?.httpCode ?? error?.status ?? error?.cause?.httpCode ?? error?.cause?.status,
@@ -29,7 +31,7 @@ function canUseFallback(error) {
   // Capacity, timeout, retired/missing primary model and upstream 5xx are
   // model-route failures for which a second model may recover the request.
   return (
-    [3007, 3008, 3040, 5007, 5028].includes(info.internalCode) ||
+    [3007, 3008, 3040, 4002, 5007, 5028].includes(info.internalCode) ||
     info.httpCode === 408 ||
     info.httpCode === 429 ||
     info.httpCode >= 500

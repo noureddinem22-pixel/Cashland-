@@ -81,11 +81,16 @@ test("every PostgreSQL layer asks the same function, not its own copy", async ()
 });
 
 test("the restore drill reaches a TLS-only server like the app does", () => {
-  const supabase = clientConfig({ connectionString: SUPABASE });
+  // Explicit env: CI sets DATABASE_SSL=disable for its own database, which must
+  // not leak into a test about a TLS-only host.
+  const supabase = clientConfig({ connectionString: SUPABASE }, {});
   assert.match(supabase.connectionString, /uselibpqcompat=true/);
   assert.equal(supabase.ssl.rejectUnauthorized, false);
   // Same decision expressed for pg_dump/pg_restore.
   assert.equal(pgSslMode(supabase.ssl), "require");
-  assert.equal(pgSslMode(clientConfig({ connectionString: SUPABASE }, { DATABASE_SSL: "disable" }).ssl), "disable");
+  assert.equal(
+    pgSslMode(clientConfig({ connectionString: SUPABASE }, { DATABASE_SSL: "disable" }).ssl),
+    "disable",
+  );
   assert.equal(pgSslMode(null), "require");
 });

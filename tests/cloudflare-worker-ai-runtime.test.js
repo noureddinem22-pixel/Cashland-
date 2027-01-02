@@ -74,6 +74,22 @@ test("does not retry account-wide quota exhaustion", async () => {
   assert.deepEqual(calls, [AI_MODEL]);
 });
 
+test("does not retry account-wide daily quota exhaustion code 4006", async () => {
+  const calls = [];
+  await assert.rejects(() => runAiInference({
+    async run(model) {
+      calls.push(model);
+      throw Object.assign(new Error("AiError: 4006: Daily neuron quota exceeded"), {
+        internalCode: null,
+        httpCode: 429,
+        code: null,
+      });
+    },
+  }, [{ role: "user", content: "Salut" }], { error() {} }));
+
+  assert.deepEqual(calls, [AI_MODEL]);
+});
+
 test("does not return an empty model response", async () => {
   const calls = [];
   await assert.rejects(() => runAiInference({
